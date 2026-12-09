@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="barn.css?v=20261125t">
 <style>
 /* 2.2 Football - League, ported from 2.2 Football - League.dc.html. Sample data until the feed lands (BUILD-PLAN 2.2). */
-:root{--pg-amber:#ffb020;--pg-gold:#ffd84a;--pg-ink:#eef7f7;--pg-teal-text:#c8f4f2;--pg-teal-pale:#9eeae6;--fb-ko:#ff4d5e}
+:root{--pg-amber:#ffb020;--pg-gold:#ffd84a;--pg-ink:#eef7f7;--pg-teal-text:#c8f4f2;--pg-teal-pale:#9eeae6;--fb-ko:#ff4d5e;--fb-crest:1.375rem}   /* one size for every club badge: the league table's (RAY) */
 /* Top frame + hanging sign (shared shape with the Calendar page) */
 /* Sign sized, hung and badged as the Poker Room sign (poker.css .pk-sign): wires run up to the panel edge and are cut there */
 .pg-top{position:relative;--hang:60px;clip-path:inset(calc(-1 * var(--hang)) -100vw -100vw);flex:none;margin-top:42px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:96px;box-sizing:border-box;padding:16px;border:2px solid rgba(158,234,230,.72);border-radius:14px;box-shadow:var(--tube-teal-soft)}
@@ -68,8 +68,7 @@
 .fb-row .h,.fb-row .a{display:flex;align-items:center;gap:8px;min-width:0}
 .fb-row .h{justify-content:flex-end}
 .fb-row .nm{font-size:var(--fs-sm);font-weight:600;color:var(--pg-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crest{flex:none;width:1.0625rem;height:1.0625rem;border-radius:50% 50% 45% 45% / 40% 40% 60% 60%;display:grid;place-items:center;background:var(--c1);border:1.5px solid var(--c2);font-size:0.375rem;font-weight:800;letter-spacing:.02em;color:var(--c2);box-sizing:border-box}
-.crest.lg{width:1.375rem;height:1.375rem;font-size:0.4688rem}
+.crest{flex:none;width:var(--fb-crest);height:var(--fb-crest);border-radius:50% 50% 45% 45% / 40% 40% 60% 60%;display:grid;place-items:center;background:var(--c1);border:1.5px solid var(--c2);font-size:0.4688rem;font-weight:800;letter-spacing:.02em;color:var(--c2);box-sizing:border-box}
 .fb-mid{padding:1px 0;text-align:center;border:1.5px dashed var(--fb-ko);border-radius:6px;font-family:var(--font-heading);font-size:var(--fs-sm);font-weight:700;font-variant-numeric:tabular-nums;color:var(--fb-ko);text-shadow:0 0 5px rgba(232,38,58,.5)}
 .fb-mid.ft{border-style:solid;border-color:var(--neon-green-tube);color:var(--neon-green-tube);font-size:var(--fs-body);text-shadow:0 0 6px rgba(63,224,127,.7);box-shadow:0 0 6px rgba(63,224,127,.45)}
 .fb-mid.live{border-style:solid;border-color:var(--pg-amber);color:var(--pg-amber);text-shadow:0 0 6px rgba(255,176,32,.8);box-shadow:0 0 8px rgba(255,176,32,.5)}
