@@ -279,7 +279,7 @@ function tokenRows(all, viewer) {
 
 function drawFootball(B) {
   const main = B.main, esc = FY.esc, viewer = (B.me && B.me.nickname) || 'You';
-  const st = { league: 'pl', open: null, draft: null };
+  const st = { league: 'pl', tbl: 'pl', open: null, draft: null };   // tbl: the standings box has its own league
   const all = FB_CALLS;
 
   // One match's call box, as the design's callVals() works it out. Nothing here is saved.
@@ -379,7 +379,7 @@ function drawFootball(B) {
 
   function render() {
     const key = st.league, L = FB[key];
-    const days = fixtures(L), rows = tableRows(L, key), week = resultWeek(days), coming = daysHtml(fixtures(L, true), false);
+    const days = fixtures(L), TL = FB[st.tbl], rows = tableRows(TL, st.tbl), week = resultWeek(days), coming = daysHtml(fixtures(L, true), false);
     const news = FB_NEWS[key].map(([title, body, source, date]) => ({ title, body: body === 'Sample story.' ? 'Sample story. The live site will show a real headline here.' : body, source, date, url: 'https://www.bbc.co.uk/sport/football/' + FB_NEWS_URL[key] }));
     const tr = tokenRows(all, viewer), debts = tokenDebts(all);
     const mark = i => i === 0 ? '<i class="ph-fill ph-crown-simple" aria-label="First place"></i>'
@@ -409,19 +409,6 @@ function drawFootball(B) {
         </section>
       </div>
       <div class="fb-pair">
-        <section class="fb-box" style="flex:1 1 100%">
-          <div class="top"><span class="kicker big">${esc(L.name)}</span><span class="sub">League table</span></div>
-          <div class="fb-tg fb-th"><span>Pos</span><span></span><span>Team</span><span class="r">P</span><span class="r">GD</span><span class="r">Pts</span></div>
-          <div class="fb-rows">${rows.map(r => `<div class="fb-tg fb-tr ${r.zone}">
-            <span class="pos">${esc(r.pos)}</span>
-            <i class="${esc(r.mvIcon)} mv ${r.mvCls}" role="img" aria-label="${esc(r.mvLabel)}" title="${esc(r.mvLabel)}"></i>
-            <span class="tm">${crestHtml(r.c, true)}<span>${esc(r.team)}</span></span>
-            <span class="r">${esc(r.p)}</span><span class="r">${esc(r.gd)}</span><span class="r pts">${esc(r.pts)}</span>
-          </div>`).join('')}</div>
-          <div class="fb-zones"><span><i style="background:var(--neon-teal)"></i>${esc(L.top)}</span><span><i style="background:var(--neon-red-tube)"></i>${esc(L.bottom)}</span></div>
-        </section>
-      </div>
-      <div class="fb-pair">
         <section class="fb-box" style="flex:3 1 420px;gap:10px">
           <div class="top"><span class="kicker big">Farmyard Football League Table</span><span class="sub">Call it · Season</span></div>
           <div class="fb-tl"><div class="tbl">
@@ -444,7 +431,19 @@ function drawFootball(B) {
           <span class="tx"><span class="t1">${esc(n.title)}</span><span class="t2">${esc(n.body)}</span>
             <span class="t3"><b>${esc(n.source)}</b><span>${esc(n.date)}</span><em>Read more ↗</em></span></span>
         </a>`).join('')}</div>
-      </section>`;
+      </section>
+        <section class="fb-box">
+          <div class="top"><span class="kicker big">${esc(TL.name)}</span><span class="sub">League table</span></div>
+          <div class="fb-tabs" role="tablist" aria-label="Standings league">${Object.entries(FB).filter(([k]) => FB_SHOWN.includes(k)).map(([k, v]) => `<button type="button" role="tab" class="fb-tab ${k === st.tbl ? 'on' : ''}" aria-selected="${k === st.tbl}" data-act="tbl" data-k="${esc(k)}"><span>${esc(v.name)}</span><small>${esc(v.country)}</small></button>`).join('')}</div>
+          <div class="fb-tg fb-th"><span>Pos</span><span></span><span>Team</span><span class="r">P</span><span class="r">GD</span><span class="r">Pts</span></div>
+          <div class="fb-rows">${rows.map(r => `<div class="fb-tg fb-tr ${r.zone}">
+            <span class="pos">${esc(r.pos)}</span>
+            <i class="${esc(r.mvIcon)} mv ${r.mvCls}" role="img" aria-label="${esc(r.mvLabel)}" title="${esc(r.mvLabel)}"></i>
+            <span class="tm">${crestHtml(r.c, true)}<span>${esc(r.team)}</span></span>
+            <span class="r">${esc(r.p)}</span><span class="r">${esc(r.gd)}</span><span class="r pts">${esc(r.pts)}</span>
+          </div>`).join('')}</div>
+          <div class="fb-zones"><span><i style="background:var(--neon-teal)"></i>${esc(TL.top)}</span><span><i style="background:var(--neon-red-tube)"></i>${esc(TL.bottom)}</span></div>
+        </section>`;
   }
 
   function act(el) {
@@ -454,6 +453,7 @@ function drawFootball(B) {
     const bump = fn => { if (d) { const cur = games[d.id]; fn(d, cur); } };
     switch (a) {
       case 'league': st.league = el.dataset.k; st.open = null; st.draft = null; break;
+      case 'tbl': st.tbl = el.dataset.k; break;
       case 'toggle': st.open = st.open === id ? null : id; break;
       case 'quick': if (g.qState === 'call' || g.qState === 'challenge') { FY.toast('Coming soon.'); openDraft(); } else st.open = id; break;
       case 'start': FY.toast('Coming soon.'); openDraft(); break;
@@ -467,7 +467,7 @@ function drawFootball(B) {
       case 'dt-dn': bump((x, cur) => { if (!cur.list.length) x.t = Math.max(1, x.t - 1); }); break;
       default: return;
     }
-    const focusKey = a === 'league' ? `[data-act="league"][data-k="${el.dataset.k}"]` : /^d[hat]-/.test(a) ? `[data-act="${a}"]` : null;
+    const focusKey = a === 'league' || a === 'tbl' ? `[data-act="${a}"][data-k="${el.dataset.k}"]` : /^d[hat]-/.test(a) ? `[data-act="${a}"]` : null;
     render();
     if (focusKey) { const f = main.querySelector(focusKey); if (f) f.focus(); }
   }
