@@ -301,10 +301,11 @@ function drawFootball(B) {
   }
 
   const games = {};   // id -> { list, bal } for the click handlers
-  function fixtures(L) {
+  // next = the games scheduled from today to ten days ahead; otherwise the window round the sample date that feeds the results
+  function fixtures(L, next10) {
     const dt = day => { const m = day.match(/(\d+) (\w{3})/); return m ? new Date(2026, FB_MONTHS.indexOf(m[2]), +m[1]) : null; };
     const now = new Date(FB_NOW); now.setHours(0, 0, 0, 0); let next = null;
-    return L.days.filter(([day]) => { const d = dt(day); if (!d) return true; if (Math.abs(d - now) <= 5 * 864e5) { if (d > now) next = next || day; return true; } if (d > now && !next) { next = day; return true; } return false; })
+    return L.days.filter(([day]) => { const d = dt(day); if (next10) return !!d && d >= now && d - now <= 10 * 864e5; if (!d) return true; if (Math.abs(d - now) <= 5 * 864e5) { if (d > now) next = next || day; return true; } if (d > now && !next) { next = day; return true; } return false; })
       .map(([day, gs]) => ({ day, games: gs.map(([home, away, v]) => {
         const ft = /^\d+-\d+$/.test(v), dm = day.match(/(\d+) (\w{3})/);
         const ko = !ft && dm && /^\d\d:\d\d$/.test(v) ? new Date('2026-' + String(FB_MONTHS.indexOf(dm[2]) + 1).padStart(2, '0') + '-' + dm[1].padStart(2, '0') + 'T' + v + ':00+01:00') : null;
@@ -378,7 +379,7 @@ function drawFootball(B) {
 
   function render() {
     const key = st.league, L = FB[key];
-    const days = fixtures(L), rows = tableRows(L, key), week = resultWeek(days), coming = daysHtml(days, false);
+    const days = fixtures(L), rows = tableRows(L, key), week = resultWeek(days), coming = daysHtml(fixtures(L, true), false);
     const news = FB_NEWS[key].map(([title, body, source, date]) => ({ title, body: body === 'Sample story.' ? 'Sample story. The live site will show a real headline here.' : body, source, date, url: 'https://www.bbc.co.uk/sport/football/' + FB_NEWS_URL[key] }));
     const tr = tokenRows(all, viewer), debts = tokenDebts(all);
     const mark = i => i === 0 ? '<i class="ph-fill ph-crown-simple" aria-label="First place"></i>'
@@ -393,7 +394,7 @@ function drawFootball(B) {
             <h2>F<span class="fl">O</span>OTBALL</h2></div></div>
       </section>
       <div class="fb-pair">
-        <section class="fb-box" style="flex:4 1 420px">
+        <section class="fb-box" style="flex:1 1 300px">
           <div class="top"><span class="kicker big">Last Week's Results</span><span class="sub">${esc(L.name)}${week ? ' · ' + esc(week) : ''}</span></div>
           <div class="fb-key">
             <span><i style="border:1.5px solid var(--neon-green-tube);box-shadow:0 0 5px rgba(63,224,127,.6)"></i>Full time</span>
@@ -401,9 +402,14 @@ function drawFootball(B) {
             <span><i style="border:1.5px dashed var(--fb-ko)"></i>Kick-off</span>
           </div>
           <div class="fb-days">${daysHtml(days, true)}</div>
-          ${coming ? `<div class="top"><span class="kicker big">Coming up</span></div><div class="fb-days">${coming}</div>` : ''}
         </section>
-        <section class="fb-box" style="flex:1 1 280px">
+        <section class="fb-box" style="flex:1 1 300px">
+          <div class="top"><span class="kicker big">Coming up</span><span class="sub">${esc(L.name)} · next 10 days</span></div>
+          <div class="fb-days">${coming || '<span class="muted">No games scheduled in the next 10 days.</span>'}</div>
+        </section>
+      </div>
+      <div class="fb-pair">
+        <section class="fb-box" style="flex:1 1 100%">
           <div class="top"><span class="kicker big">${esc(L.name)}</span><span class="sub">League table</span></div>
           <div class="fb-tg fb-th"><span>Pos</span><span></span><span>Team</span><span class="r">P</span><span class="r">GD</span><span class="r">Pts</span></div>
           <div class="fb-rows">${rows.map(r => `<div class="fb-tg fb-tr ${r.zone}">
