@@ -50,6 +50,10 @@
 
 /* Boxes */
 .fb-pair{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
+/* Token League + debts: one row from 768px up; below that they stack inside one shared border */
+.fb-group{display:flex;flex-direction:column;gap:14px;padding:14px;box-sizing:border-box;min-width:0;border:1px solid rgba(95,211,207,.55);border-radius:9px;box-shadow:0 0 4px rgba(95,211,207,.4),inset 0 0 4px rgba(95,211,207,.25)}
+.fb-group>.fb-box{flex:none}
+@media (min-width:768px){.fb-group{flex-direction:row;align-items:stretch;padding:0;border:0;box-shadow:none}.fb-group>.fb-box{flex:1 1 0}.fb-group>.fb-box:first-child{flex-grow:3}.fb-group>.fb-box:last-child{flex-grow:2}}
 .fb-box{display:flex;flex-direction:column;gap:12px;padding:16px 14px 14px;border:1px solid rgba(95,211,207,.55);border-radius:9px;box-shadow:0 0 4px rgba(95,211,207,.4),inset 0 0 4px rgba(95,211,207,.25);min-width:0;box-sizing:border-box}
 .fb-box .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .fb-box .big{font-size:var(--fs-h3);font-weight:800;letter-spacing:.22em;color:var(--neon-pink-text);text-shadow:var(--text-glow-pink),0 0 24px rgba(224,21,127,.4)}
@@ -407,8 +411,8 @@ function drawFootball(B) {
           <div class="fb-days">${coming || '<span class="muted">No games scheduled in the next 10 days.</span>'}</div>
         </section>
       </div>
-      <div class="fb-pair">
-        <section class="fb-box" style="flex:3 1 420px;gap:10px">
+      <div class="fb-group">
+        <section class="fb-box" style="gap:10px">
           <div class="top"><span class="kicker big">Farmyard Football League Table</span><span class="sub">Call it · Season</span></div>
           <div class="fb-tl"><div class="tbl">
             <div class="hr"><span style="text-align:center">Pos</span><span class="n">Member</span><span class="c">Calls</span><span class="c">Pots won</span><span class="c">Tokens</span></div>
@@ -416,7 +420,7 @@ function drawFootball(B) {
           </div></div>
           <span class="fb-foot">Everyone starts on 100 tokens. Nearest call takes the pot; ties split.</span>
         </section>
-        <section class="fb-box fb-debts" style="flex:1 1 100%;gap:4px">
+        <section class="fb-box fb-debts" style="gap:4px">
           <div class="top" style="padding-bottom:6px"><span class="kicker big">Last Week's Winner and Debtors</span></div>
           <div class="hd"><span>Member</span><span>Owes</span><span>Total</span></div>
           ${debts.map(d => `<div class="dr"><span class="dn">${esc(d.name)}</span><span class="dt">${esc(d.to)}</span><span class="da">${esc(d.amount)}</span></div>`).join('')}
