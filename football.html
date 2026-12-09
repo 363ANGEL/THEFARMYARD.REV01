@@ -13,23 +13,24 @@
 /* 2.2 Football - League, ported from 2.2 Football - League.dc.html. Sample data until the feed lands (BUILD-PLAN 2.2). */
 :root{--pg-amber:#ffb020;--pg-gold:#ffd84a;--pg-ink:#eef7f7;--pg-teal-text:#c8f4f2;--pg-teal-pale:#9eeae6;--fb-ko:#ff4d5e}
 /* Top frame + hanging sign (shared shape with the Calendar page) */
-.pg-top{position:relative;flex:none;margin-top:42px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:96px;box-sizing:border-box;padding:16px;border:2px solid rgba(158,234,230,.72);border-radius:14px;box-shadow:var(--tube-teal-soft)}
-.pg-kick{align-self:stretch;min-height:90px;box-sizing:border-box;padding-right:340px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px;color:var(--pg-teal-text);text-shadow:0 0 6px var(--neon-teal)}
+/* Sign sized, hung and badged as the Poker Room sign (poker.css .pk-sign): wires run up to the panel edge and are cut there */
+.pg-top{position:relative;--hang:60px;clip-path:inset(calc(-1 * var(--hang)) -100vw -100vw);flex:none;margin-top:42px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:96px;box-sizing:border-box;padding:16px;border:2px solid rgba(158,234,230,.72);border-radius:14px;box-shadow:var(--tube-teal-soft)}
+.pg-kick{align-self:stretch;min-height:44px;box-sizing:border-box;padding-right:215px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px;color:var(--pg-teal-text);text-shadow:0 0 6px var(--neon-teal)}
 .pg-kick>span:first-child{white-space:nowrap}
 .pg-kick .tag{text-transform:none;letter-spacing:.04em;text-shadow:none}
-.pg-sign{position:absolute;right:22px;top:2px;z-index:3;transform-origin:78% 0;transform:rotate(5deg)}
-.pg-sign .wire{position:absolute;top:0;width:1px;height:22px;background:var(--pg-teal-pale);opacity:.75;transform-origin:50% 100%}
+.pg-sign{zoom:.55;position:absolute;right:22px;top:-64px;z-index:3;transform-origin:78% 0;transform:rotate(5deg)}
+.pg-sign .wire{position:absolute;top:-300px;width:1px;height:322px;background:var(--pg-teal-pale);opacity:.75;transform-origin:50% 100%}
 .pg-sign .wire.l{left:26%;transform:translateY(-4px) rotate(-12deg)}
 .pg-sign .wire.r{right:18%;transform:translateY(-4px) rotate(10deg)}
-.pg-sign .plate{position:relative;display:flex;align-items:center;gap:6px;padding:22px 64px 20px 112px;border-radius:8px;background:#07090a;border:2px solid var(--neon-green-tube);border-left-color:transparent;box-shadow:0 0 4px var(--neon-green-tube),0 0 12px var(--neon-green),0 0 28px rgba(10,158,67,.5),inset 0 0 8px rgba(10,158,67,.45),0 10px 22px rgba(0,0,0,.55);margin-top:20px}
+.pg-sign .plate{position:relative;display:flex;align-items:center;gap:6px;padding:22px 36px 20px 96px;border-radius:8px;background:#07090a;border:2px solid var(--neon-green-tube);border-left-color:transparent;box-shadow:0 0 4px var(--neon-green-tube),0 0 12px var(--neon-green),0 0 28px rgba(10,158,67,.5),inset 0 0 8px rgba(10,158,67,.45),0 10px 22px rgba(0,0,0,.55);margin-top:20px}
 .pg-sign .edge{position:absolute;left:-2px;top:-2px;bottom:-2px;width:16px;box-sizing:border-box;border:2px solid var(--neon-green-tube);border-right:0;border-radius:8px 0 0 8px;box-shadow:-2px 0 4px var(--neon-green-tube),-8px 0 12px rgba(10,158,67,.55),inset 2px 0 8px rgba(10,158,67,.45)}
-.pg-sign .badge{position:absolute;z-index:2;left:-14px;top:-30px;width:6.25rem;height:6.25rem;display:grid;place-items:center;border-radius:50%;background:#07090a;transform:rotate(-14deg);pointer-events:none;border:0;margin:0;padding:0}
-.pg-sign .badge i{font-size:5.75rem;line-height:1;color:#fff2f4;text-shadow:0 0 3px var(--neon-red-tube),0 0 8px var(--neon-red),0 0 18px var(--neon-red)}
+.pg-sign .badge{position:absolute;z-index:2;left:0;top:-10px;width:88px;height:88px;display:grid;place-items:center;border-radius:50%;background:#07090a;transform:rotate(-14deg);pointer-events:none;border:0;margin:0;padding:0}
+.pg-sign .badge i{font-size:94px;line-height:1;color:#fff2f4;text-shadow:0 0 3px var(--neon-red-tube),0 0 8px var(--neon-red),0 0 18px var(--neon-red)}
 .pg-sign h2{font-family:var(--font-heading);font-weight:600;font-size:var(--fs-h3);line-height:1.12;margin:0;letter-spacing:.26em;color:var(--neon-green-text);text-shadow:0 0 4px var(--neon-green-tube),0 0 12px var(--neon-green),0 0 28px rgba(10,158,67,.6)}
 /* Full size above 860px, as the Football design; the strip layout keeps the smaller steps */
-@media (max-width:860px){.pg-sign{zoom:.69}.pg-kick{padding-right:240px}}
-@media (max-width:800px){.pg-sign{zoom:.55;right:12px}.pg-kick{padding-right:190px}}
-@media (max-width:520px){.pg-sign{zoom:.43;right:8px}.pg-kick{padding-right:150px;min-height:70px}}
+@media (max-width:860px){.pg-top{--hang:56px}}
+@media (max-width:800px){.pg-sign{right:12px}}
+@media (max-width:520px){.pg-sign{zoom:.43;right:8px}.pg-kick{padding-right:150px;min-height:36px}}
 @keyframes pgSway{from{transform:rotate(3.5deg)}to{transform:rotate(10deg)}}
 @keyframes pgEdge{0%,14%,16%,17.5%,41%,43%,44%,45%,46.5%,71%,73%,100%{opacity:1}15%,17%,42%,44.5%,45.5%,72%{opacity:.12}}
 @keyframes pgLetter{0%,91%,93%,96%,100%{opacity:1}92%,95%{opacity:.18}}
@@ -122,6 +123,10 @@
 .fb-tr .mv{font-size:var(--fs-sm);color:rgba(178,182,202,.5);text-shadow:none}
 .fb-tr .mv.up{color:var(--neon-green-tube);text-shadow:0 0 6px rgba(63,224,127,.7)}
 .fb-tr .mv.dn{color:var(--fb-ko);text-shadow:0 0 6px rgba(232,38,58,.7)}
+/* The design system draws icons as masks and has none for these, so each showed as a solid square */
+.fb-tr .ph-caret-up{--ph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128 64L224 176H32Z'/%3E%3C/svg%3E")}
+.fb-tr .ph-caret-down{--ph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128 192L32 80H224Z'/%3E%3C/svg%3E")}
+.fb-calls .ph-check-circle{--ph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128 24a104 104 0 1 0 0 208a104 104 0 0 0 0-208ZM176 92l-60 72l-40-36l11-12l27 24l49-59Z'/%3E%3C/svg%3E")}
 .fb-tr .tm{display:flex;align-items:center;gap:8px;min-width:0}
 .fb-tr .tm span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--pg-ink)}
 .fb-tr .r{font-variant-numeric:tabular-nums;color:var(--fy-text-secondary)}
@@ -247,6 +252,7 @@ function preview(home, away, L) {
     else if (hi <= 5) stake = ' ' + top + ' can strengthen their hold on a top-four place with a win.'; }
   return form + stake + ' ' + (tip ? tip + '.' : 'Pundit tip to come from the preview feed.');
 }
+const FB_SHOWN = ['pl', 'ch', 'l1'];   // leagues with a tab; the rest keep their data, add a key here to show one
 const FB_PLAYED = { pl: 6, ch: 10, l1: 10, l2: 10, ll: 8, sa: 6 };
 const FB_CALLS = { 'Liverpool|Man City': [{ who: 'Dmitri', h: 2, a: 1, t: 3 }, { who: 'Hank', h: 0, a: 2, t: 3 }, { who: 'Beck', h: 1, a: 1, t: 3 }] };
 const FB_NEWS = {"pl":[["Man City found guilty of breaking Premier League finance rules","An independent panel found Manchester City guilty of 114 charges covering 2009–2018. Sanctions are still to be decided.","Premier League","Oct 2026"],["Chelsea hit five past Bournemouth","Henderson and Pedro both scored twice as Chelsea won 5–1 at Stamford Bridge, after going 2–0 up inside three minutes.","Match report","10 Oct"]],"ch":[["Burnley go top after win at Wolves","Sample story.","Sample","—"],["Leicester keep pace with a 2–0 win","Sample story.","Sample","—"]],"l1":[["Luton's unbeaten run reaches ten","Sample story.","Sample","—"],["Bolton win the Lancashire derby at Barnsley","Sample story.","Sample","—"]],"l2":[["Notts County stay top on goal difference","Sample story.","Sample","—"],["Five-goal thriller at Swindon","Sample story.","Sample","—"]],"ll":[["Real Madrid move clear after beating Sevilla","Sample story.","Sample","—"],["Barcelona face Betis under the lights","Sample story.","Sample","—"]],"sa":[["Inter beat Roma to close the gap on Napoli","Sample story.","Sample","—"],["Juventus v Milan headlines Sunday","Sample story.","Sample","—"]]};
@@ -312,7 +318,20 @@ function drawFootball(B) {
       }) }));
   }
 
-  const crestHtml = (c, lg) => `<span class="crest ${lg ? 'lg' : ''}" aria-hidden="true" title="Club badge" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}">${esc(c.abbr)}</span>`;
+  // The Monday to Sunday week holding the latest result among the days listed. No feed gives a matchweek number yet.
+  function resultWeek(days) {
+    const dates = days.filter(d => d.games.some(g => g.ft)).map(d => d.day.match(/(\d+) (\w{3})/)).filter(Boolean)
+      .map(m => new Date(2026, FB_MONTHS.indexOf(m[2]), +m[1]));
+    if (!dates.length) return '';
+    const mon = new Date(Math.max(...dates)); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    const f = d => d.getDate() + ' ' + FB_MONTHS[d.getMonth()];
+    return 'Mon ' + f(mon) + ' – Sun ' + f(sun);
+  }
+  const daysHtml = (days, ft) => days.map(d => ({ day: d.day.replace(' · results', ''), games: d.games.filter(g => g.ft === ft) })).filter(d => d.games.length)
+    .map(d => `<div class="fb-day"><span class="dh">${esc(d.day)}</span>${d.games.map(gameHtml).join('')}</div>`).join('');
+
+  const crestHtml = (c, lg) =>`<span class="crest ${lg ? 'lg' : ''}" aria-hidden="true" title="Club badge" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}">${esc(c.abbr)}</span>`;
   const step = (label, val, wide, dn, up, what) => `<span class="fb-step"><span class="lb">${esc(label)}</span><span class="ctl">
       <button type="button" data-act="${dn}" aria-label="Fewer ${what}"><i class="ph ph-minus"></i></button>
       <span class="val ${wide ? 'w' : ''}">${esc(val)}</span>
@@ -359,7 +378,7 @@ function drawFootball(B) {
 
   function render() {
     const key = st.league, L = FB[key];
-    const days = fixtures(L), rows = tableRows(L, key);
+    const days = fixtures(L), rows = tableRows(L, key), week = resultWeek(days), coming = daysHtml(days, false);
     const news = FB_NEWS[key].map(([title, body, source, date]) => ({ title, body: body === 'Sample story.' ? 'Sample story. The live site will show a real headline here.' : body, source, date, url: 'https://www.bbc.co.uk/sport/football/' + FB_NEWS_URL[key] }));
     const tr = tokenRows(all, viewer), debts = tokenDebts(all);
     const mark = i => i === 0 ? '<i class="ph-fill ph-crown-simple" aria-label="First place"></i>'
@@ -368,20 +387,21 @@ function drawFootball(B) {
     main.innerHTML = `
       <section class="pg-top">
         <div class="pg-kick kicker"><span>Pick a league</span><span class="tag tag-neutral">Sample</span></div>
-        <div class="fb-tabs" role="tablist" aria-label="Leagues">${Object.entries(FB).map(([k, v]) => `<button type="button" role="tab" class="fb-tab ${k === key ? 'on' : ''}" aria-selected="${k === key}" data-act="league" data-k="${esc(k)}"><span>${esc(v.name)}</span><small>${esc(v.country)}</small></button>`).join('')}</div>
+        <div class="fb-tabs" role="tablist" aria-label="Leagues">${Object.entries(FB).filter(([k]) => FB_SHOWN.includes(k)).map(([k, v]) => `<button type="button" role="tab" class="fb-tab ${k === key ? 'on' : ''}" aria-selected="${k === key}" data-act="league" data-k="${esc(k)}"><span>${esc(v.name)}</span><small>${esc(v.country)}</small></button>`).join('')}</div>
         <div class="pg-sign"><span class="wire l"></span><span class="wire r"></span>
           <div class="plate"><span class="edge" aria-hidden="true"></span><span class="badge" aria-hidden="true"><i class="ph ph-soccer-ball"></i></span>
             <h2>F<span class="fl">O</span>OTBALL</h2></div></div>
       </section>
       <div class="fb-pair">
         <section class="fb-box" style="flex:4 1 420px">
-          <div class="top"><span class="kicker big">Fixtures &amp; results</span><span class="sub">${esc(L.name)}</span></div>
+          <div class="top"><span class="kicker big">Last Week's Results</span><span class="sub">${esc(L.name)}${week ? ' · ' + esc(week) : ''}</span></div>
           <div class="fb-key">
             <span><i style="border:1.5px solid var(--neon-green-tube);box-shadow:0 0 5px rgba(63,224,127,.6)"></i>Full time</span>
             <span><i style="border:1.5px solid var(--pg-amber);box-shadow:0 0 5px rgba(255,176,32,.6)"></i>In play</span>
             <span><i style="border:1.5px dashed var(--fb-ko)"></i>Kick-off</span>
           </div>
-          <div class="fb-days">${days.map(d => `<div class="fb-day"><span class="dh">${esc(d.day)}</span>${d.games.map(gameHtml).join('')}</div>`).join('')}</div>
+          <div class="fb-days">${daysHtml(days, true)}</div>
+          ${coming ? `<div class="top"><span class="kicker big">Coming up</span></div><div class="fb-days">${coming}</div>` : ''}
         </section>
         <section class="fb-box" style="flex:1 1 280px">
           <div class="top"><span class="kicker big">${esc(L.name)}</span><span class="sub">League table</span></div>
@@ -395,30 +415,30 @@ function drawFootball(B) {
           <div class="fb-zones"><span><i style="background:var(--neon-teal)"></i>${esc(L.top)}</span><span><i style="background:var(--neon-red-tube)"></i>${esc(L.bottom)}</span></div>
         </section>
       </div>
-      <section class="fb-box">
-        <div class="top"><span class="kicker big">Top stories</span><span class="sub">${esc(L.name)}</span></div>
-        <div class="fb-news">${news.map(n => `<a class="fb-story" href="${esc(n.url)}" target="_blank" rel="noopener">
-          <span class="ph-box"><i class="ph ph-newspaper"></i></span>
-          <span class="tx"><span class="t1">${esc(n.title)}</span><span class="t2">${esc(n.body)}</span>
-            <span class="t3"><b>${esc(n.source)}</b><span>${esc(n.date)}</span><em>Read more ↗</em></span></span>
-        </a>`).join('')}</div>
-      </section>
       <div class="fb-pair">
         <section class="fb-box" style="flex:3 1 420px;gap:10px">
-          <div class="top"><span class="kicker big">Token League</span><span class="sub">Call it · Season</span></div>
+          <div class="top"><span class="kicker big">Farmyard Football League Table</span><span class="sub">Call it · Season</span></div>
           <div class="fb-tl"><div class="tbl">
             <div class="hr"><span style="text-align:center">Pos</span><span class="n">Member</span><span class="c">Calls</span><span class="c">Pots won</span><span class="c">Tokens</span></div>
             ${tr.map((r, i) => `<div class="tr ${r.me ? 'me' : ''}"><span class="p">${esc(r.pos)}</span><span class="n"><span>${esc(r.name)}</span>${mark(i)}</span><span class="c">${esc(r.calls)}</span><span class="c">${esc(r.won)}</span><span class="c tk">${esc(r.tokens)}</span></div>`).join('')}
           </div></div>
           <span class="fb-foot">Everyone starts on 100 tokens. Nearest call takes the pot; ties split.</span>
         </section>
-        <section class="fb-box fb-debts" style="flex:2 1 280px;gap:4px">
-          <div class="top" style="padding-bottom:6px"><span class="kicker big">Token debts</span></div>
+        <section class="fb-box fb-debts" style="flex:1 1 100%;gap:4px">
+          <div class="top" style="padding-bottom:6px"><span class="kicker big">Last Week's Winner and Debtors</span></div>
           <div class="hd"><span>Member</span><span>Owes</span><span>Total</span></div>
           ${debts.map(d => `<div class="dr"><span class="dn">${esc(d.name)}</span><span class="dt">${esc(d.to)}</span><span class="da">${esc(d.amount)}</span></div>`).join('')}
           <a class="fb-settle" href="profile.html#settle"><i class="ph ph-hand-coins"></i>Settle up</a>
         </section>
-      </div>`;
+      </div>
+      <section class="fb-box">
+        <div class="top"><span class="kicker big">News &amp; updates</span><span class="sub">${esc(L.name)}</span></div>
+        <div class="fb-news">${news.map(n => `<a class="fb-story" href="${esc(n.url)}" target="_blank" rel="noopener">
+          <span class="ph-box"><i class="ph ph-newspaper"></i></span>
+          <span class="tx"><span class="t1">${esc(n.title)}</span><span class="t2">${esc(n.body)}</span>
+            <span class="t3"><b>${esc(n.source)}</b><span>${esc(n.date)}</span><em>Read more ↗</em></span></span>
+        </a>`).join('')}</div>
+      </section>`;
   }
 
   function act(el) {
