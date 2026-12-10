@@ -8,11 +8,11 @@
   const esc = FY.esc;
 
   const steps = [
-    { i: 'ph-download-simple', t: 'Download it', p: 'Pick your button above. It is free, with no account and nothing to buy.', os: [['Windows', 'the installer saves to Downloads'], ['iPhone and iPad', 'tap Get on the App Store']] },
-    { i: 'ph-package', t: 'Install it', p: 'Open the file and click through the installer. On iPhone it installs itself.', os: [['Windows', 'if Windows warns you, choose More info, then Run anyway']] },
+    { i: 'ph-download-simple', t: 'Download it', p: 'Pick your button below. It is free, with no account and nothing to buy.', os: [['Windows', 'the installer saves to Downloads'], ['iPhone and iPad', 'tap Get on the App Store']] },
+    { i: 'ph-package', t: 'Install it', p: 'Open the file and click through the installer. On iPhone it installs itself.', os: [] },
     { i: 'ph-users-three', t: 'Make your team', p: 'Name your team and your hedgehogs. Give them a hat. This is the important bit.', os: [] },
-    { i: 'ph-globe-hemisphere-west', t: 'Go online', p: 'Open the online multiplayer section and pick any nickname. There is no sign-up.', os: [] },
-    { i: 'ph-flag-banner', t: 'Find FARMYARD', p: 'The host makes a game called FARMYARD. Everyone else finds it in the list and joins.', os: [['Tip', 'only a few games are open worldwide, so it is easy to spot']] }
+    { i: 'ph-globe-hemisphere-west', t: 'Go online', p: 'On the main menu, click the globe, then Official server. Pick any nickname. There is no sign-up.', os: [] },
+    { i: 'ph-flag-banner', t: 'Find FARMYARD', p: 'The host creates a room called FARMYARD. Everyone else finds it in the room list and joins.', os: [['Tip', 'only a few games are open worldwide, so it is easy to spot']] }
   ];
 
   const card = (s, n) => `<div class="wm-step" role="group" aria-roledescription="step" aria-label="Step ${n + 1} of ${steps.length}: ${esc(s.t)}">
