@@ -1,0 +1,76 @@
+/* Worms (RAY, 10 Dec): concept 2, the arcade cabinet (P13.058). Hank Poster 02 is the marquee, the
+   screen runs the how-to one step at a time, the deck holds two arcade buttons. Every rule is wm-
+   prefixed. .wm is the size container (.fy-page), so --fs-* and --ic-* resolve against the panel;
+   the cabinet inside it is the sized box and is never a container itself. */
+
+.wm { display: block; min-width: 0; }
+.wm * { min-width: 0; }   /* the mockup's global min-width guard, kept inside this page */
+.wm-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Cabinet body: dark side panels, pink tube edge */
+.wm-cab { box-sizing: border-box; width: 100%; max-width: 760px; margin: 0 auto; padding: 0 26px 30px; border-radius: 26px 26px 12px 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fy-bg) 60%, #000), var(--fy-surface) 12%, var(--fy-surface) 88%, color-mix(in srgb, var(--fy-bg) 60%, #000));
+  border: 2px solid var(--neon-pink-tube); box-shadow: var(--tube-pink), 0 30px 60px rgba(0,0,0,.6); }
+
+/* Marquee: the poster. The 3:1 box holds its space before the image arrives. */
+.wm-marquee { margin: 0 -26px; border-radius: 24px 24px 0 0; overflow: hidden; aspect-ratio: 3 / 1; background: #000;
+  border-bottom: 3px solid #07090a; box-shadow: 0 8px 24px rgba(224,21,127,.35); }
+.wm-marquee img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.1); }
+
+/* Screen: the how-to, with scanlines */
+.wm-screen { position: relative; margin: 26px 0 0; padding: 22px; border-radius: 18px; background: #05060a; border: 10px solid #0b0c12;
+  box-shadow: inset 0 0 40px rgba(95,211,207,.18), 0 0 0 2px var(--rule-teal); }
+.wm-screen::after { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); }
+.wm-track { display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--neon-teal) transparent; padding: 0; border-radius: 6px; }
+.wm-track > * { scroll-snap-align: start; flex: none; }
+.wm-step { box-sizing: border-box; width: 100%; min-height: 210px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.wm-step-i { font-size: var(--ic-hd); color: var(--neon-pink-text); text-shadow: var(--text-glow-pink); }
+.wm-step h3 { margin: 10px 0 6px; font-size: var(--fs-h2); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--neon-amber-text); text-shadow: 0 0 8px var(--neon-amber); overflow-wrap: anywhere; }
+.wm-step p { margin: 0; max-width: 44ch; font-size: var(--fs-body); color: var(--fy-text-secondary); }
+.wm-os { display: block; margin-top: 8px; font-size: var(--fs-sm); color: var(--fy-text-label); }
+.wm-os b { color: var(--neon-teal); font-weight: 600; }
+
+/* Previous / dots / next. Resets app.css's bare-button padding, border and background. */
+.wm-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 10px; }
+.wm-arrow { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 8px; border: 1px solid var(--rule-teal); background: transparent; color: var(--neon-teal); font-size: var(--ic-md); cursor: pointer; }
+.wm-arrow:hover { color: var(--neon-teal); border-color: var(--neon-teal); box-shadow: 0 0 10px rgba(95,211,207,.5); }
+.wm-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0; }
+.wm-dot { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
+.wm-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--neon-teal); }
+.wm-dot[aria-current="true"]::after { background: var(--neon-pink-tube); border-color: var(--neon-pink-tube); box-shadow: 0 0 8px var(--neon-pink); }
+
+/* Deck: two arcade buttons and FREE PLAY. Resets app.css's pink link colour and its hover. */
+.wm-deck { margin: 26px -10px 0; padding: 24px 18px 18px; border-radius: 14px; border: 1px solid #3f424d;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fy-surface) 80%, #fff 6%), color-mix(in srgb, var(--fy-bg) 80%, #000));
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; text-align: center; }
+.wm-ab, .wm-ab:hover { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 6px 0; text-decoration: none; color: var(--fy-text); border: 0; background: none; border-radius: 12px; }
+.wm-cap { width: 118px; height: 118px; border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--ic-hd) * .72); color: #fff;
+  background: radial-gradient(circle at 38% 32%, var(--neon-pink-hover), var(--neon-pink) 55%, color-mix(in srgb, var(--neon-pink) 55%, #000));
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--neon-pink) 40%, #000), 0 14px 24px rgba(0,0,0,.6), 0 0 26px rgba(224,21,127,.5); transition: transform .1s, box-shadow .1s; }
+.wm-t .wm-cap { background: radial-gradient(circle at 38% 32%, #c9fffb, var(--neon-teal) 55%, color-mix(in srgb, var(--neon-teal) 45%, #000));
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--neon-teal) 30%, #000), 0 14px 24px rgba(0,0,0,.6), 0 0 26px rgba(95,211,207,.5); }
+.wm-ab:hover .wm-cap { transform: translateY(-2px); }
+.wm-ab:active .wm-cap { transform: translateY(6px); box-shadow: 0 2px 0 color-mix(in srgb, var(--neon-pink) 40%, #000), 0 4px 10px rgba(0,0,0,.6); }
+.wm-t:active .wm-cap { box-shadow: 0 2px 0 color-mix(in srgb, var(--neon-teal) 30%, #000), 0 4px 10px rgba(0,0,0,.6); }
+.wm-ab b { font-size: var(--fs-h3); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; overflow-wrap: anywhere; }
+.wm-ab small { margin-top: -8px; font-size: var(--fs-sm); color: var(--fy-text-label); }
+.wm-coin { grid-column: 1 / -1; margin-top: 6px; font-size: var(--fs-sm); font-weight: 700; letter-spacing: .3em; color: var(--neon-amber-text); text-shadow: 0 0 8px var(--neon-amber); }
+
+/* Narrow panel (a phone, or a tablet beside the sidebar) */
+@container (max-width: 600px) {
+  .wm-cab { padding: 0 8px 18px; }
+  .wm-marquee { margin: 0 -8px; }
+  .wm-bar { gap: 0; }   /* two arrows and five dots at 44px each need 308px: one row from 320 wide up */
+  .wm-screen { border-width: 6px; padding: 14px; }
+  .wm-deck { margin: 20px -4px 0; padding: 18px 10px 14px; gap: 10px; }
+  .wm-cap { width: 92px; height: 92px; font-size: calc(var(--ic-hd) * .56); }
+  .wm-ab b { letter-spacing: .08em; }
+}
+
+/* Reduced motion: the carousel jumps, and the buttons neither lift nor press */
+@media (prefers-reduced-motion: reduce) {
+  .wm-track { scroll-behavior: auto; }
+  .wm-cap { transition: none; }
+  .wm-ab:hover .wm-cap, .wm-ab:active .wm-cap { transform: none; }
+}
