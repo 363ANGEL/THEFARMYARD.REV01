@@ -115,7 +115,7 @@
         <div class="centre"><h1>The Farmyard.</h1><p>Members only. Hank checks the door.</p></div>
         <div class="card thin">
           <button type="button" id="barn-in" class="btn btn-primary" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>Sign in with Discord</button>
-          ${g ? `<button type="button" id="barn-in-g" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-google-logo" style="font-size:1.25rem"></i>Sign in with Gmail</button>` : ''}
+          ${g ? `<button type="button" id="barn-in-g" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))">${FY.gmailIcon()}Sign in with Gmail</button>` : ''}
           <span class="barn-refused small" role="alert" style="color:var(--neon-pink-text);font-size:max(12px,var(--fs-sm))" hidden></span>
         </div></main>`;   // the "just the key" line was removed (RAY, 11 Dec)
       const u = new URL(location.href.split('#')[0]); ['error', 'error_code', 'error_description'].forEach(k => u.searchParams.delete(k));

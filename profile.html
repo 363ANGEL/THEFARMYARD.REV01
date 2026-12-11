@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <link rel="stylesheet" href="app.css?v=20261125t">
-<link rel="stylesheet" href="farmyard.css?v=20261128a">
+<link rel="stylesheet" href="farmyard.css?v=20261211a">
 <link rel="stylesheet" href="barn.css?v=20261211p">
 <script src="fy-clucks.js?v=20261119b"></script>
 <style>
@@ -59,7 +59,7 @@ button.iconslot.empty:active{filter:none}
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211s"></script><script src="presence.js?v=20261119b"></script><script src="sidebar-subs.js?v=20261119b"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211t"></script><script src="barn.js?v=20261211t"></script><script src="presence.js?v=20261119b"></script><script src="sidebar-subs.js?v=20261119b"></script>
 <script>
 /* 3.0 Barn Profile (REV C03) — one page, three views.
    Own (default): header + edit, stats, icon palette, ledger (pair-netted, Pay / Received?), pools,
@@ -303,13 +303,13 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
     try { authUser = (await FY.sb.auth.getUser()).data.user || null; } catch (e) { authUser = null; }
     if (!authUser) authUser = (B.session && B.session.user) || null;   // offline or a failed call: the session's own copy
   }
-  const PROV = [['discord', 'Discord', 'ph-discord-logo', 'Lounge voice'], ['google', 'Gmail', 'ph-google-logo', 'Sign in with Gmail']];
+  const PROV = [['discord', 'Discord', 'ph-discord-logo', 'Lounge voice'], ['google', 'Gmail', 'gmail', 'Sign in with Gmail']];
   const idRows = () => {
     const ids = ((authUser && authUser.identities) || []).map(i => i.provider);
     const noDiscord = !!authUser && !ids.includes('discord');
     const rows = PROV.filter(([k]) => ids.includes(k) || k === 'discord' || GLINK).map(([k, label, ic, use]) => {
       const on = ids.includes(k);
-      return `<div class="linked" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><i class="ph ${ic}" aria-hidden="true" style="font-size:1.375rem;color:var(--neon-teal)"></i><div style="flex:1;min-width:10em;display:flex;flex-direction:column"><span style="font-size:max(12px,var(--fs-body))">${label}</span><span style="font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)">${on ? 'Signs you in · ' + use : use}</span></div>`
+      return `<div class="linked" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${ic === 'gmail' ? FY.gmailIcon('1.375rem', 'color:var(--neon-teal)') : `<i class="ph ${ic}" aria-hidden="true" style="font-size:1.375rem;color:var(--neon-teal)"></i>`}<div style="flex:1;min-width:10em;display:flex;flex-direction:column"><span style="font-size:max(12px,var(--fs-body))">${label}</span><span style="font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)">${on ? 'Signs you in · ' + use : use}</span></div>`
         + (on ? `<span class="neon-teal" style="font-size:max(12px,var(--fs-sm))">Connected</span>`
               : `<button type="button" class="btn btn-ghost" data-link="${k}" style="min-height:44px;font-size:max(12px,var(--fs-sm))">Link ${label}</button>`) + '</div>';
     }).join('');

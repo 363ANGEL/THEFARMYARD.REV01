@@ -68,6 +68,9 @@
       return sb.auth.signInWithOAuth({ provider: provider || 'discord', options: { redirectTo: redirectTo || window.location.origin + '/dashboard.html' } });
     },
     google: () => !!(window.FY_CONFIG || {}).GOOGLE_LINK,
+    /* The Gmail "M" envelope, one colour (currentColor), sized like a Phosphor glyph. The loaded
+       Phosphor build has no Google glyph (it drew a solid square), so every Gmail button uses this (RAY, 11 Dec). */
+    gmailIcon: (size, style) => `<svg class="fy-gmail" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:${size || '1.25rem'};height:${size || '1.25rem'};flex:none;fill:currentColor${style ? ';' + style : ''}"><path d="M3 6.6V17.5A1.5 1.5 0 0 0 4.5 19H7V10.4l5 3.8 5-3.8V19h2.5a1.5 1.5 0 0 0 1.5-1.5V6.6c0-1.4-1.6-2.2-2.7-1.3L12 10 5.7 5.3C4.6 4.4 3 5.2 3 6.6Z"/></svg>`,
     async signOut() { try { sessionStorage.removeItem('fy.voice'); } catch (e) {} await sb.auth.signOut(); location.reload(); },
     /* While a leader is previewing a named member, nothing may be written: the session is still
        theirs, so a save would land on their own row, not the member's. Reads pass through. */
