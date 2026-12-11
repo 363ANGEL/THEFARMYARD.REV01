@@ -85,8 +85,8 @@
 .wm-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--neon-teal); transition: background-color .2s ease; }
 .wm-dot[aria-current="true"]::after { background: var(--neon-teal); box-shadow: 0 0 8px var(--neon-teal); }
 
-.wm-rc { width: min(300px, 78cqw); min-height: 236px; padding: 20px 20px 22px; border-radius: 14px; background: rgba(35,37,50,.75); border: 1px solid var(--rule-teal); }
-.wm-ic { width: 56px; height: 56px; display: grid; place-items: center; margin-bottom: 12px; border-radius: 50%; border: 1.5px solid var(--neon-teal);
+.wm-rc { width: min(236px, 72cqw); min-height: 0; padding: 14px 14px 16px; border-radius: 14px; background: rgba(35,37,50,.75); border: 1px solid var(--rule-teal); }
+.wm-ic { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 50%; border: 1.5px solid var(--neon-teal);
   box-shadow: 0 0 10px rgba(95,211,207,.45), inset 0 0 8px rgba(95,211,207,.25); color: #c8f4f2; font-size: var(--ic-lg); text-shadow: 0 0 6px var(--neon-teal); }
 .wm-rn { display: block; padding-bottom: 8px; font-size: max(12px, var(--fs-sm)); font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
   color: var(--neon-pink-text); text-shadow: var(--text-glow-pink); background: linear-gradient(90deg, var(--neon-teal), transparent) bottom / 100% 1px no-repeat; }
