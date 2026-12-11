@@ -88,7 +88,7 @@
 .wm-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--neon-teal); transition: background-color .2s ease; }
 .wm-dot[aria-current="true"]::after { background: var(--neon-teal); box-shadow: 0 0 8px var(--neon-teal); }
 
-/* Compact cards (RAY, 11 Dec): 12px padding, 36px ring, 15px title, 12.5px body at 1.35 */
+/* Compact cards (RAY, 11 Dec): 12px padding, 36px ring, 14px title, 12px body at 1.3 */
 .wm-rc { width: min(208px, 64cqw); min-height: 0; padding: 10px 12px 12px; border-radius: 12px; background: rgba(35,37,50,.75); border: 1px solid var(--rule-teal);
   display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; align-items: center; align-content: start; }   /* icon left, ROUND N right, text below */
 .wm-rc > h3, .wm-rc > p, .wm-rc > .wm-os { grid-column: 1 / -1; }
@@ -96,9 +96,9 @@
   box-shadow: 0 0 8px rgba(95,211,207,.45), inset 0 0 6px rgba(95,211,207,.25); color: #c8f4f2; font-size: 20px; text-shadow: 0 0 6px var(--neon-teal); }
 .wm-rn { display: block; padding-bottom: 5px; font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
   color: var(--neon-pink-text); text-shadow: var(--text-glow-pink); background: linear-gradient(90deg, var(--neon-teal), transparent) bottom / 100% 1px no-repeat; }
-.wm-rc h3 { margin: 6px 0 3px; font-size: 15px; line-height: 1.25; font-weight: 500; color: var(--fy-text); }
-.wm-rc p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--fy-text-secondary); }
-.wm-os { display: block; margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--fy-text-label); }
+.wm-rc h3 { margin: 6px 0 3px; font-size: 14px; line-height: 1.2; font-weight: 500; color: var(--fy-text); }
+.wm-rc p { margin: 0; font-size: 12px; line-height: 1.3; color: var(--fy-text-secondary); }
+.wm-os { display: block; margin-top: 4px; font-size: 12px; line-height: 1.3; color: var(--fy-text-label); }
 .wm-os b { color: #c8f4f2; font-weight: 600; }
 
 /* Phones (a narrow panel) */
