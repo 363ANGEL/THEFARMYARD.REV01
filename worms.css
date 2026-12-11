@@ -88,16 +88,17 @@
 .wm-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--neon-teal); transition: background-color .2s ease; }
 .wm-dot[aria-current="true"]::after { background: var(--neon-teal); box-shadow: 0 0 8px var(--neon-teal); }
 
-.wm-rc { width: min(236px, 72cqw); min-height: 0; padding: 14px 14px 16px; border-radius: 14px; background: rgba(35,37,50,.75); border: 1px solid var(--rule-teal);
-  display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: center; align-content: start; }   /* icon left, ROUND N right, text below */
+/* Compact cards (RAY, 11 Dec): 12px padding, 36px ring, 15px title, 12.5px body at 1.35 */
+.wm-rc { width: min(208px, 64cqw); min-height: 0; padding: 10px 12px 12px; border-radius: 12px; background: rgba(35,37,50,.75); border: 1px solid var(--rule-teal);
+  display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; align-items: center; align-content: start; }   /* icon left, ROUND N right, text below */
 .wm-rc > h3, .wm-rc > p, .wm-rc > .wm-os { grid-column: 1 / -1; }
-.wm-ic { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 50%; border: 1.5px solid var(--neon-teal);
-  box-shadow: 0 0 10px rgba(95,211,207,.45), inset 0 0 8px rgba(95,211,207,.25); color: #c8f4f2; font-size: var(--ic-lg); text-shadow: 0 0 6px var(--neon-teal); }
-.wm-rn { display: block; padding-bottom: 8px; font-size: max(12px, var(--fs-sm)); font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
+.wm-ic { width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 4px; border-radius: 50%; border: 1.5px solid var(--neon-teal);
+  box-shadow: 0 0 8px rgba(95,211,207,.45), inset 0 0 6px rgba(95,211,207,.25); color: #c8f4f2; font-size: 20px; text-shadow: 0 0 6px var(--neon-teal); }
+.wm-rn { display: block; padding-bottom: 5px; font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
   color: var(--neon-pink-text); text-shadow: var(--text-glow-pink); background: linear-gradient(90deg, var(--neon-teal), transparent) bottom / 100% 1px no-repeat; }
-.wm-rc h3 { margin: 10px 0 6px; font-size: max(14px, var(--fs-h3));   /* 14: stays a step above the 12px text */ font-weight: 500; color: var(--fy-text); }
-.wm-rc p { margin: 0; font-size: max(12px, var(--fs-body)); color: var(--fy-text-secondary); }
-.wm-os { display: block; margin-top: 8px; font-size: max(12px, var(--fs-sm)); color: var(--fy-text-label); }
+.wm-rc h3 { margin: 6px 0 3px; font-size: 15px; line-height: 1.25; font-weight: 500; color: var(--fy-text); }
+.wm-rc p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--fy-text-secondary); }
+.wm-os { display: block; margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--fy-text-label); }
 .wm-os b { color: #c8f4f2; font-weight: 600; }
 
 /* Phones (a narrow panel) */
