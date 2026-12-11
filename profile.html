@@ -68,7 +68,14 @@ button.iconslot.empty:active{filter:none}
    Admin (?view=admin&user=Name, leader only): everything in Own for that member, plus −/+ tk
    corrections on the ledger (fy.admin_* RPCs, logged) and the admin banner.
    Units: iou.amount is buy-ins on poker events (×5 tk) and plain tk on corrections/claims. */
-const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,birth_month,created_at,setup_at,chesscom_username,user_id,league_id,character_id,icon_slot';
+// Birthday pickers for the own-profile edit (RAY, 11 Dec): the same day/month lists as setup.html, days capped by the month.
+const BD_M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const BD_DIM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const bdDayOpts = (d, m) => `<option value="" ${d ? '' : 'selected'}>Day</option>` +
+  Array.from({ length: m ? BD_DIM[m - 1] : 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === d ? 'selected' : ''}>${i + 1}</option>`).join('');
+const bdMonthOpts = m => `<option value="" ${m ? '' : 'selected'}>Month</option>` +
+  BD_M.map((n, i) => `<option value="${i + 1}" ${i + 1 === m ? 'selected' : ''}>${n}</option>`).join('');
+const MCOLS ='id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,birth_month,created_at,setup_at,chesscom_username,user_id,league_id,character_id,icon_slot';
 (async function () {
   const params = new URLSearchParams(location.search);
   const B = await Barn.open('profile'); if (!B) return;
@@ -247,6 +254,8 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
       ${notPublic ? `<div style="display:flex;flex-direction:column;gap:8px;flex:2 1 340px;min-width:0">
         <label style="display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs);color:var(--color-neutral-400)">Yard name<input class="input" id="ed-name" value="${esc(subject.nickname)}" maxlength="16" style="min-height:40px;width:100%;box-sizing:border-box"></label>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs);color:var(--color-neutral-400)"><span style="display:flex;justify-content:space-between;gap:8px"><span>Tagline</span><span id="tagleft"></span></span><input class="input" id="ed-tag" value="${esc(subject.tagline || '')}" maxlength="60" placeholder="e.g. Here for the beans" style="min-height:40px;width:100%;box-sizing:border-box"></label>
+        ${own ? `<div style="display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs);color:var(--color-neutral-400)"><span id="ed-bd-l">Birthday <span style="color:var(--fy-text-label)">(day and month, no year; it goes on the calendar)</span></span>
+          <span style="display:flex;gap:8px"><select class="input" id="ed-bd-d" aria-labelledby="ed-bd-l" aria-label="Birthday day" style="min-height:40px;flex:0 0 92px">${bdDayOpts(subject.birth_day, subject.birth_month)}</select><select class="input" id="ed-bd-m" aria-label="Birthday month" style="min-height:40px;flex:1;min-width:0">${bdMonthOpts(subject.birth_month)}</select></span></div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" id="ed-save" class="btn btn-primary" style="min-height:2.25rem;padding:0 1rem;white-space:nowrap">Done</button>
         ${admin && subject.role !== 'leader' && subject.id !== me.id ? `<button type="button" id="ed-del" class="btn" style="min-height:2.25rem;padding:0 1rem;white-space:nowrap;border-color:var(--neon-red-tube);color:var(--neon-red-text)">Delete user</button>` : ''}</div></div>` : ''}
     </div>`;
@@ -390,7 +399,18 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
       const patch = {};
       if (name !== subject.nickname) patch.nickname = name;
       if (tag !== (subject.tagline || '')) patch.tagline = tag || null;
-      if (!Object.keys(patch).length) return FY.toast('Nothing changed.');
+      // Birthday (own profile only): both parts or neither; saved straight to the member's own row, like set-up does.
+      const bdD = main.querySelector('#ed-bd-d'), bdM = main.querySelector('#ed-bd-m'), bd = {};
+      if (bdD && bdM && (bdD.value || bdM.value)) {
+        if (!bdD.value || !bdM.value) return FY.toast('Pick both a day and a month for your birthday.');
+        if (+bdD.value !== subject.birth_day || +bdM.value !== subject.birth_month) { bd.birth_day = +bdD.value; bd.birth_month = +bdM.value; }
+      }
+      if (!Object.keys(patch).length && !Object.keys(bd).length) return FY.toast('Nothing changed.');
+      if (Object.keys(bd).length) {
+        const { error } = await FY.q('member').update(bd).eq('id', subject.id);
+        if (error) return FY.toast(error.message);
+        if (!Object.keys(patch).length) { FY.toast('Saved.'); return location.reload(); }
+      }
       ev.target.disabled = true;
       try { await saveSubject(admin ? Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v ?? ''])) : patch); FY.toast('Saved.'); location.reload(); }
       catch (e) { FY.toast(e.message); ev.target.disabled = false; }
@@ -558,6 +578,11 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
     });
     main.querySelector('#out').addEventListener('click', () => Barn.signOut());
   }
+  // A new month re-caps the day list; a day past its end is dropped back to "Day".
+  main.querySelector('#ed-bd-m')?.addEventListener('change', ev => {
+    const d = main.querySelector('#ed-bd-d'), m = +ev.target.value, keep = +d.value;
+    d.innerHTML = bdDayOpts(keep && keep <= BD_DIM[m - 1] ? keep : null, m);
+  });
   const tagleft = main.querySelector('#tagleft'), edTag = main.querySelector('#ed-tag');
   if (tagleft && edTag) { const upd = () => tagleft.textContent = (60 - edTag.value.length) + ' left'; edTag.addEventListener('input', upd); upd(); }
   if (location.hash === '#settle') main.querySelector('#ledger')?.scrollIntoView();
