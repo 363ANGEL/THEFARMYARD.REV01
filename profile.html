@@ -547,12 +547,15 @@ const MCOLS ='id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,b
       const mon = new Date(t0); mon.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
       const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
       const [evs, bdays, notices] = await Promise.all([
-        FY.q('cal_event').select('id,title,event_date,event_time,icon,note').gte('event_date', iso(week[0])).lte('event_date', iso(week[6])).then(r => r.data || []).catch(() => []),
+        // Events touching this week, From/To ones included (end_date: calendar-range-tags.sql; the old query until it has run).
+        FY.q('cal_event').select('id,title,event_date,end_date,event_time,icon,note').lte('event_date', iso(week[6])).or(`event_date.gte.${iso(week[0])},end_date.gte.${iso(week[0])}`)
+          .then(r => { if (r.error) throw r.error; return r.data || []; })
+          .catch(() => FY.q('cal_event').select('id,title,event_date,event_time,icon,note').gte('event_date', iso(week[0])).lte('event_date', iso(week[6])).then(r => r.data || []).catch(() => [])),
         FY.q('member').select('nickname,birth_day,birth_month').then(r => r.data || []).catch(() => []),
         FY.rpc('cal_notices').then(r => r || []).catch(() => []),
       ]);
       const byDay = {}; const add = (k, o) => (byDay[k] = byDay[k] || []).push(o);
-      evs.forEach(e => add(e.event_date, { icon: ICON[e.icon] ? e.icon : 'other', text: e.title, time: (e.event_time || '').slice(0, 5) }));
+      evs.forEach(e => week.forEach(d => { const k = iso(d); if (k >= e.event_date && k <= (e.end_date || e.event_date)) add(k, { icon: ICON[e.icon] ? e.icon : 'other', text: e.title, time: (e.event_time || '').slice(0, 5) }); }));
       week.forEach(d => bdays.forEach(m => { if (m.birth_day === d.getDate() && m.birth_month === d.getMonth() + 1) add(iso(d), { icon: 'birthday', text: m.nickname + "'s birthday", time: '' }); }));
       const fmt = (ds, tm) => new Date(ds + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (tm ? ', ' + tm.slice(0, 5) : '');
       const KINDTXT = { new: 'added', changed: 'changed', cancelled: 'cancelled' };
