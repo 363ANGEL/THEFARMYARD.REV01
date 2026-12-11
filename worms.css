@@ -66,11 +66,10 @@
 .wm-drop:focus-visible { outline: none; }
 .wm-drop:focus-visible .wm-load { outline: 2px solid var(--neon-teal); outline-offset: 4px; }
 
-.wm-intro { margin: 30px auto 0; max-width: 52ch; text-align: center; font-size: var(--fs-body); color: var(--fy-text-secondary); }
 
 /* Drop labels and step cards never go under 12px (MASTER, 11 Dec): max() on the token, rem scale untouched. */
 /* How the night runs: round cards, icon in a lit teal ring, ROUND N over a teal rule */
-.wm-how { margin-top: 46px; }
+.wm-how { margin-top: -2px; }   /* tight under the lowest chute: the scaled chutes leave slack in their layout boxes */
 .wm-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
 .wm-head h2 { margin: 0; font-size: var(--fs-h2); font-weight: 500; color: var(--fy-text); }
 .wm-arrows { display: flex; gap: 8px; flex: none; }

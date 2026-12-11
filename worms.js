@@ -48,7 +48,6 @@
       <h1 class="wm-sr">Worms night: Hedgewars</h1>
       <div class="wm-hero"><img src="assets/worms/header.worms.webp?v=20261210a" width="1600" height="534" decoding="async" alt="Hank the boar charging through explosions with a grenade and a bazooka, under the title Hedge-wars Arrmagedon"></div>
       <div class="wm-drops">${links.map(drop).join('')}</div>
-      <p class="wm-intro">Hedgewars is the same game as Worms, with hedgehogs. Free, no account, nothing to buy.</p>
       <section class="wm-how" aria-labelledby="wm-how-h">
         <div class="wm-head"><h2 id="wm-how-h">How the night runs</h2>
           <div class="wm-arrows"><button type="button" class="wm-ring" data-dir="-1" aria-label="Previous step"><i class="ph ph-caret-left" aria-hidden="true"></i></button><button type="button" class="wm-ring" data-dir="1" aria-label="Next step"><i class="ph ph-caret-right" aria-hidden="true"></i></button></div></div>
