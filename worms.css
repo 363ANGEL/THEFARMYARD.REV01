@@ -28,10 +28,12 @@
    already drifting down (left ones drift down-left, right ones down-right), so the row spans the hero's width. */
 .wm-drops { --lap: 110px; --cw: 200px; position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start;
   margin: calc(-1 * var(--lap)) calc(-1 * var(--wm-bleed)) 0; padding-inline: 1%; }
-.wm-drop, .wm-drop:hover { --tilt: -9deg; --s: 1; position: relative; display: flex; flex-direction: column; align-items: center; width: var(--cw); margin-top: 64px;
+.wm-drop, .wm-drop:hover { --tilt: -9deg; --s: .75; position: relative; display: flex; flex-direction: column; align-items: center; width: var(--cw); margin-top: 64px;
   text-decoration: none; color: var(--neon-pink-text); }
 .wm-drop { animation: wm-fall .7s var(--wm-ease) backwards; transition: transform .18s var(--wm-ease); }
-.wm-drop.wm-t { --tilt: 8deg; --s: .84; margin-top: -10px; animation-delay: .09s; }
+.wm-drop.wm-t { --tilt: 8deg; --s: .63; margin-top: -10px; animation-delay: .09s; }
+.wm-drop:first-child { margin-left: calc(.2 * (50% - var(--cw) / 2)); }   /* 20% closer to the centre line */
+.wm-drop.wm-t { margin-right: calc(.2 * (50% - var(--cw) / 2)); }
 /* Swing and bob run on separate properties (rotate, translate) at different periods, offset per chute,
    so the motion never lines up into one mechanical loop. */
 .wm-sway { display: flex; flex-direction: column; align-items: center; width: 100%; transform-origin: 50% 55%;
@@ -101,7 +103,7 @@
 @container (max-width: 600px) {
   .wm-drops { --lap: 64px; --cw: min(150px, 40cqw); padding-inline: 0; }
   .wm-drop, .wm-drop:hover { --tilt: -6deg; margin-top: 40px; }
-  .wm-drop.wm-t, .wm-drop.wm-t:hover { --tilt: 5deg; --s: .9; margin-top: -6px; }
+  .wm-drop.wm-t, .wm-drop.wm-t:hover { --tilt: 5deg; --s: .675; margin-top: -6px; }
   .wm-load { padding: 10px 12px; gap: 8px; }
   .wm-load b { letter-spacing: .08em; }
 }
