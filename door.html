@@ -22,7 +22,7 @@
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211q"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211s"></script>
 <script>
 /* Sign-in page preview (RAY, 11 Dec): the logged-out door exactly as a stranger sees it, for the admin,
    without signing out. Its buttons start no sign-in. Anyone else is sent home: a signed-out visitor
@@ -39,7 +39,7 @@
   const leader = !Barn.previewing() && (me.role === 'leader' || !!me.is_admin || await FY.rpc('is_leader').then(Boolean).catch(() => false));
   if (!leader) return home();
 
-  Barn.door(root);
+  Barn.door(root, { gmail: true });   // Gmail shows here even while GOOGLE_LINK is off; the live door obeys the flag
   // Same buttons, no sign-in: swap each for a copy without its listener.
   ['#barn-in', '#barn-in-g'].forEach(s => {
     const b = root.querySelector(s); if (!b) return;
@@ -48,7 +48,7 @@
   });
   const strip = document.createElement('div');
   strip.className = 'door-preview';
-  strip.innerHTML = `<span><i class="ph ph-eye" aria-hidden="true"></i> Preview, you're still signed in</span>
+  strip.innerHTML = `<span><i class="ph ph-eye" aria-hidden="true"></i> Preview, you're still signed in${FY.google() ? '' : ' · Gmail not switched on yet'}</span>
     <button type="button" id="dp-refused" aria-pressed="false">Refused account</button>
     <a href="dashboard.html"><i class="ph ph-arrow-left" aria-hidden="true"></i>Back</a>`;
   document.body.prepend(strip);

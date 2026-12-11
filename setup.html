@@ -45,7 +45,7 @@
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211q"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211s"></script>
 <script>
 /* 0.2 New User Set-up. Shown once, right after the invite is claimed (and to anyone whose set-up is not done).
    Yard name is pre-filled with the name RAY gave the member; the logo palette is what RAY uploaded for them
@@ -112,7 +112,7 @@ const BD = {
           </div>
           <div class="neon-tube-teal tube" style="gap:14px">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="kicker">Linked accounts</span><span style="font-size:var(--fs-sm);color:var(--fy-text-label)">Optional. Add later in Profile.</span></div>
-            ${viaDiscord ? `<div class="linked"><i class="ph ph-discord-logo"></i><div class="mid"><span>Discord</span><span>Signed in as ${esc(Barn.discordName(session))}. Lounge voice works.</span></div><span class="neon-teal" style="font-size:var(--fs-sm);white-space:nowrap">Connected</span></div>` : `<div class="linked"><i class="ph ph-google-logo"></i><div class="mid"><span>Google</span><span>Signed in as ${esc((session.user && session.user.email) || 'you')}. Link Discord on your Profile for Lounge voice.</span></div><span class="neon-teal" style="font-size:var(--fs-sm);white-space:nowrap">Connected</span></div>`}
+            ${viaDiscord ? `<div class="linked"><i class="ph ph-discord-logo"></i><div class="mid"><span>Discord</span><span>Signed in as ${esc(Barn.discordName(session))}. Lounge voice works.</span></div><span class="neon-teal" style="font-size:var(--fs-sm);white-space:nowrap">Connected</span></div>` : `<div class="linked"><i class="ph ph-google-logo"></i><div class="mid"><span>Gmail</span><span>Signed in as ${esc((session.user && session.user.email) || 'you')}. Link Discord on your Profile for Lounge voice.</span></div><span class="neon-teal" style="font-size:var(--fs-sm);white-space:nowrap">Connected</span></div>`}
             <div class="rule"></div>
             <label><span class="t"><i class="ph ph-hand-coins"></i>Revolut pay-me link</span>
               <div class="revwrap ${revBad ? 'bad' : ''}"><span class="pre">revolut.me/</span><input id="rev" value="${esc(S.rev)}" placeholder="yourname" autocomplete="off"></div>

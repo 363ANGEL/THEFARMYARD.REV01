@@ -14,7 +14,7 @@
 <body>
 <div id="app"><main class="door"><p class="muted">Checking your link…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211q"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211s"></script>
 <script>
 /* 0.1 Invite Door. RAY sends claim.html?t=<token>. States: invite (sign in with Discord, then claim),
    wrongAccount (this Discord already has a profile), used (link used or unknown). Discord is the only sign-in.
@@ -39,9 +39,9 @@
   const discordBtn = (id, label) => `<button type="button" id="${id}" class="btn btn-primary" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>${label}</button>`;
   // Google sign-in (RAY, 11 Dec), shown only when config GOOGLE_LINK is on. Its id is the Discord button's id + '-g'.
   const googleBtn = (id, label) => FY.google() ? `<button type="button" id="${id}-g" class="btn btn-ghost" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-google-logo" style="font-size:1.25rem"></i>${label}</button>` : '';
-  const both = (id, verb) => discordBtn(id, verb + ' with Discord') + googleBtn(id, verb + ' with Google');
+  const both = (id, verb) => discordBtn(id, verb + ' with Discord') + googleBtn(id, verb + ' with Gmail');
   const wire = (id, fn) => { document.getElementById(id)?.addEventListener('click', () => fn('discord')); document.getElementById(id + '-g')?.addEventListener('click', () => fn('google')); };
-  const AC = FY.google() ? 'Discord or Google' : 'Discord';
+  const AC = FY.google() ? 'Discord or Gmail' : 'Discord';
 
   const used = (title, body) => page(`
     <div class="centre"><span class="kicker">Door's shut</span><h1>${title}</h1><p>${body}</p></div>
@@ -52,7 +52,7 @@
   // profile, signed out (27 Nov). Their own invite link is the way in; tapped while signed in, it binds with no new sign-in.
   const noProfile = () => {
     page(`<div class="centre"><span class="kicker">Members only</span><h1>No Farmyard profile on this account yet</h1>
-      <p>Tap the invite link ${INVITER} sent you, on this phone. It opens straight to your spot.${FY.google() ? ' Already a member? Sign out, sign in with Discord, then link Google on your Profile.' : ''}</p></div>
+      <p>Tap the invite link ${INVITER} sent you, on this phone. It opens straight to your spot.${FY.google() ? ' Already a member? Sign out, sign in with Discord, then link Gmail on your Profile.' : ''}</p></div>
       <div class="card neon-tube-teal"><button type="button" id="out" class="btn btn-ghost" style="min-height:2.75rem;width:100%">Sign out</button></div>`);
     document.getElementById('out').addEventListener('click', () => Barn.signOut());
   };
@@ -87,7 +87,7 @@
       if (oauthErr) FY.toast(oauthErr);
       page(`<div class="centre"><span class="kicker">Your way back in</span>
           <h1 style="text-transform:uppercase">Welcome back, <span class="neon-pink">${esc(member)}</span></h1>
-          <p style="max-width:38ch">Sign in the same way as before and you're straight into the yard.${FY.google() ? ' Google works once you have linked it on your Profile.' : ''}</p></div>
+          <p style="max-width:38ch">Sign in the same way as before and you're straight into the yard.${FY.google() ? ' Gmail works once you have linked it on your Profile.' : ''}</p></div>
         <div class="card neon-tube-teal">${both('in', 'Sign in')}</div>`);
       wire('in', prov => FY.signIn(`${location.origin}${location.pathname}?claim=${token}`, prov));
       return;

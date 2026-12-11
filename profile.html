@@ -59,7 +59,7 @@ button.iconslot.empty:active{filter:none}
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211q"></script><script src="presence.js?v=20261119b"></script><script src="sidebar-subs.js?v=20261119b"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211s"></script><script src="presence.js?v=20261119b"></script><script src="sidebar-subs.js?v=20261119b"></script>
 <script>
 /* 3.0 Barn Profile (REV C03) — one page, three views.
    Own (default): header + edit, stats, icon palette, ledger (pair-netted, Pay / Received?), pools,
@@ -303,7 +303,7 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
     try { authUser = (await FY.sb.auth.getUser()).data.user || null; } catch (e) { authUser = null; }
     if (!authUser) authUser = (B.session && B.session.user) || null;   // offline or a failed call: the session's own copy
   }
-  const PROV = [['discord', 'Discord', 'ph-discord-logo', 'Lounge voice'], ['google', 'Google', 'ph-google-logo', 'Sign in with Google']];
+  const PROV = [['discord', 'Discord', 'ph-discord-logo', 'Lounge voice'], ['google', 'Gmail', 'ph-google-logo', 'Sign in with Gmail']];
   const idRows = () => {
     const ids = ((authUser && authUser.identities) || []).map(i => i.provider);
     const noDiscord = !!authUser && !ids.includes('discord');
@@ -313,7 +313,7 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
         + (on ? `<span class="neon-teal" style="font-size:max(12px,var(--fs-sm))">Connected</span>`
               : `<button type="button" class="btn btn-ghost" data-link="${k}" style="min-height:44px;font-size:max(12px,var(--fs-sm))">Link ${label}</button>`) + '</div>';
     }).join('');
-    const note = GLINK && !ids.includes('google') && !noDiscord ? `<span style="font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)">Forget your Discord password? Link Google and sign in with either.</span>` : '';
+    const note = GLINK && !ids.includes('google') && !noDiscord ? `<span style="font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)">Forget your Discord password? Link Gmail and sign in with either.</span>` : '';
     const err = linkErr ? `<span role="alert" style="font-size:max(12px,var(--fs-sm));color:var(--neon-pink-text)">${/already/i.test(linkErr) ? 'That account already has its own Farmyard sign-in, so it can\'t be linked here. Ask the admin to remove that stray sign-in, then link it again.' : "That didn't link. Try again."}</span>` : '';
     return note + err + rows;
   };
