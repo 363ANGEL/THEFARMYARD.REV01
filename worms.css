@@ -32,7 +32,7 @@
   text-decoration: none; color: var(--neon-pink-text); }
 .wm-drop { animation: wm-fall .7s var(--wm-ease) backwards; transition: transform .18s var(--wm-ease); }
 .wm-drop.wm-t { --tilt: 8deg; --s: .63; margin-top: -10px; animation-delay: .09s; }
-.wm-drop:first-child { margin-left: calc(.2 * (50% - var(--cw) / 2)); }   /* 20% closer to the centre line */
+.wm-drop:first-child { margin-left: calc(.2 * (50% - var(--cw) / 2)); margin-top: 24px; margin-bottom: -5px; }   /* 20% closer to the centre line; lifted 40px into the poster's foot, and its box ends ~10px under the label so How To Play sits close (RAY, 11 Dec) */
 .wm-drop.wm-t { margin-right: calc(.2 * (50% - var(--cw) / 2)); }
 /* Swing and bob run on separate properties (rotate, translate) at different periods, offset per chute,
    so the motion never lines up into one mechanical loop. */
@@ -68,9 +68,9 @@
 
 
 /* Drop labels and step cards never go under 12px (MASTER, 11 Dec): max() on the token, rem scale untouched. */
-/* How to: round cards, icon in a lit teal ring, ROUND N over a teal rule */
-.wm-how { margin-top: -2px; }   /* tight under the lowest chute: the scaled chutes leave slack in their layout boxes */
-.wm-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+/* How To Play...: round cards, icon in a lit teal ring, ROUND N over a teal rule */
+.wm-how { margin-top: 0; }
+.wm-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 0; }
 .wm-head h2 { margin: 0; font-size: var(--fs-h2); font-weight: 500; color: var(--fy-text); }
 .wm-arrows { display: flex; gap: 8px; flex: none; }
 .wm-ring { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1.5px solid var(--neon-teal);
@@ -79,7 +79,7 @@
 @media (hover: hover) and (pointer: fine) { .wm-ring:hover { background: rgba(95,211,207,.08); color: #c8f4f2; border-color: var(--neon-teal); } }
 .wm-ring:active { transform: scale(.94); background: rgba(95,211,207,.18); }
 
-.wm-track { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 8px 18px; scroll-padding-inline: 8px;
+.wm-track { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 8px 18px; scroll-padding-inline: 8px;
   scrollbar-width: thin; scrollbar-color: var(--neon-teal) transparent; }
 .wm-track > * { scroll-snap-align: start; flex: none; }
 .wm-dots { display: flex; justify-content: center; }
@@ -105,6 +105,7 @@
   .wm-drops { --lap: 85px; --cw: min(150px, 40cqw); padding-inline: 0; }
   .wm-drop, .wm-drop:hover { --tilt: -6deg; margin-top: 40px; }
   .wm-drop.wm-t, .wm-drop.wm-t:hover { --tilt: 5deg; --s: .675; margin-top: -6px; }
+  .wm-drop:first-child { margin-top: 16px; margin-bottom: -3px; }   /* lifted 24px */
   .wm-load { padding: 10px 12px; gap: 8px; }
   .wm-load b { letter-spacing: .08em; }
 }
