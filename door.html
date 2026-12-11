@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Farmyard · Sign-in page</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="app.css?v=20261125t">
+<link rel="stylesheet" href="farmyard.css?v=20261128a">
+<link rel="stylesheet" href="barn.css?v=20261211p">
+<script src="fy-clucks.js?v=20261119b"></script>
+<link rel="icon" href="favicon.ico?v=20261127a" sizes="48x48"><link rel="icon" type="image/png" href="icon-192.png?v=20261127a" sizes="192x192"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261127a">
+<style>
+/* Preview strip: says what this is and gets the admin out. Sits over the door, moves nothing on it. */
+.door-preview{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;padding:6px 12px;
+  background:rgba(22,24,38,.92);border-bottom:1px dashed var(--neon-teal);color:var(--neon-teal);font-size:max(12px,var(--fs-sm));text-shadow:0 0 6px rgba(95,211,207,.5)}
+.door-preview a,.door-preview button{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;border:1px solid var(--neon-teal);background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.door-preview button[aria-pressed="true"]{background:rgba(95,211,207,.14)}
+.door{padding-top:max(76px,clamp(20px,5vw,64px))}
+</style>
+</head>
+<body>
+<div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211q"></script>
+<script>
+/* Sign-in page preview (RAY, 11 Dec): the logged-out door exactly as a stranger sees it, for the admin,
+   without signing out. Its buttons start no sign-in. Anyone else is sent home: a signed-out visitor
+   gets the real door there, a member gets the dashboard. */
+(async function () {
+  const root = document.getElementById('app');
+  const home = () => location.replace('dashboard.html');
+  if (!FY.wired) return home();
+  const session = await FY.session();
+  if (!session) return home();
+  const me = await FY.me().catch(() => null);
+  if (!me) return home();
+  // A leader previewing as a member is not an admin here, same as Barn.open.
+  const leader = !Barn.previewing() && (me.role === 'leader' || !!me.is_admin || await FY.rpc('is_leader').then(Boolean).catch(() => false));
+  if (!leader) return home();
+
+  Barn.door(root);
+  // Same buttons, no sign-in: swap each for a copy without its listener.
+  ['#barn-in', '#barn-in-g'].forEach(s => {
+    const b = root.querySelector(s); if (!b) return;
+    const c = b.cloneNode(true); b.replaceWith(c);
+    c.addEventListener('click', () => FY.toast('Preview only. This button signs a stranger in; you stay signed in.'));
+  });
+  const strip = document.createElement('div');
+  strip.className = 'door-preview';
+  strip.innerHTML = `<span><i class="ph ph-eye" aria-hidden="true"></i> Preview, you're still signed in</span>
+    <button type="button" id="dp-refused" aria-pressed="false">Refused account</button>
+    <a href="dashboard.html"><i class="ph ph-arrow-left" aria-hidden="true"></i>Back</a>`;
+  document.body.prepend(strip);
+  // The message an account the gate turns away sees (shown here by hand: the real one comes back
+  // in the address bar, and that would sign this session out).
+  strip.querySelector('#dp-refused').addEventListener('click', e => {
+    const r = root.querySelector('.barn-refused'), on = r.hidden;
+    r.hidden = !on; r.textContent = on ? Barn.refusedText() : '';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+  });
+})();
+</script>
+</body>
+</html>

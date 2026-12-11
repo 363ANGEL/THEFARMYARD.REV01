@@ -34,7 +34,9 @@
       // Home sub-items synthesised until supabase/room-visibility.sql has added the rows.
       [{ id: 'about', label: 'About', path: 'about.html', icon: 'ph ph-question', sort: 13 },
        { id: 'admin', label: 'Admin', path: 'admin.html', icon: 'ph ph-gear-six', sort: 14 },
-       { id: 'whats-next', label: "What's Next?", path: 'whats-next.html', icon: 'ph ph-thought-bubble', sort: 17 }].forEach(x => {
+       { id: 'whats-next', label: "What's Next?", path: 'whats-next.html', icon: 'ph ph-thought-bubble', sort: 17 },
+       // The signed-out door, previewed for the admin (RAY, 11 Dec). No registry row needed; always admin only (vis).
+       { id: 'door', label: 'Sign-in page', path: 'door.html', icon: 'ph ph-door-open', sort: 10.6 }].forEach(x => {
         if (!rows.some(r => r.id === x.id)) rows.push({ ...x, status: 'ship', grp: 'home', parent_id: 'dashboard' });
       });
       rows.forEach(r => { if (r.id === 'admin') r.sort = 10.5; });   // Admin under Home, right after About (RAY, 17 Nov)
@@ -49,7 +51,7 @@
        Profile and set-up are never gated. */
     vis(id, row) {
       if (id === 'profile' || id === 'setup') return 'members';
-      if (id === 'admin') return 'admin';
+      if (id === 'admin' || id === 'door') return 'admin';
       if (row && row.visibility) return row.visibility;
       return id === 'dashboard' || id === 'poker' ? 'members' : 'admin';
     },
@@ -121,12 +123,12 @@
       root.querySelector('#barn-in-g')?.addEventListener('click', () => FY.signIn(back, 'google'));
       // The sign-up gate refused this account (no invite, no linked member): say what to do instead (11 Dec).
       const refused = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
-      if (refused) {
-        const r = root.querySelector('.barn-refused'); r.hidden = false;
-        r.textContent = FY.google()
-          ? 'That account isn\'t linked to a Farmyard member. Sign in with Discord once and link Google on your Profile, or ask the admin for a new invite link.'
-          : 'That account isn\'t a Farmyard member. Ask the admin for an invite link.';
-      }
+      if (refused) { const r = root.querySelector('.barn-refused'); r.hidden = false; r.textContent = Barn.refusedText(); }
+    },
+    refusedText() {
+      return FY.google()
+        ? 'That account isn\'t linked to a Farmyard member. Sign in with Discord once and link Google on your Profile, or ask the admin for a new invite link.'
+        : 'That account isn\'t a Farmyard member. Ask the admin for an invite link.';
     },
     /* Signed in but no members row: the invite door explains it. Never the public holding page. */
     noProfile(root) {

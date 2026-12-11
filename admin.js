@@ -724,7 +724,7 @@
     const rooms = await Barn.rooms();
     const byId = Object.fromEntries(rooms.map(r => [r.id, r]));
     const top = r => !r.parent_id || r.parent_id === 'dashboard';
-    const list = rooms.filter(r => top(r) && r.grp !== 'next' && r.status !== 'later' && r.status !== 'hidden' && r.id !== 'humidor-admin' && r.id !== 'dashboard' && r.id !== 'admin');
+    const list = rooms.filter(r => top(r) && r.grp !== 'next' && r.status !== 'later' && r.status !== 'hidden' && r.id !== 'humidor-admin' && r.id !== 'dashboard' && r.id !== 'admin' && r.id !== 'door');
     const kids = id => rooms.filter(c => c.parent_id === id && c.id !== 'humidor-admin');
     const sel = r => `<select class="input" data-vis="${esc(r.id)}" style="min-height:34px"><option value="admin" ${Barn.vis(r.id, r) !== 'members' ? 'selected' : ''}>Admin only</option><option value="members" ${Barn.vis(r.id, r) === 'members' ? 'selected' : ''}>Members</option></select>`;
     const fixed = (label, why) => `<tr><td>${esc(label)}</td><td style="color:var(--fy-text-label)">${why}</td></tr>`;
@@ -734,6 +734,7 @@
       ${fixed('Home', 'Always members')}
       ${list.map(r => `<tr><td>${esc(r.label)}${kids(r.id).length ? ` <span style="color:var(--fy-text-label)">+ ${kids(r.id).map(k => esc(k.label)).join(', ')}</span>` : ''}</td><td>${sel(r)}</td></tr>`).join('')}
       ${fixed('Admin', 'Always admin only')}
+      ${fixed('Sign-in page', 'Everyone signed out · the preview is admin only')}
       </tbody></table></div>
       ${await pageHeadersCard()}`;
     wireHeaders();
