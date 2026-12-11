@@ -7,5 +7,8 @@ window.FY_CONFIG = {
   SITE_URL: "https://the-farmyard.com",
   // Google sign-in (RAY, 11 Dec): every Google button (door, invite page, Profile link) shows only when true. Leave false
   // until a Google OAuth client is set up in Supabase > Auth > Providers and supabase/google-signin.sql has been run.
-  GOOGLE_LINK: false
+  GOOGLE_LINK: false,
+  // Facebook sign-in (RAY, 11 Dec): same rule. Leave false until the Facebook provider is set up in Supabase
+  // (Meta app live, app ID and secret entered) and supabase/google-signin.sql has been run (its invite gate covers every provider).
+  FACEBOOK_LINK: false
 };

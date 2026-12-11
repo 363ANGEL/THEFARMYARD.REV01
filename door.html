@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="app.css?v=20261125t">
-<link rel="stylesheet" href="farmyard.css?v=20261211a">
+<link rel="stylesheet" href="farmyard.css?v=20261211c">
 <link rel="stylesheet" href="barn.css?v=20261211p">
 <script src="fy-clucks.js?v=20261119b"></script>
 <link rel="icon" href="favicon.ico?v=20261127a" sizes="48x48"><link rel="icon" type="image/png" href="icon-192.png?v=20261127a" sizes="192x192"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261127a">
@@ -22,7 +22,7 @@
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211t"></script><script src="barn.js?v=20261211t"></script>
+<script src="config.js?v=20261211u"></script><script src="app.js?v=20261211u"></script><script src="barn.js?v=20261211u"></script>
 <script>
 /* Sign-in page preview (RAY, 11 Dec): the logged-out door exactly as a stranger sees it, for the admin,
    without signing out. Its buttons start no sign-in. Anyone else is sent home: a signed-out visitor
@@ -39,16 +39,16 @@
   const leader = !Barn.previewing() && (me.role === 'leader' || !!me.is_admin || await FY.rpc('is_leader').then(Boolean).catch(() => false));
   if (!leader) return home();
 
-  Barn.door(root, { gmail: true });   // Gmail shows here even while GOOGLE_LINK is off; the live door obeys the flag
+  Barn.door(root);   // the same door a stranger sees: Gmail / Facebook show only once GOOGLE_LINK / FACEBOOK_LINK are on (RAY, 11 Dec)
   // Same buttons, no sign-in: swap each for a copy without its listener.
-  ['#barn-in', '#barn-in-g'].forEach(s => {
+  ['#barn-in', '#barn-in-g', '#barn-in-f'].forEach(s => {
     const b = root.querySelector(s); if (!b) return;
     const c = b.cloneNode(true); b.replaceWith(c);
     c.addEventListener('click', () => FY.toast('Preview only. This button signs a stranger in; you stay signed in.'));
   });
   const strip = document.createElement('div');
   strip.className = 'door-preview';
-  strip.innerHTML = `<span><i class="ph ph-eye" aria-hidden="true"></i> Preview, you're still signed in${FY.google() ? '' : ' · Gmail not switched on yet'}</span>
+  strip.innerHTML = `<span><i class="ph ph-eye" aria-hidden="true"></i> Preview, you're still signed in</span>
     <button type="button" id="dp-refused" aria-pressed="false">Refused account</button>
     <a href="dashboard.html"><i class="ph ph-arrow-left" aria-hidden="true"></i>Back</a>`;
   document.body.prepend(strip);

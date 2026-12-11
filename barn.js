@@ -107,28 +107,32 @@
       location.reload();
     },
 
-    /* Logged-out door (1.0 / 2.0 / 3.0 designs, loggedOut state). opts.gmail: the admin preview (door.html) shows the Gmail button even before GOOGLE_LINK is on. */
+    /* Logged-out door (1.0 / 2.0 / 3.0 designs, loggedOut state). opts.gmail / opts.facebook: the admin preview (door.html) shows those buttons even before GOOGLE_LINK / FACEBOOK_LINK are on. */
     door(root, opts) {
       const g = FY.google() || !!(opts && opts.gmail);
+      const fb = FY.facebook() || !!(opts && opts.facebook);
       root.innerHTML = `<main class="door">
         <img class="hank" src="assets/hank-oink.png" alt="Hank">
         <div class="centre"><h1>The Farmyard.</h1><p>Members only. Hank checks the door.</p></div>
         <div class="card thin">
           <button type="button" id="barn-in" class="btn btn-primary" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>Sign in with Discord</button>
           ${g ? `<button type="button" id="barn-in-g" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))">${FY.gmailIcon()}Sign in with Gmail</button>` : ''}
+          ${fb ? `<button type="button" id="barn-in-f" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-facebook-logo" style="font-size:1.25rem"></i>Sign in with Facebook</button>` : ''}
           <span class="barn-refused small" role="alert" style="color:var(--neon-pink-text);font-size:max(12px,var(--fs-sm))" hidden></span>
         </div></main>`;   // the "just the key" line was removed (RAY, 11 Dec)
       const u = new URL(location.href.split('#')[0]); ['error', 'error_code', 'error_description'].forEach(k => u.searchParams.delete(k));
       const back = u.toString();
       root.querySelector('#barn-in').addEventListener('click', () => FY.signIn(back));
       root.querySelector('#barn-in-g')?.addEventListener('click', () => FY.signIn(back, 'google'));
+      root.querySelector('#barn-in-f')?.addEventListener('click', () => FY.signIn(back, 'facebook'));
       // The sign-up gate refused this account (no invite, no linked member): say what to do instead (11 Dec).
       const refused = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
       if (refused) { const r = root.querySelector('.barn-refused'); r.hidden = false; r.textContent = Barn.refusedText(); }
     },
     refusedText() {
-      return FY.google()
-        ? 'That account isn\'t linked to a Farmyard member. Sign in with Discord once and link Gmail on your Profile, or ask the admin for a new invite link.'
+      const alt = [FY.google() && 'Gmail', FY.facebook() && 'Facebook'].filter(Boolean).join(' or ');
+      return alt
+        ? 'That account isn\'t linked to a Farmyard member. Sign in with Discord once and link ' + alt + ' on your Profile, or ask the admin for a new invite link.'
         : 'That account isn\'t a Farmyard member. Ask the admin for an invite link.';
     },
     /* Signed in but no members row: the invite door explains it. Never the public holding page. */
