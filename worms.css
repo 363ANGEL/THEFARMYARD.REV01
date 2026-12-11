@@ -24,8 +24,10 @@
 
 /* Downloads: two parachutes overlapping the poster's foot. The svg is the chute, the label is the load.
    Windows leans out to the left, full size and lower; iPhone leans right, smaller and higher. */
-.wm-drops { --lap: 110px; --cw: 230px; position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-start;
-  gap: clamp(18px, 7cqw, 90px); margin-top: calc(-1 * var(--lap)); }
+/* Out at the edges: each chute sits under the poster's own falling parachutes, on the path they are
+   already drifting down (left ones drift down-left, right ones down-right), so the row spans the hero's width. */
+.wm-drops { --lap: 110px; --cw: 200px; position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start;
+  margin: calc(-1 * var(--lap)) calc(-1 * var(--wm-bleed)) 0; padding-inline: 1%; }
 .wm-drop, .wm-drop:hover { --tilt: -9deg; --s: 1; position: relative; display: flex; flex-direction: column; align-items: center; width: var(--cw); margin-top: 64px;
   text-decoration: none; color: var(--neon-pink-text); }
 .wm-drop { animation: wm-fall .7s var(--wm-ease) backwards; transition: transform .18s var(--wm-ease); }
@@ -97,7 +99,7 @@
 
 /* Phones (a narrow panel) */
 @container (max-width: 600px) {
-  .wm-drops { --lap: 64px; --cw: min(170px, 44cqw); gap: 14px; }
+  .wm-drops { --lap: 64px; --cw: min(150px, 40cqw); padding-inline: 0; }
   .wm-drop, .wm-drop:hover { --tilt: -6deg; margin-top: 40px; }
   .wm-drop.wm-t, .wm-drop.wm-t:hover { --tilt: 5deg; --s: .9; margin-top: -6px; }
   .wm-load { padding: 10px 12px; gap: 8px; }
