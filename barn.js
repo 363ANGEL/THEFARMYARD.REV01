@@ -117,6 +117,7 @@
         <div class="centre"><h1>The Farmyard.</h1><p>Members only. Hank checks the door.</p></div>
         <div class="card thin">
           <button type="button" id="barn-in" class="btn btn-primary" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>Sign in with Discord</button>
+          ${Barn.discordHelp()}
           ${g ? `<button type="button" id="barn-in-g" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))">${FY.gmailIcon()}Sign in with Gmail</button>` : ''}
           ${fb ? `<button type="button" id="barn-in-f" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-facebook-logo" style="font-size:1.25rem"></i>Sign in with Facebook</button>` : ''}
           ${ec ? `<button type="button" id="barn-in-e" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-envelope-simple" style="font-size:1.25rem"></i>Sign in with email code</button>` : ''}
@@ -132,6 +133,12 @@
       // The sign-up gate refused this account (no invite, no linked member): say what to do instead (11 Dec).
       const refused = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
       if (refused) { const r = root.querySelector('.barn-refused'); r.hidden = false; r.textContent = Barn.refusedText(); }
+    },
+    /* "Forgotten your Discord login?" under every Discord button: Discord's own help pages, new tab (RAY, 11 Dec).
+       Discord signs in by email, so a forgotten "username" is a forgotten email. */
+    discordHelp() {
+      const a = (href, text) => `<a href="${href}" target="_blank" rel="noopener" style="color:var(--neon-teal);text-decoration:underline;padding:13px 4px;display:inline-block;min-height:44px;box-sizing:border-box">${text}</a>`;
+      return `<span class="small fy-discord-help" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:8px;margin-top:-8px;font-size:max(12px,var(--fs-sm))"><span style="flex-basis:100%;text-align:center;margin-bottom:-10px">Forgotten your Discord login?</span>${a('https://support.discord.com/hc/en-us/articles/218410947-How-to-Reset-or-Change-Your-Forgotten-Password-on-Discord', 'Reset password')}<span aria-hidden="true" style="opacity:.5">·</span>${a('https://support.discord.com/hc/en-us/articles/32557375603479-Discord-Login-Email-Troubleshooting-Guide', 'Find your email')}</span>`;
     },
     refusedText(kind) {
       if (kind === 'email') return 'That email isn\'t a Farmyard member yet. Ask the admin for an invite link.';

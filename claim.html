@@ -14,7 +14,7 @@
 <body>
 <div id="app"><main class="door"><p class="muted">Checking your link…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211v"></script><script src="app.js?v=20261211w"></script><script src="barn.js?v=20261211v"></script>
+<script src="config.js?v=20261211v"></script><script src="app.js?v=20261211w"></script><script src="barn.js?v=20261211w"></script>
 <script>
 /* 0.1 Invite Door. RAY sends claim.html?t=<token>. States: invite (sign in with Discord, then claim),
    wrongAccount (this Discord already has a profile), used (link used or unknown). Discord is the only sign-in.
@@ -43,7 +43,7 @@
   const fbBtn = (id, label) => FY.facebook() ? `<button type="button" id="${id}-f" class="btn btn-ghost" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-facebook-logo" style="font-size:1.25rem"></i>${label}</button>` : '';
   // Email-code sign-in (RAY, 11 Dec), shown only when config EMAIL_CODE is on. Its id is the Discord button's id + '-e'.
   const emailBtn = (id, label) => FY.emailCode() ? `<button type="button" id="${id}-e" class="btn btn-ghost" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-envelope-simple" style="font-size:1.25rem"></i>${label}</button>` : '';
-  const both = (id, verb) => discordBtn(id, verb + ' with Discord') + googleBtn(id, verb + ' with Gmail') + fbBtn(id, verb + ' with Facebook') + emailBtn(id, verb + ' with email code');
+  const both = (id, verb) => discordBtn(id, verb + ' with Discord') + Barn.discordHelp() + googleBtn(id, verb + ' with Gmail') + fbBtn(id, verb + ' with Facebook') + emailBtn(id, verb + ' with email code');
   const wire = (id, fn, code) => { document.getElementById(id)?.addEventListener('click', () => fn('discord')); document.getElementById(id + '-g')?.addEventListener('click', () => fn('google')); document.getElementById(id + '-f')?.addEventListener('click', () => fn('facebook'));
     // The email button opens the two-step code card in place of the buttons. Default: an existing account only, then the yard.
     document.getElementById(id + '-e')?.addEventListener('click', ev => Barn.emailCode(ev.currentTarget.closest('.card'),
