@@ -8,9 +8,9 @@
   --nb-glass:#050607;         /* TV glass */
   --nb-led:#ffb020;           /* scoreboard LED */
   --nb-chalk:#e9e2d6;         /* body text on wood */
-  /* Fonts: Share Tech Mono and Big Shoulders Display are not self-hosted yet, so these fall back to fonts the site already has */
-  --nb-score:'Share Tech Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
-  --nb-display:'Big Shoulders Display',var(--font-heading),'Inter',sans-serif;
+  /* Fonts: the site's own (Inter, from farmyard-design-system/tokens/typography.css); scores use tabular figures */
+  --nb-score:var(--font-body);
+  --nb-display:var(--font-heading);
 }
 
 /* ---- The barn wall ---- */
@@ -62,7 +62,7 @@ body,.fy-shell,.fy-frame{background-color:var(--nb-seam)}
 }
 .fb-day>.dh{
   padding:6px 10px;border:0;background:linear-gradient(90deg,#16181d,#0c0d10);
-  font-family:var(--nb-score);font-size:var(--fs-sm);letter-spacing:.12em;color:var(--nb-led);
+  font-family:var(--nb-score);font-variant-numeric:tabular-nums;font-weight:700;font-size:var(--fs-sm);letter-spacing:.12em;color:var(--nb-led);
   text-shadow:0 0 6px rgba(255,176,32,.55);
 }
 .fb-game{gap:0;border-top:1px solid #15171b}
@@ -70,7 +70,7 @@ body,.fy-shell,.fy-frame{background-color:var(--nb-seam)}
 .fb-row:hover,.fb-row:focus-visible{background:rgba(255,176,32,.06);box-shadow:inset 3px 0 0 var(--nb-led)}
 .fb-row .nm{font-family:'Inter',sans-serif;font-weight:700;letter-spacing:.02em;color:#f2efe9}
 .fb-mid{
-  font-family:var(--nb-score);font-size:1.125rem;font-weight:400;letter-spacing:.08em;line-height:1.5;
+  font-family:var(--nb-score);font-variant-numeric:tabular-nums;font-size:1.125rem;font-weight:700;letter-spacing:.08em;line-height:1.5;
   background:#000;border:1px solid #23252b;border-radius:3px;white-space:nowrap;overflow:hidden;
   color:#ff6b78;text-shadow:0 0 4px rgba(232,38,58,.8);
 }
@@ -88,25 +88,21 @@ body,.fy-shell,.fy-frame{background-color:var(--nb-seam)}
 .fb-tl .tr{border-bottom-color:rgba(255,255,255,.06)}
 .fb-tl .tr:nth-child(even){background:rgba(255,255,255,.02)}
 .fb-tl .c,.fb-tl .n{border-left-color:rgba(255,255,255,.07)}
-.fb-tl .p{font-family:var(--nb-score);font-size:1rem;text-shadow:none}
-.fb-tl .tk,.fb-debts .da{font-family:var(--nb-score);font-size:1.0625rem;font-weight:400;text-shadow:0 0 4px rgba(255,184,0,.45)}
+.fb-tl .p{font-family:var(--nb-score);font-variant-numeric:tabular-nums;font-weight:700;font-size:1rem;text-shadow:none}
+.fb-tl .tk,.fb-debts .da{font-family:var(--nb-score);font-variant-numeric:tabular-nums;font-size:1.0625rem;font-weight:700;text-shadow:0 0 4px rgba(255,184,0,.45)}
 .fb-debts .hd{box-shadow:none;border-color:rgba(255,255,255,.12);color:#bfc6cf;text-shadow:none}
 .fb-debts .hd span+span,.fb-debts .dt,.fb-debts .da{border-left-color:rgba(255,255,255,.07)}
 .fb-debts .dr{border-bottom-color:rgba(255,255,255,.06)}
 .fb-th{color:#bfc6cf;border-bottom:1px solid rgba(255,255,255,.12)}
 .fb-tr{border-bottom:1px solid rgba(255,255,255,.04)}
-.fb-tr .pos,.fb-tr .r{font-family:var(--nb-score);font-size:1rem}
+.fb-tr .pos,.fb-tr .r{font-family:var(--nb-score);font-variant-numeric:tabular-nums;font-size:1rem}
 .fb-tr .pts{color:#ffe3f0;text-shadow:0 0 5px rgba(224,21,127,.6)}
 
 /* ---- News: framed posters on the wall ---- */
 .fb-story{border-color:rgba(255,255,255,.08);background:rgba(0,0,0,.3);border-radius:3px}
 .fb-story .ph-box{border-style:solid;border-color:rgba(255,255,255,.1)}
 
-/* ---- 768px: give team names the room, drop the quick-call column width ---- */
-@media (min-width:521px) and (max-width:1024px){
-  .fb-row{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr) auto;gap:8px}
-}
-/* the fallback monospace is wider than Share Tech Mono, so the score column is a little wider and never wraps */
+/* the score column is wide enough that a final score never wraps */
 .fb-row{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr) 96px}
 @media (max-width:520px){.fb-row{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr) auto}.fb-mid{letter-spacing:.04em}}
 /* Below 1100px the two fixture boards stack full width, so names are never cut to a few letters */
