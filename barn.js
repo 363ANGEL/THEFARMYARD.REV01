@@ -111,6 +111,7 @@
     door(root, opts) {
       const g = FY.google() || !!(opts && opts.gmail);
       const fb = FY.facebook() || !!(opts && opts.facebook);
+      const ec = FY.emailCode();   // no preview override: the email button shows only once EMAIL_CODE is on
       root.innerHTML = `<main class="door">
         <img class="hank" src="assets/hank-oink.png" alt="Hank">
         <div class="centre"><h1>The Farmyard.</h1><p>Members only. Hank checks the door.</p></div>
@@ -118,6 +119,7 @@
           <button type="button" id="barn-in" class="btn btn-primary" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>Sign in with Discord</button>
           ${g ? `<button type="button" id="barn-in-g" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))">${FY.gmailIcon()}Sign in with Gmail</button>` : ''}
           ${fb ? `<button type="button" id="barn-in-f" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-facebook-logo" style="font-size:1.25rem"></i>Sign in with Facebook</button>` : ''}
+          ${ec ? `<button type="button" id="barn-in-e" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-envelope-simple" style="font-size:1.25rem"></i>Sign in with email code</button>` : ''}
           <span class="barn-refused small" role="alert" style="color:var(--neon-pink-text);font-size:max(12px,var(--fs-sm))" hidden></span>
         </div></main>`;   // the "just the key" line was removed (RAY, 11 Dec)
       const u = new URL(location.href.split('#')[0]); ['error', 'error_code', 'error_description'].forEach(k => u.searchParams.delete(k));
@@ -125,15 +127,121 @@
       root.querySelector('#barn-in').addEventListener('click', () => FY.signIn(back));
       root.querySelector('#barn-in-g')?.addEventListener('click', () => FY.signIn(back, 'google'));
       root.querySelector('#barn-in-f')?.addEventListener('click', () => FY.signIn(back, 'facebook'));
+      // Members only: create false, so an email with no account is refused before anything is made (RAY, 11 Dec).
+      root.querySelector('#barn-in-e')?.addEventListener('click', ev => Barn.emailCode(ev.currentTarget.closest('.card'), { done: () => location.replace(back), back: () => Barn.door(root, opts) }));
       // The sign-up gate refused this account (no invite, no linked member): say what to do instead (11 Dec).
       const refused = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
       if (refused) { const r = root.querySelector('.barn-refused'); r.hidden = false; r.textContent = Barn.refusedText(); }
     },
-    refusedText() {
+    refusedText(kind) {
+      if (kind === 'email') return 'That email isn\'t a Farmyard member yet. Ask the admin for an invite link.';
       const alt = [FY.google() && 'Gmail', FY.facebook() && 'Facebook'].filter(Boolean).join(' or ');
       return alt
         ? 'That account isn\'t linked to a Farmyard member. Sign in with Discord once and link ' + alt + ' on your Profile, or ask the admin for a new invite link.'
         : 'That account isn\'t a Farmyard member. Ask the admin for an invite link.';
+    },
+    /* Email-code sign-in (RAY, 11 Dec): two steps in one card, email then the code, no password. Works inside
+       Messenger and the like, because nothing leaves the page. Replaces the contents of `card`.
+       opts.create: true only on an open invite, where claim.html has registered the token so the sign-up gate lets
+         this one new account through. Everywhere else false: an email with no account is refused before one is made.
+       opts.before(): runs before every send (a corrected email is a new account, so it needs its own registration).
+       opts.send(email): replaces the default send (Profile uses updateUser); return the error or null.
+       opts.type: the verifyOtp type, 'email' by default ('email_change' on Profile).
+       opts.done(): after the code is accepted. opts.back(): shows a back button (opts.backLabel, "Other ways to sign in" by default). opts.label: the email label. */
+    emailCode(card, opts) {
+      const o = opts || {}, WAIT = 60, LEN = +(window.FY_CONFIG || {}).EMAIL_CODE_LENGTH || 6;
+      const BTN = 'min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))';
+      const LBL = 'display:flex;flex-direction:column;gap:6px;font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)';
+      const MSG = '<span class="fy-code-msg" role="alert" style="font-size:max(12px,var(--fs-sm));line-height:1.4;color:var(--neon-pink-text)" hidden></span>';
+      let email = '', sentAt = 0, timer = 0;
+      const say = t => { const m = card.querySelector('.fy-code-msg'); if (m) { m.hidden = !t; m.textContent = t || ''; } };
+      const why = e => {
+        const m = String((e && (e.code || '') + ' ' + (e.message || '')) || '');
+        if (/otp_disabled|signups? not allowed|database error saving new user/i.test(m)) return Barn.refusedText('email');
+        if ((e && e.status === 429) || /security purposes|rate limit|too many|after \d+ seconds/i.test(m)) return 'Too many tries. Wait a minute, then try again.';
+        if (/already (been )?registered|already exists|email_exists/i.test(m)) return 'That email already belongs to another Farmyard sign-in.';
+        if (/invalid.*email|email.*invalid|validation/i.test(m)) return 'That email doesn\'t look right. Check it and try again.';
+        return 'That didn\'t send. Check your connection and try again.';
+      };
+      const send = async () => {
+        try { if (o.before) await o.before(); } catch (e) {}
+        let error = null;
+        try {
+          error = o.send ? await o.send(email)
+            : (await FY.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: !!o.create } })).error;
+        } catch (e) { error = e; }
+        if (error) return why(error);
+        sentAt = Date.now(); return '';
+      };
+      const step1 = () => {
+        clearTimeout(timer);
+        card.innerHTML = `<form class="fy-code" novalidate style="display:flex;flex-direction:column;gap:12px;width:100%">
+          <label style="${LBL}">${esc(o.label || 'Your email')}<input class="input" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" value="${esc(email)}" style="min-height:44px;font-size:max(16px,var(--fs-body))"></label>
+          <button type="submit" class="btn btn-primary" style="${BTN}"><i class="ph ph-envelope-simple" style="font-size:1.25rem"></i>Send code</button>
+          ${MSG}
+          ${o.back ? `<button type="button" class="btn btn-ghost fy-code-back" style="${BTN}">${esc(o.backLabel || 'Other ways to sign in')}</button>` : ''}
+        </form>`;
+        const f = card.querySelector('form'), inp = f.email;
+        card.querySelector('.fy-code-back')?.addEventListener('click', () => o.back());
+        f.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          email = inp.value.trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say('That email doesn\'t look right. Check it and try again.');
+          const b = f.querySelector('[type=submit]'); b.disabled = true; say('');
+          const err = await send();
+          if (err) { b.disabled = false; return say(err); }
+          step2();
+        });
+        inp.focus();
+      };
+      const step2 = () => {
+        card.innerHTML = `<form class="fy-code" novalidate style="display:flex;flex-direction:column;gap:12px;width:100%">
+          <span style="font-size:max(12px,var(--fs-sm));line-height:1.5;color:var(--fy-text-secondary)">We sent a ${LEN}-digit code to <strong style="color:var(--fy-text);overflow-wrap:anywhere">${esc(email)}</strong>. It can take a minute, and may land in spam.</span>
+          <label style="${LBL}">Code<input class="input" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="${LEN}" style="min-height:44px;font-size:max(20px,var(--fs-h3));letter-spacing:.3em;text-align:center"></label>
+          <button type="submit" class="btn btn-primary" style="${BTN}">Verify</button>
+          ${MSG}
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost fy-code-resend" style="flex:1 1 140px;min-height:44px;font-size:max(12px,var(--fs-sm))">Resend code</button>
+            <button type="button" class="btn btn-ghost fy-code-change" style="flex:1 1 140px;min-height:44px;font-size:max(12px,var(--fs-sm))">Use a different email</button>
+          </div>
+        </form>`;
+        const f = card.querySelector('form'), inp = f.code, rs = card.querySelector('.fy-code-resend');
+        // The countdown reads the clock, not a tick count: a hidden or throttled tab still shows the right time.
+        const tick = () => {
+          clearTimeout(timer);
+          const left = WAIT - Math.floor((Date.now() - sentAt) / 1000);
+          rs.disabled = left > 0; rs.textContent = left > 0 ? `Resend in ${left}s` : 'Resend code';
+          if (left > 0) timer = setTimeout(tick, 1000);
+        };
+        tick();
+        rs.addEventListener('click', async () => {
+          rs.disabled = true; say('');
+          const err = await send();
+          if (err) say(err); else FY.toast('New code sent.');
+          tick();
+        });
+        card.querySelector('.fy-code-change').addEventListener('click', step1);
+        const verify = async () => {
+          const token = inp.value.replace(/\D/g, '');
+          if (token.length !== LEN) return say(`Enter the ${LEN}-digit code from the email.`);
+          const b = f.querySelector('[type=submit]'); b.disabled = true; say('');
+          let error = null;
+          try { error = (await FY.sb.auth.verifyOtp({ email, token, type: o.type || 'email' })).error; } catch (e) { error = e; }
+          if (error) {
+            b.disabled = false;
+            const m = String(error.message || '');
+            return say(error.status === 429 || /too many|rate limit/i.test(m) ? 'Too many tries. Wait a minute, then try again.'
+              : 'That code is wrong or has expired. Check it, or tap Resend code for a new one.');
+          }
+          clearTimeout(timer);
+          if (o.done) o.done();
+        };
+        f.addEventListener('submit', ev => { ev.preventDefault(); verify(); });
+        // Digits only; a full code (typed, pasted or filled from the email by the phone) verifies straight away.
+        inp.addEventListener('input', () => { const d = inp.value.replace(/\D/g, '').slice(0, LEN); if (d !== inp.value) inp.value = d; if (d.length === LEN) verify(); });
+        inp.focus();
+      };
+      step1();
     },
     /* Signed in but no members row: the invite door explains it. Never the public holding page. */
     noProfile(root) {

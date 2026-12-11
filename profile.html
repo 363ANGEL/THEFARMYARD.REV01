@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <link rel="stylesheet" href="app.css?v=20261125t">
-<link rel="stylesheet" href="farmyard.css?v=20261211c">
+<link rel="stylesheet" href="farmyard.css?v=20261211e">
 <link rel="stylesheet" href="barn.css?v=20261211p">
 <script src="fy-clucks.js?v=20261119b"></script>
 <style>
@@ -59,7 +59,7 @@ button.iconslot.empty:active{filter:none}
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211u"></script><script src="app.js?v=20261211u"></script><script src="barn.js?v=20261211u"></script><script src="presence.js?v=20261119b"></script><script src="sidebar-subs.js?v=20261119b"></script>
+<script src="config.js?v=20261211v"></script><script src="app.js?v=20261211v"></script><script src="barn.js?v=20261211v"></script><script src="presence.js?v=20261119b"></script><script src="sidebar-subs.js?v=20261119b"></script>
 <script>
 /* 3.0 Barn Profile (REV C03) — one page, three views.
    Own (default): header + edit, stats, icon palette, ledger (pair-netted, Pay / Received?), pools,
@@ -317,7 +317,15 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
     const spare = [GLINK && !ids.includes('google') && 'Gmail', FLINK && !ids.includes('facebook') && 'Facebook'].filter(Boolean).join(' or ');
     const note = spare && !noDiscord ? `<span style="font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)">Forget your Discord password? Link ${spare} and sign in with either.</span>` : '';
     const err = linkErr ? `<span role="alert" style="font-size:max(12px,var(--fs-sm));color:var(--neon-pink-text)">${/already/i.test(linkErr) ? 'That account already has its own Farmyard sign-in, so it can\'t be linked here. Ask the admin to remove that stray sign-in, then link it again.' : "That didn't link. Try again."}</span>` : '';
-    return note + err + rows;
+    // Email-code sign-in (RAY, 11 Dec): the address codes go to. Own profile only: idRows runs only when own && authUser.
+    const em = FY.emailCode() || ids.includes('email') ? (() => {
+      const cur = authUser.email || '', pend = authUser.new_email || '';
+      const sub = pend ? 'Waiting for the code sent to ' + FY.esc(pend) : cur ? 'Signs you in · codes go to ' + FY.esc(cur) : 'A code sent to your email signs you in. No password.';
+      return `<div class="linked fy-email-row" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><i class="ph ph-envelope-simple" aria-hidden="true" style="font-size:1.375rem;color:var(--neon-teal)"></i><div style="flex:1;min-width:10em;display:flex;flex-direction:column"><span style="font-size:max(12px,var(--fs-body))">Email code</span><span style="font-size:max(12px,var(--fs-sm));color:var(--fy-text-label);overflow-wrap:anywhere">${sub}</span></div>`
+        + (cur && !pend ? '<span class="neon-teal" style="font-size:max(12px,var(--fs-sm))">Connected</span>' : '')
+        + `<button type="button" class="btn btn-ghost" data-email style="min-height:44px;font-size:max(12px,var(--fs-sm))">${cur ? 'Change email' : 'Add email sign-in'}</button></div>`;
+    })() : '';
+    return note + err + rows + em;
   };
   const linksHtml = () => {
     const rev = subject.revolut_url || '';
@@ -480,6 +488,18 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
       const { error } = await FY.sb.auth.linkIdentity({ provider: btn.dataset.link, options: { redirectTo: location.origin + location.pathname + '?linked=1' } });
       if (error) { btn.disabled = false; FY.toast(/manual linking|disabled/i.test(error.message) ? "Linking isn't switched on yet. Ask the admin." : error.message); }
     }));
+    // Add or change the email-code address: updateUser sends a code to the new address, confirmed here with
+    // verifyOtp type 'email_change' (the emailed link also works, outside in-app browsers).
+    main.querySelector('[data-email]')?.addEventListener('click', ev => {
+      const row = ev.currentTarget.closest('.fy-email-row');
+      const back = () => location.reload();
+      row.style.flexDirection = 'column'; row.style.alignItems = 'stretch';
+      Barn.emailCode(row, {
+        label: authUser && authUser.email ? 'New email' : 'Your email',
+        send: async email => (await FY.sb.auth.updateUser({ email }, { emailRedirectTo: location.origin + location.pathname + '?linked=1' })).error,
+        type: 'email_change', backLabel: 'Cancel', done: () => { FY.toast('Email sign-in is on.'); back(); }, back
+      });
+    });
     main.querySelector('#revform').addEventListener('submit', async ev => {
       ev.preventDefault();
       const rv = main.querySelector('#rv').value.trim() || null;

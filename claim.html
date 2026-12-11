@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="app.css?v=20261125t">
-<link rel="stylesheet" href="farmyard.css?v=20261211c">
+<link rel="stylesheet" href="farmyard.css?v=20261211e">
 <link rel="stylesheet" href="barn.css?v=20261211p">
 <script src="fy-clucks.js?v=20261119b"></script>
 <link rel="icon" href="favicon.ico?v=20261127a" sizes="48x48"><link rel="icon" type="image/png" href="icon-192.png?v=20261127a" sizes="192x192"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261127a">
@@ -14,7 +14,7 @@
 <body>
 <div id="app"><main class="door"><p class="muted">Checking your link…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211u"></script><script src="app.js?v=20261211u"></script><script src="barn.js?v=20261211u"></script>
+<script src="config.js?v=20261211v"></script><script src="app.js?v=20261211v"></script><script src="barn.js?v=20261211v"></script>
 <script>
 /* 0.1 Invite Door. RAY sends claim.html?t=<token>. States: invite (sign in with Discord, then claim),
    wrongAccount (this Discord already has a profile), used (link used or unknown). Discord is the only sign-in.
@@ -41,11 +41,17 @@
   const googleBtn = (id, label) => FY.google() ? `<button type="button" id="${id}-g" class="btn btn-ghost" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))">${FY.gmailIcon()}${label}</button>` : '';
   // Facebook sign-in (RAY, 11 Dec), shown only when config FACEBOOK_LINK is on. Its id is the Discord button's id + '-f'.
   const fbBtn = (id, label) => FY.facebook() ? `<button type="button" id="${id}-f" class="btn btn-ghost" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-facebook-logo" style="font-size:1.25rem"></i>${label}</button>` : '';
-  const both = (id, verb) => discordBtn(id, verb + ' with Discord') + googleBtn(id, verb + ' with Gmail') + fbBtn(id, verb + ' with Facebook');
-  const wire = (id, fn) => { document.getElementById(id)?.addEventListener('click', () => fn('discord')); document.getElementById(id + '-g')?.addEventListener('click', () => fn('google')); document.getElementById(id + '-f')?.addEventListener('click', () => fn('facebook')); };
+  // Email-code sign-in (RAY, 11 Dec), shown only when config EMAIL_CODE is on. Its id is the Discord button's id + '-e'.
+  const emailBtn = (id, label) => FY.emailCode() ? `<button type="button" id="${id}-e" class="btn btn-ghost" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-envelope-simple" style="font-size:1.25rem"></i>${label}</button>` : '';
+  const both = (id, verb) => discordBtn(id, verb + ' with Discord') + googleBtn(id, verb + ' with Gmail') + fbBtn(id, verb + ' with Facebook') + emailBtn(id, verb + ' with email code');
+  const wire = (id, fn, code) => { document.getElementById(id)?.addEventListener('click', () => fn('discord')); document.getElementById(id + '-g')?.addEventListener('click', () => fn('google')); document.getElementById(id + '-f')?.addEventListener('click', () => fn('facebook'));
+    // The email button opens the two-step code card in place of the buttons. Default: an existing account only, then the yard.
+    document.getElementById(id + '-e')?.addEventListener('click', ev => Barn.emailCode(ev.currentTarget.closest('.card'),
+      Object.assign({ done: () => location.replace('dashboard.html'), back: () => location.reload() }, code))); };
   const ALT = [FY.google() && 'Gmail', FY.facebook() && 'Facebook'].filter(Boolean);   // the extra sign-ins switched on
   const AC = ALT.length ? ['Discord', ...ALT].join(', ').replace(/, ([^,]*)$/, ' or $1') : 'Discord';
   const ALTS = ALT.join(' or ');
+  const WAYS = FY.emailCode() ? ['Discord', ...ALT].join(', ') + ' or an email code' : AC;   // how you can sign in
 
   const used = (title, body) => page(`
     <div class="centre"><span class="kicker">Door's shut</span><h1>${title}</h1><p>${body}</p></div>
@@ -93,7 +99,8 @@
           <h1 style="text-transform:uppercase">Welcome back, <span class="neon-pink">${esc(member)}</span></h1>
           <p style="max-width:38ch">Sign in the same way as before and you're straight into the yard.${ALT.length ? ' ' + ALTS + ' works once you have linked it on your Profile.' : ''}</p></div>
         <div class="card neon-tube-teal">${both('in', 'Sign in')}</div>`);
-      wire('in', prov => FY.signIn(`${location.origin}${location.pathname}?claim=${token}`, prov));
+      wire('in', prov => FY.signIn(`${location.origin}${location.pathname}?claim=${token}`, prov),
+        { done: () => location.replace(`${location.pathname}?claim=${token}`) });   // signed in: the member path below sends them on
       return;
     }
     const me = await FY.me().catch(() => null);
@@ -105,13 +112,13 @@
     page(`
       <div class="centre"><span class="kicker">${INVITER} has saved you a spot</span>
         <h1 style="text-transform:uppercase">Welcome, <span class="neon-pink">${esc(member)}</span></h1>
-        <p style="max-width:38ch">Hank checks the door. Sign in with ${AC}, set up your profile, and you're in.</p></div>
+        <p style="max-width:38ch">Hank checks the door. Sign in with ${WAYS}, set up your profile, and you're in.</p></div>
       <div class="card neon-tube-teal" style="gap:16px">
         <div class="steps3"><div class="now"><span class="n">1</span>Sign in</div><div><span class="n">2</span>Your profile</div><div><span class="n">3</span>Into the yard</div></div>
         <div class="rule"></div>
         ${both('in', 'Sign in')}
         <div class="notes">
-          <span><i class="ph ph-user-circle"></i><span>Use your own ${AC} account. Whatever account you sign in with becomes ${esc(member)}.</span></span>
+          <span><i class="ph ph-user-circle"></i><span>Use your own ${AC} account${FY.emailCode() ? ' or email' : ''}. Whatever account you sign in with becomes ${esc(member)}.</span></span>
           <span><i class="ph ph-key"></i>Keep this link. It's your way back in.</span>
         </div>
       </div>
@@ -121,6 +128,12 @@
     wire('in', async prov => {
       await FY.rpc('claim_pending', { p_token: token }).catch(() => null);
       FY.signIn(`${location.origin}${location.pathname}?claim=${token}`, prov);
+    }, {
+      // Email code: the only path that may make a new account. claim_pending runs before every send (a corrected
+      // email is another new account); once the code is in, this page reloads signed in and claim_profile binds it.
+      create: true,
+      before: () => FY.rpc('claim_pending', { p_token: token }).catch(() => null),
+      done: () => location.replace(`${location.pathname}?claim=${token}`)
     });
     return;
   }

@@ -10,5 +10,8 @@ window.FY_CONFIG = {
   GOOGLE_LINK: false,
   // Facebook sign-in (RAY, 11 Dec): same rule. Leave false until the Facebook provider is set up in Supabase
   // (Meta app live, app ID and secret entered) and supabase/google-signin.sql has been run (its invite gate covers every provider).
-  FACEBOOK_LINK: false
+  FACEBOOK_LINK: false,
+  // Email-code sign-in (RAY, 11 Dec): no password, a 6-digit code sent to the member's email. Leave false until custom SMTP
+  // is set up in Supabase and the Magic Link and Confirm signup templates show {{ .Token }}. Every email-code button obeys it.
+  EMAIL_CODE: false
 };
