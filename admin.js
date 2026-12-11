@@ -161,7 +161,7 @@
     const live = (Presence && Presence.map) ? Presence.map() : {};   // paint the current state, don't wait for the next sync
     pane.innerHTML = `<div class="acard"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <span class="t-module">Members</span></div>
-      <div class="tscroll"><table><thead><tr><th>Member</th><th>Role</th><th>Online</th><th>Character</th><th class="wrap">Last login</th><th>Status</th><th>Email</th><th>Invite</th><th><span style="position:absolute;left:-9999px">Delete</span></th></tr></thead><tbody>
+      <div class="tscroll"><table><thead><tr><th>Member</th><th>Role</th><th>Online</th><th>Character</th><th class="wrap">Last login</th><th>Status</th><th>Email</th><th>Link</th><th><span style="position:absolute;left:-9999px">Delete</span></th></tr></thead><tbody>
       ${A.members.map(m => `<tr class="clickable" data-open="${esc(m.nickname)}" data-mid="${m.id}"><td data-nmcell="${m.id}" style="display:flex;align-items:center;gap:8px;white-space:nowrap">${FY.faceRing(m, 28, m.nickname)}<span data-nm>${esc(m.nickname)}</span><button type="button" class="rowbtn" data-rename="${m.id}" aria-label="Rename ${esc(m.nickname)}" style="min-height:26px;padding:0 8px;margin-left:auto">Edit</button></td>
         <td><select class="input" data-role="${m.id}" aria-label="Role for ${esc(m.nickname)}" style="min-height:34px;font-size:var(--fs-sm);width:auto">${roleOpts(m.role)}</select></td>
         <td data-online="${m.id}">${onlineCell(live[m.id])}</td>
@@ -169,7 +169,7 @@
         <td style="white-space:normal">${lastLoginCell(m)}</td>
         <td data-st="${m.id}">${statusCell(m)}</td>
         <td style="white-space:nowrap">${m.invite_email ? `<span title="${esc(m.invite_email)}" style="font-size:var(--fs-xs);color:var(--fy-text-label)">${esc(m.invite_email.slice(0, 6))}${m.invite_email.length > 6 ? '…' : ''}</span>` : '<span style="font-size:var(--fs-xs);color:var(--fy-text-label)">—</span>'}</td>
-        <td style="white-space:nowrap">${!m.user_id ? `<button type="button" class="rowbtn" data-invcopy="${m.id}" aria-label="Copy ${esc(m.nickname)}'s invite link" style="min-height:26px;padding:0 8px">Copy</button>` : '<span style="font-size:var(--fs-xs);color:var(--fy-text-label)">—</span>'}</td>
+        <td style="white-space:nowrap">${!m.user_id ? `<button type="button" class="rowbtn" data-invcopy="${m.id}" aria-label="Copy ${esc(m.nickname)}'s invite link" style="min-height:26px;padding:0 8px">Copy</button>` : `<button type="button" class="rowbtn" data-emlink="${m.id}" aria-label="Copy a one-time emergency sign-in link for ${esc(m.nickname)}" title="One-time sign-in link: no Discord, no password. One use, about an hour." style="min-height:26px;padding:0 8px">Emergency</button>`}</td>
         <td style="white-space:nowrap">${!m.user_id && m.role !== 'leader' ? `<button type="button" class="rowbtn warn" data-rowdel="${m.id}" aria-label="Delete ${esc(m.nickname)}" style="min-height:26px;padding:0 8px">Delete</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div></div>
       <div class="acard" id="mdetail" hidden></div>
@@ -210,6 +210,27 @@
         try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 2000); }
         catch (e) { window.prompt('Copy this invite link (valid 4 weeks):', url); }
       } catch (e) { FY.toast(e.message); }
+    });
+    // Emergency link (RAY, 11 Dec): a signed-up member who cannot get through Discord gets a one-time sign-in link,
+    // made by the emergency-link edge function (admins only, logged). Copied like the invite link.
+    pane.addEventListener('click', async ev => {
+      const b = ev.target.closest('[data-emlink]'); if (!b) return;
+      ev.stopPropagation();
+      if (b.disabled) return;
+      b.disabled = true; b.textContent = 'Making…';
+      try {
+        const { data, error } = await FY.sb.functions.invoke('emergency-link', { body: { member_id: b.dataset.emlink } });
+        if (error) {
+          let msg = error.message;
+          try { msg = (await error.context.json()).error || msg; } catch (e) { /* not JSON: keep the plain message */ }
+          // A function that is not deployed answers 404 with no CORS header, which the client reports as a fetch failure.
+          if (error.name === 'FunctionsFetchError' || (error.context && error.context.status === 404)) msg = 'The emergency-link helper is not deployed yet (see supabase/functions/emergency-link/README.md).';
+          throw new Error(msg);
+        }
+        try { await navigator.clipboard.writeText(data.url); b.textContent = 'Copied'; FY.toast(`${data.nickname}'s emergency link copied. One use, about an hour. Logged.`); }
+        catch (e) { window.prompt(`Copy ${data.nickname}'s emergency link (one use, about an hour):`, data.url); }
+      } catch (e) { FY.toast(e.message); }
+      setTimeout(() => { b.disabled = false; b.textContent = 'Emergency'; }, 2000);
     });
     // Delete from the row: only unclaimed non-admins get the button; the server still refuses anyone with history.
     pane.addEventListener('click', ev => {
