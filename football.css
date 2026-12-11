@@ -1,0 +1,118 @@
+/* P13.064: "Neon barn night" for football.html only (ported from P13.063 variant 2; nothing else links this file).
+   Dark tarred barn boards behind everything, neon tubes only where something is a heading or live,
+   and results shown as a sports-bar TV scoreboard (amber LED digits on black glass). */
+:root{
+  --nb-wall:var(--fy-bg);     /* site background (#161826), per RAY 11 Dec */
+  --nb-plank:#1c1e2e;
+  --nb-seam:#10111c;
+  --nb-glass:#050607;         /* TV glass */
+  --nb-led:#ffb020;           /* scoreboard LED */
+  --nb-chalk:#e9e2d6;         /* body text on wood */
+  /* Fonts: Share Tech Mono and Big Shoulders Display are not self-hosted yet, so these fall back to fonts the site already has */
+  --nb-score:'Share Tech Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --nb-display:'Big Shoulders Display',var(--font-heading),'Inter',sans-serif;
+}
+
+/* ---- The barn wall ---- */
+body,.fy-shell,.fy-frame{background-color:var(--nb-seam)}
+.main{
+  background-color:var(--nb-wall);
+  background-image:
+    radial-gradient(700px 420px at 92% -6%,rgba(224,21,127,.14),transparent 65%),
+    radial-gradient(620px 420px at 0% 105%,rgba(10,158,67,.12),transparent 70%),
+    repeating-linear-gradient(90deg,transparent 0 118px,var(--nb-seam) 118px 121px,rgba(255,255,255,.025) 121px 122px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 3px,transparent 3px 9px),
+    linear-gradient(180deg,var(--nb-plank),var(--nb-wall));
+  color:var(--nb-chalk);
+}
+
+/* ---- Headings: hand-bent tube lettering ---- */
+.fb-box .big{
+  font-family:var(--nb-display);font-size:clamp(1.25rem,1rem + 1.2vw,1.75rem);font-weight:800;
+  letter-spacing:.06em;line-height:1.05;
+  color:#ffe3f0;
+  text-shadow:0 0 2px #fff,0 0 6px var(--neon-pink-tube),0 0 14px var(--neon-pink),0 0 30px rgba(224,21,127,.45);
+}
+.fb-box .sub{letter-spacing:.04em;text-transform:none;font-weight:600;color:var(--pg-teal-text);text-shadow:none;opacity:.85}
+.pg-sign h2{font-family:var(--nb-display);font-weight:800;letter-spacing:.2em}
+
+/* ---- Boxes: dark enamel panels screwed to the boards, one soft tube edge ---- */
+.fb-box,.fb-group{
+  background:linear-gradient(180deg,rgba(14,15,25,.88),rgba(10,11,19,.92));
+  border:1px solid rgba(95,211,207,.28);
+  border-radius:4px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 14px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.fb-box>.top{position:relative;padding-bottom:10px}
+.fb-box>.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;
+  background:var(--neon-pink-tube);box-shadow:0 0 6px var(--neon-pink),0 0 14px rgba(224,21,127,.5);opacity:.75}
+@media (min-width:768px){.fb-group{background:none;border:0;box-shadow:none}}
+.pg-top{background:rgba(14,15,25,.7);border-radius:4px}
+
+/* ---- League tabs: unlit tubes that light when chosen ---- */
+.fb-tab{border-radius:999px;border-color:rgba(255,255,255,.14);background:rgba(0,0,0,.35)}
+.fb-tab.on{color:#fff;background:rgba(224,21,127,.18);text-shadow:0 0 6px var(--neon-pink)}
+
+/* ---- Results: sports-bar TV scoreboard ---- */
+.fb-days{gap:12px}
+.fb-day{
+  gap:0;padding:0;background:var(--nb-glass);border:3px solid #1d1f24;border-radius:6px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px #000,0 6px 16px rgba(0,0,0,.6);
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);
+}
+.fb-day>.dh{
+  padding:6px 10px;border:0;background:linear-gradient(90deg,#16181d,#0c0d10);
+  font-family:var(--nb-score);font-size:var(--fs-sm);letter-spacing:.12em;color:var(--nb-led);
+  text-shadow:0 0 6px rgba(255,176,32,.55);
+}
+.fb-game{gap:0;border-top:1px solid #15171b}
+.fb-row{border:0;border-radius:0;padding:4px 10px;min-height:48px}
+.fb-row:hover,.fb-row:focus-visible{background:rgba(255,176,32,.06);box-shadow:inset 3px 0 0 var(--nb-led)}
+.fb-row .nm{font-family:'Inter',sans-serif;font-weight:700;letter-spacing:.02em;color:#f2efe9}
+.fb-mid{
+  font-family:var(--nb-score);font-size:1.125rem;font-weight:400;letter-spacing:.08em;line-height:1.5;
+  background:#000;border:1px solid #23252b;border-radius:3px;white-space:nowrap;overflow:hidden;
+  color:#ff6b78;text-shadow:0 0 4px rgba(232,38,58,.8);
+}
+.fb-mid.ft{border:1px solid #23252b;box-shadow:inset 0 0 8px rgba(255,176,32,.15);color:var(--nb-led);font-size:1.0625rem;text-shadow:0 0 3px #ffd27a,0 0 10px rgba(255,176,32,.7)}
+.fb-mid.live{color:#7dffae;border-color:#23252b;text-shadow:0 0 3px #c6ffd9,0 0 10px rgba(63,224,127,.8);box-shadow:inset 0 0 10px rgba(63,224,127,.2),0 0 0 1px rgba(63,224,127,.5)}
+@media (prefers-reduced-motion:no-preference){.fb-mid.live{animation:nbLive 2.4s ease-in-out infinite}}
+@keyframes nbLive{50%{text-shadow:0 0 2px #c6ffd9,0 0 4px rgba(63,224,127,.5)}}
+.fb-mid.due{color:#9aa0b0;font-size:var(--fs-sm);text-shadow:none}
+.fb-rev{margin:0 10px 10px;background:rgba(255,255,255,.035)}
+.fb-key i{border-radius:2px}
+
+/* ---- Tables: readable first, glow only on the leaders ---- */
+.fb-tl .tbl{border-color:rgba(255,255,255,.12);border-radius:3px;background:rgba(0,0,0,.35)}
+.fb-tl .hr{background:#0f1114;color:#bfc6cf;border-bottom-color:rgba(255,255,255,.12)}
+.fb-tl .tr{border-bottom-color:rgba(255,255,255,.06)}
+.fb-tl .tr:nth-child(even){background:rgba(255,255,255,.02)}
+.fb-tl .c,.fb-tl .n{border-left-color:rgba(255,255,255,.07)}
+.fb-tl .p{font-family:var(--nb-score);font-size:1rem;text-shadow:none}
+.fb-tl .tk,.fb-debts .da{font-family:var(--nb-score);font-size:1.0625rem;font-weight:400;text-shadow:0 0 4px rgba(255,184,0,.45)}
+.fb-debts .hd{box-shadow:none;border-color:rgba(255,255,255,.12);color:#bfc6cf;text-shadow:none}
+.fb-debts .hd span+span,.fb-debts .dt,.fb-debts .da{border-left-color:rgba(255,255,255,.07)}
+.fb-debts .dr{border-bottom-color:rgba(255,255,255,.06)}
+.fb-th{color:#bfc6cf;border-bottom:1px solid rgba(255,255,255,.12)}
+.fb-tr{border-bottom:1px solid rgba(255,255,255,.04)}
+.fb-tr .pos,.fb-tr .r{font-family:var(--nb-score);font-size:1rem}
+.fb-tr .pts{color:#ffe3f0;text-shadow:0 0 5px rgba(224,21,127,.6)}
+
+/* ---- News: framed posters on the wall ---- */
+.fb-story{border-color:rgba(255,255,255,.08);background:rgba(0,0,0,.3);border-radius:3px}
+.fb-story .ph-box{border-style:solid;border-color:rgba(255,255,255,.1)}
+
+/* ---- 768px: give team names the room, drop the quick-call column width ---- */
+@media (min-width:521px) and (max-width:1024px){
+  .fb-row{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr) auto;gap:8px}
+}
+/* the fallback monospace is wider than Share Tech Mono, so the score column is a little wider and never wraps */
+.fb-row{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr) 96px}
+@media (max-width:520px){.fb-row{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr) auto}.fb-mid{letter-spacing:.04em}}
+/* Below 1100px the two fixture boards stack full width, so names are never cut to a few letters */
+@media (max-width:1100px){.fb-pair>.fb-box{flex-basis:100% !important}}
+
+/* Played games have no call button: give that column back to the team names */
+.fb-row .q:empty{display:none}
+.fb-row:not(:has(.fb-quick)){grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr)}
+@media (max-width:520px){.fb-row:not(:has(.fb-quick)){grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)}}
