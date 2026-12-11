@@ -9,8 +9,7 @@
   const esc = FY.esc;
 
   const steps = [
-    { i: 'ph-download-simple', t: 'Download it', p: 'Pick your button above. It is free, with no account and nothing to buy.', os: [['Windows', 'the installer saves to Downloads'], ['iPhone and iPad', 'tap Get on the App Store']] },
-    { i: 'ph-package', t: 'Install it', p: 'Open the file and click through the installer. On iPhone it installs itself.', os: [] },
+    { i: 'ph-download-simple', t: 'Download & Install', p: 'Tap your button above. Free, no account.', os: [['Windows', 'open the file from Downloads and click through'], ['iPhone', 'tap Get, it installs itself']] },
     { i: 'ph-users-three', t: 'Make your team', p: 'Name your team and your hedgehogs. Give them a hat. This is the important bit.', os: [] },
     { i: 'ph-globe-hemisphere-west', t: 'Go online', p: 'Open the online multiplayer section and pick any nickname. There is no sign-up.', os: [['Windows', 'on the main menu, click the globe, then Official server']] },
     { i: 'ph-flag-banner', t: 'Find FARMYARD', p: 'The host creates a room called FARMYARD. Everyone else finds it in the room list and joins.', os: [['Tip', 'only a few games are open worldwide, so it is easy to spot']] }
@@ -49,7 +48,7 @@
       <div class="wm-hero"><img src="assets/worms/header.worms.webp?v=20261210a" width="1600" height="534" decoding="async" alt="Hank the boar charging through explosions with a grenade and a bazooka, under the title Hedge-wars Arrmagedon"></div>
       <div class="wm-drops">${links.map(drop).join('')}</div>
       <section class="wm-how" aria-labelledby="wm-how-h">
-        <div class="wm-head"><h2 id="wm-how-h">How the night runs</h2>
+        <div class="wm-head"><h2 id="wm-how-h">How to</h2>
           <div class="wm-arrows"><button type="button" class="wm-ring" data-dir="-1" aria-label="Previous step"><i class="ph ph-caret-left" aria-hidden="true"></i></button><button type="button" class="wm-ring" data-dir="1" aria-label="Next step"><i class="ph ph-caret-right" aria-hidden="true"></i></button></div></div>
         <div class="wm-track" id="wm-track" tabindex="0" aria-label="Steps, use the left and right arrow keys">${steps.map(card).join('')}</div>
         <div class="wm-dots">${steps.map((s, n) => `<button type="button" class="wm-dot" data-go="${n}" aria-label="Step ${n + 1}: ${esc(s.t)}" aria-current="${n === 0}"></button>`).join('')}</div>

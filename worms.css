@@ -26,7 +26,7 @@
    Windows leans out to the left, full size and lower; iPhone leans right, smaller and higher. */
 /* Out at the edges: each chute sits under the poster's own falling parachutes, on the path they are
    already drifting down (left ones drift down-left, right ones down-right), so the row spans the hero's width. */
-.wm-drops { --lap: 110px; --cw: 200px; position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start;
+.wm-drops { --lap: 131px; --cw: 200px; position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start;
   margin: calc(-1 * var(--lap)) calc(-1 * var(--wm-bleed)) 0; padding-inline: 1%; }
 .wm-drop, .wm-drop:hover { --tilt: -9deg; --s: .75; position: relative; display: flex; flex-direction: column; align-items: center; width: var(--cw); margin-top: 64px;
   text-decoration: none; color: var(--neon-pink-text); }
@@ -68,7 +68,7 @@
 
 
 /* Drop labels and step cards never go under 12px (MASTER, 11 Dec): max() on the token, rem scale untouched. */
-/* How the night runs: round cards, icon in a lit teal ring, ROUND N over a teal rule */
+/* How to: round cards, icon in a lit teal ring, ROUND N over a teal rule */
 .wm-how { margin-top: -2px; }   /* tight under the lowest chute: the scaled chutes leave slack in their layout boxes */
 .wm-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
 .wm-head h2 { margin: 0; font-size: var(--fs-h2); font-weight: 500; color: var(--fy-text); }
@@ -83,12 +83,14 @@
   scrollbar-width: thin; scrollbar-color: var(--neon-teal) transparent; }
 .wm-track > * { scroll-snap-align: start; flex: none; }
 .wm-dots { display: flex; justify-content: center; }
-.wm-dot { width: 40px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
+.wm-dot { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
 .wm-dot:hover { background: none; }
 .wm-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--neon-teal); transition: background-color .2s ease; }
 .wm-dot[aria-current="true"]::after { background: var(--neon-teal); box-shadow: 0 0 8px var(--neon-teal); }
 
-.wm-rc { width: min(236px, 72cqw); min-height: 0; padding: 14px 14px 16px; border-radius: 14px; background: rgba(35,37,50,.75); border: 1px solid var(--rule-teal); }
+.wm-rc { width: min(236px, 72cqw); min-height: 0; padding: 14px 14px 16px; border-radius: 14px; background: rgba(35,37,50,.75); border: 1px solid var(--rule-teal);
+  display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: center; align-content: start; }   /* icon left, ROUND N right, text below */
+.wm-rc > h3, .wm-rc > p, .wm-rc > .wm-os { grid-column: 1 / -1; }
 .wm-ic { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 50%; border: 1.5px solid var(--neon-teal);
   box-shadow: 0 0 10px rgba(95,211,207,.45), inset 0 0 8px rgba(95,211,207,.25); color: #c8f4f2; font-size: var(--ic-lg); text-shadow: 0 0 6px var(--neon-teal); }
 .wm-rn { display: block; padding-bottom: 8px; font-size: max(12px, var(--fs-sm)); font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
@@ -100,7 +102,7 @@
 
 /* Phones (a narrow panel) */
 @container (max-width: 600px) {
-  .wm-drops { --lap: 64px; --cw: min(150px, 40cqw); padding-inline: 0; }
+  .wm-drops { --lap: 85px; --cw: min(150px, 40cqw); padding-inline: 0; }
   .wm-drop, .wm-drop:hover { --tilt: -6deg; margin-top: 40px; }
   .wm-drop.wm-t, .wm-drop.wm-t:hover { --tilt: 5deg; --s: .675; margin-top: -6px; }
   .wm-load { padding: 10px 12px; gap: 8px; }
