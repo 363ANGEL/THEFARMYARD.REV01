@@ -7,14 +7,14 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="app.css?v=20261125t">
 <link rel="stylesheet" href="farmyard.css?v=20261128a">
-<link rel="stylesheet" href="barn.css?v=20261125t">
+<link rel="stylesheet" href="barn.css?v=20261211p">
 <script src="fy-clucks.js?v=20261119b"></script>
 <link rel="icon" href="favicon.ico?v=20261127a" sizes="48x48"><link rel="icon" type="image/png" href="icon-192.png?v=20261127a" sizes="192x192"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261127a">
 </head>
 <body>
 <div id="app"><main class="door"><p class="muted">Checking your link…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261119b"></script><script src="app.js?v=20261127c"></script><script src="barn.js?v=20261128a"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211p"></script>
 <script>
 /* 0.1 Invite Door. RAY sends claim.html?t=<token>. States: invite (sign in with Discord, then claim),
    wrongAccount (this Discord already has a profile), used (link used or unknown). Discord is the only sign-in.
@@ -36,22 +36,27 @@
 
   const SIGN = `<div class="hankwrap"><div class="sign-invite"><span class="wire"></span><span class="pin"></span><span class="plate">${[...'INVITE'].map((c, i) => `<span class="${i === 3 ? 'dead' : ''}" style="animation-delay:${(i * .53) % 2.5}s">${c}</span>`).join('')}</span></div><img src="assets/hank-oink.png" alt="Hank"></div>`;
   const page = inner => { app.innerHTML = `<main class="door">${SIGN}${inner}</main>`; };
-  const discordBtn = (id, label) => `<button type="button" id="${id}" class="btn btn-primary" style="min-height:3rem;width:100%;font-size:var(--fs-body)"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>${label}</button>`;
+  const discordBtn = (id, label) => `<button type="button" id="${id}" class="btn btn-primary" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>${label}</button>`;
+  // Google sign-in (RAY, 11 Dec), shown only when config GOOGLE_LINK is on. Its id is the Discord button's id + '-g'.
+  const googleBtn = (id, label) => FY.google() ? `<button type="button" id="${id}-g" class="btn btn-ghost" style="min-height:max(44px,3rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-google-logo" style="font-size:1.25rem"></i>${label}</button>` : '';
+  const both = (id, verb) => discordBtn(id, verb + ' with Discord') + googleBtn(id, verb + ' with Google');
+  const wire = (id, fn) => { document.getElementById(id)?.addEventListener('click', () => fn('discord')); document.getElementById(id + '-g')?.addEventListener('click', () => fn('google')); };
+  const AC = FY.google() ? 'Discord or Google' : 'Discord';
 
   const used = (title, body) => page(`
     <div class="centre"><span class="kicker">Door's shut</span><h1>${title}</h1><p>${body}</p></div>
-    <div class="card neon-tube-teal">${discordBtn('in', 'Sign in')}<span class="small">Not joined yet? Ask ${INVITER} for a new link.</span></div>`);
+    <div class="card neon-tube-teal">${both('in', 'Sign in')}<span class="small">Not joined yet? Ask ${INVITER} for a new link.</span></div>`);
   try { sessionStorage.removeItem('fy_doorshut'); } catch (e) {}   // left over from the old sign-out dance
-  const toYard = () => FY.signIn(`${location.origin}${location.pathname.replace(/claim\.html$/, 'dashboard.html')}`);
+  const toYard = prov => FY.signIn(`${location.origin}${location.pathname.replace(/claim\.html$/, 'dashboard.html')}`, typeof prov === 'string' ? prov : 'discord');
   // Signed in with no members row. They stay signed in: signing them out sent them round a loop of sign in, no
   // profile, signed out (27 Nov). Their own invite link is the way in; tapped while signed in, it binds with no new sign-in.
   const noProfile = () => {
-    page(`<div class="centre"><span class="kicker">Members only</span><h1>No Farmyard profile on this Discord yet</h1>
-      <p>Tap the invite link ${INVITER} sent you, on this phone. It opens straight to your spot.</p></div>
+    page(`<div class="centre"><span class="kicker">Members only</span><h1>No Farmyard profile on this account yet</h1>
+      <p>Tap the invite link ${INVITER} sent you, on this phone. It opens straight to your spot.${FY.google() ? ' Already a member? Sign out, sign in with Discord, then link Google on your Profile.' : ''}</p></div>
       <div class="card neon-tube-teal"><button type="button" id="out" class="btn btn-ghost" style="min-height:2.75rem;width:100%">Sign out</button></div>`);
     document.getElementById('out').addEventListener('click', () => Barn.signOut());
   };
-  const noInvite = () => { used('No invite here', `This link has no invite on it. If you've already joined, just sign in. Otherwise ask ${INVITER} for your own link.`); document.getElementById('in').addEventListener('click', toYard); };
+  const noInvite = () => { used('No invite here', `This link has no invite on it. If you've already joined, just sign in. Otherwise ask ${INVITER} for your own link.`); wire('in', toYard); };
 
   if (!ok) {   // no invite on this link or this device (guarded pages land here)
     const s = await FY.session();
@@ -75,16 +80,16 @@
   const session = await FY.session();
 
   if (st.state === 'unknown') { drop(); noInvite(); return; }
-  if (st.state === 'expired') { drop(); used('This link has expired', 'Ask Hank for a new one.'); document.getElementById('in').addEventListener('click', toYard); return; }
+  if (st.state === 'expired') { drop(); used('This link has expired', 'Ask Hank for a new one.'); wire('in', toYard); return; }
   if (st.state === 'member') {
     drop();   // the token is in the URL for the round trip; a stored copy would only bounce a different Discord back here
     if (!session) {
       if (oauthErr) FY.toast(oauthErr);
       page(`<div class="centre"><span class="kicker">Your way back in</span>
           <h1 style="text-transform:uppercase">Welcome back, <span class="neon-pink">${esc(member)}</span></h1>
-          <p style="max-width:38ch">Sign in with the same Discord as before and you're straight into the yard.</p></div>
-        <div class="card neon-tube-teal">${discordBtn('in', 'Sign in with Discord')}</div>`);
-      document.getElementById('in').addEventListener('click', () => FY.signIn(`${location.origin}${location.pathname}?claim=${token}`));
+          <p style="max-width:38ch">Sign in the same way as before and you're straight into the yard.${FY.google() ? ' Google works once you have linked it on your Profile.' : ''}</p></div>
+        <div class="card neon-tube-teal">${both('in', 'Sign in')}</div>`);
+      wire('in', prov => FY.signIn(`${location.origin}${location.pathname}?claim=${token}`, prov));
       return;
     }
     const me = await FY.me().catch(() => null);
@@ -96,18 +101,23 @@
     page(`
       <div class="centre"><span class="kicker">${INVITER} has saved you a spot</span>
         <h1 style="text-transform:uppercase">Welcome, <span class="neon-pink">${esc(member)}</span></h1>
-        <p style="max-width:38ch">Hank checks the door. Sign in with Discord, set up your profile, and you're in.</p></div>
+        <p style="max-width:38ch">Hank checks the door. Sign in with ${AC}, set up your profile, and you're in.</p></div>
       <div class="card neon-tube-teal" style="gap:16px">
         <div class="steps3"><div class="now"><span class="n">1</span>Sign in</div><div><span class="n">2</span>Your profile</div><div><span class="n">3</span>Into the yard</div></div>
         <div class="rule"></div>
-        ${discordBtn('in', 'Sign in with Discord')}
+        ${both('in', 'Sign in')}
         <div class="notes">
-          <span><i class="ph ph-user-circle"></i><span>Use your own Discord. Whatever account you sign in with becomes ${esc(member)}.</span></span>
+          <span><i class="ph ph-user-circle"></i><span>Use your own ${AC} account. Whatever account you sign in with becomes ${esc(member)}.</span></span>
           <span><i class="ph ph-key"></i>Keep this link. It's your way back in.</span>
         </div>
       </div>
       <span class="small">Not ${esc(member)}? Tell ${INVITER}. They'll send you your own link.</span>`);
-    document.getElementById('in').addEventListener('click', () => FY.signIn(`${location.origin}${location.pathname}?claim=${token}`));
+    // Register the invite just before the redirect, so the sign-up gate lets this one new account through even when
+    // its Gmail or Discord does not match the invite email (fy.claim_pending, google-signin.sql). Missing = old flow.
+    wire('in', async prov => {
+      await FY.rpc('claim_pending', { p_token: token }).catch(() => null);
+      FY.signIn(`${location.origin}${location.pathname}?claim=${token}`, prov);
+    });
     return;
   }
 
@@ -115,7 +125,7 @@
   const me = await FY.me().catch(() => null);
   if (me) {
     page(`
-      <div class="centre"><span class="kicker">Wrong Discord</span>
+      <div class="centre"><span class="kicker">Wrong account</span>
         <h1 style="font-size:var(--fs-h1)">You're already in as <span class="neon-pink">${esc(me.nickname)}</span></h1>
         <p>${st.state === 'member' ? `This was <strong style="color:var(--fy-text)">${esc(member)}</strong>'s invite` : `This invite is for <strong style="color:var(--fy-text)">${esc(member)}</strong>`}. You can't use it while you're signed in as ${esc(me.nickname)}. The link still works.</p></div>
       <div class="card neon-tube-teal">
@@ -138,7 +148,7 @@
   try { await FY.rpc('claim_profile', { p_token: token }); }
   catch (e) {
     if (/already claimed/.test(e.message)) { location.replace('dashboard.html'); return; }
-    if (/link used|link expired|unknown/.test(e.message)) { drop(); used('This link has expired', 'Ask Hank for a new one.'); document.getElementById('in').addEventListener('click', () => location.href = 'dashboard.html'); return; }
+    if (/link used|link expired|unknown/.test(e.message)) { drop(); used('This link has expired', 'Ask Hank for a new one.'); wire('in', () => { location.href = 'dashboard.html'; }); return; }
     FY.toast(e.message); page(`<div class="centre"><h1>Something went wrong</h1><p>${esc(e.message)}. Try again, or ask ${INVITER}.</p></div>`); return;
   }
   drop();

@@ -49,6 +49,10 @@ i.ph,i.ph-fill,i.ph-bold,i.ph-light{text-shadow:0 0 6px currentColor}
 .door .card.thin{border:1px solid var(--neon-teal);border-radius:10px;box-shadow:var(--glow-teal);width:min(100%,360px)}
 .door .small{font-size:var(--fs-sm);line-height:1.5;color:var(--fy-text-label);text-align:center}
 .door .small a{color:var(--neon-pink-link)}
+/* Door text never under 12px on a phone (11 Dec, Google sign-in rework): the tokens scale with the viewport. */
+.door p{font-size:max(12px,var(--fs-body))}
+.door .small,.door .notes,.door .notes span{font-size:max(12px,var(--fs-sm))}
+.door .kicker,.door .steps3 div,.door .steps3 span.n{font-size:max(12px,var(--fs-xs))}
 .steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,400px)}
 .steps3 div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:var(--fs-sm);color:var(--fy-text-label)}
 .steps3 span.n{width:1.75rem;height:1.75rem;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-sm);border:1.5px solid var(--rule-teal);color:var(--fy-text-label);box-sizing:border-box}

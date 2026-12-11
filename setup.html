@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="app.css?v=20261125t">
 <link rel="stylesheet" href="farmyard.css?v=20261128a">
-<link rel="stylesheet" href="barn.css?v=20261125t">
+<link rel="stylesheet" href="barn.css?v=20261211p">
 <script src="fy-clucks.js?v=20261119b"></script>
 <style>
 .setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;width:min(100%,860px);align-items:start}
@@ -45,7 +45,7 @@
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261119b"></script><script src="app.js?v=20261127c"></script><script src="barn.js?v=20261128a"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211p"></script>
 <script>
 /* 0.2 New User Set-up. Shown once, right after the invite is claimed (and to anyone whose set-up is not done).
    Yard name is pre-filled with the name RAY gave the member; the logo palette is what RAY uploaded for them
@@ -85,12 +85,15 @@ const BD = {
   const isRevBad = () => { const r = S.rev.trim(); return !!r && !/^[A-Za-z0-9._-]+$/.test(r); };
   const cantFinish = () => !S.name.trim() || isRevBad() || !BD.ok(S.bd, S.bm);
 
+  // Signed in with Google rather than Discord (RAY, 11 Dec): the copy must not say Discord is done.
+  const viaDiscord = ((session && session.user && session.user.identities) || []).some(i => i.provider === 'discord')
+    || !((session && session.user && session.user.identities) || []).length;   // no identity list: assume Discord, as before
   function render() {
     const cur = palette.find(p => p.id === S.pick) || palette[0];
     const revBad = isRevBad(), cant = cantFinish(), bdOk = BD.ok(S.bd, S.bm), bdB = BD.border(bdOk);
     root.innerHTML = `<main class="door top">
       <div class="steps3"><div class="done"><span class="n"><i class="ph ph-check" style="font-size:0.875rem"></i></span>Signed in</div><div class="now"><span class="n">2</span>Your profile</div><div><span class="n">3</span>Into the yard</div></div>
-      <div class="centre"><span class="kicker">Discord's done. Now you.</span><h1 style="font-size:var(--fs-hero)">What does Hank call you?</h1></div>
+      <div class="centre"><span class="kicker">${viaDiscord ? "Discord's done. Now you." : "You're signed in. Now you."}</span><h1 style="font-size:var(--fs-hero)">What does Hank call you?</h1></div>
       <form id="f" class="setup">
         <div class="neon-tube-teal me-card">
           <span class="kicker">How the yard sees you</span>
@@ -109,7 +112,7 @@ const BD = {
           </div>
           <div class="neon-tube-teal tube" style="gap:14px">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="kicker">Linked accounts</span><span style="font-size:var(--fs-sm);color:var(--fy-text-label)">Optional. Add later in Profile.</span></div>
-            <div class="linked"><i class="ph ph-discord-logo"></i><div class="mid"><span>Discord</span><span>Signed in as ${esc(Barn.discordName(session))}. Lounge voice works.</span></div><span class="neon-teal" style="font-size:var(--fs-sm);white-space:nowrap">Connected</span></div>
+            ${viaDiscord ? `<div class="linked"><i class="ph ph-discord-logo"></i><div class="mid"><span>Discord</span><span>Signed in as ${esc(Barn.discordName(session))}. Lounge voice works.</span></div><span class="neon-teal" style="font-size:var(--fs-sm);white-space:nowrap">Connected</span></div>` : `<div class="linked"><i class="ph ph-google-logo"></i><div class="mid"><span>Google</span><span>Signed in as ${esc((session.user && session.user.email) || 'you')}. Link Discord on your Profile for Lounge voice.</span></div><span class="neon-teal" style="font-size:var(--fs-sm);white-space:nowrap">Connected</span></div>`}
             <div class="rule"></div>
             <label><span class="t"><i class="ph ph-hand-coins"></i>Revolut pay-me link</span>
               <div class="revwrap ${revBad ? 'bad' : ''}"><span class="pre">revolut.me/</span><input id="rev" value="${esc(S.rev)}" placeholder="yourname" autocomplete="off"></div>

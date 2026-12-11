@@ -111,9 +111,22 @@
         <img class="hank" src="assets/hank-oink.png" alt="Hank">
         <div class="centre"><h1>The Farmyard.</h1><p>Members only. Hank checks the door.</p></div>
         <div class="card thin">
-          <button type="button" id="barn-in" class="btn btn-primary" style="min-height:2.75rem;width:100%"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>Sign in with Discord</button>
-          <span class="small">Discord is just the key. No passwords. Who you are in the yard is up to you.</span>        </div></main>`;
-      root.querySelector('#barn-in').addEventListener('click', () => FY.signIn(location.href.split('#')[0]));
+          <button type="button" id="barn-in" class="btn btn-primary" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-discord-logo" style="font-size:1.25rem"></i>Sign in with Discord</button>
+          ${FY.google() ? `<button type="button" id="barn-in-g" class="btn btn-ghost" style="min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))"><i class="ph ph-google-logo" style="font-size:1.25rem"></i>Sign in with Google</button>` : ''}
+          <span class="barn-refused small" role="alert" style="color:var(--neon-pink-text);font-size:max(12px,var(--fs-sm))" hidden></span>
+          <span class="small">${FY.google() ? 'Discord or Google is just the key.' : 'Discord is just the key.'} No passwords. Who you are in the yard is up to you.</span>        </div></main>`;
+      const u = new URL(location.href.split('#')[0]); ['error', 'error_code', 'error_description'].forEach(k => u.searchParams.delete(k));
+      const back = u.toString();
+      root.querySelector('#barn-in').addEventListener('click', () => FY.signIn(back));
+      root.querySelector('#barn-in-g')?.addEventListener('click', () => FY.signIn(back, 'google'));
+      // The sign-up gate refused this account (no invite, no linked member): say what to do instead (11 Dec).
+      const refused = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
+      if (refused) {
+        const r = root.querySelector('.barn-refused'); r.hidden = false;
+        r.textContent = FY.google()
+          ? 'That account isn\'t linked to a Farmyard member. Sign in with Discord once and link Google on your Profile, or ask the admin for a new invite link.'
+          : 'That account isn\'t a Farmyard member. Ask the admin for an invite link.';
+      }
     },
     /* Signed in but no members row: the invite door explains it. Never the public holding page. */
     noProfile(root) {

@@ -63,9 +63,11 @@
       }
       return data && data.id ? data : null;
     },
-    signIn(redirectTo) {
-      return sb.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: redirectTo || window.location.origin + '/dashboard.html' } });
+    // provider: 'discord' (default) or 'google' (only offered when FY_CONFIG.GOOGLE_LINK is on).
+    signIn(redirectTo, provider) {
+      return sb.auth.signInWithOAuth({ provider: provider || 'discord', options: { redirectTo: redirectTo || window.location.origin + '/dashboard.html' } });
     },
+    google: () => !!(window.FY_CONFIG || {}).GOOGLE_LINK,
     async signOut() { try { sessionStorage.removeItem('fy.voice'); } catch (e) {} await sb.auth.signOut(); location.reload(); },
     /* While a leader is previewing a named member, nothing may be written: the session is still
        theirs, so a save would land on their own row, not the member's. Reads pass through. */

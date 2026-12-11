@@ -10,7 +10,14 @@
 
   const A = { tab: location.hash.replace('#', '') || 'members', members: [] };
   const TABS = [['members', 'Members'], ['pages', 'Pages'], ['humidor', 'Humidor'], ['poker', 'Poker'], ['league', 'League'], ['tokens', 'Tokens & IOUs'], ['site', 'Site']];
-  const loadMembers = async () => { A.members = (await FY.q('member').select('id,nickname,avatar,avatar_url,user_id,role,setup_at,invite_email,discord_username,mobile,character_id,icon_slot,last_login,tagline,birth_day,birth_month,revolut_url,created_at,claimed').order('nickname')).data || []; };
+  const loadMembers = async () => { A.members = (await FY.q('member').select('id,nickname,avatar,avatar_url,user_id,role,setup_at,character_id,icon_slot,last_login,tagline,birth_day,birth_month,revolut_url,created_at,claimed').order('nickname')).data || [];
+    // Contact details are admin-only (google-signin.sql revokes the member grant): read them through
+    // fy.admin_member_contacts. Before that SQL runs the function is missing and the columns are still readable.
+    let c = await FY.sb.rpc('admin_member_contacts').then(r => r.error ? null : r.data, () => null);
+    if (!c) c = await FY.q('member').select('id,invite_email,discord_username,mobile').then(r => r.data || [], () => []);
+    const by = new Map((c || []).map(r => [r.id, r]));
+    A.members.forEach(m => { const x = by.get(m.id) || {}; m.invite_email = x.invite_email || null; m.discord_username = x.discord_username || null; m.mobile = x.mobile || null; });
+  };
   const nick = id => A.members.find(m => m.id === id)?.nickname || '?';
   const opts = sel => A.members.map(m => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.nickname)}</option>`).join('');
   // Same guard for a button too small to carry "Tap again": it glows and the toast says what is armed.

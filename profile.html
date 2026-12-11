@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <link rel="stylesheet" href="app.css?v=20261125t">
 <link rel="stylesheet" href="farmyard.css?v=20261128a">
-<link rel="stylesheet" href="barn.css?v=20261125t">
+<link rel="stylesheet" href="barn.css?v=20261211p">
 <script src="fy-clucks.js?v=20261119b"></script>
 <style>
 .pcard{display:flex;flex-direction:column;gap:10px;padding:16px 14px;border:1px solid rgba(95,211,207,.55);border-radius:10px;box-shadow:0 0 4px rgba(95,211,207,.4);background:var(--fy-bg);min-width:0}
@@ -59,7 +59,7 @@ button.iconslot.empty:active{filter:none}
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261119b"></script><script src="app.js?v=20261127c"></script><script src="barn.js?v=20261128a"></script><script src="presence.js?v=20261119b"></script><script src="sidebar-subs.js?v=20261119b"></script>
+<script src="config.js?v=20261211p"></script><script src="app.js?v=20261211p"></script><script src="barn.js?v=20261211p"></script><script src="presence.js?v=20261119b"></script><script src="sidebar-subs.js?v=20261119b"></script>
 <script>
 /* 3.0 Barn Profile (REV C03) — one page, three views.
    Own (default): header + edit, stats, icon palette, ledger (pair-netted, Pay / Received?), pools,
@@ -289,11 +289,39 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
       <div style="display:flex;flex-direction:column;gap:8px;min-width:0"><span class="kicker">Closed · results</span><span style="font-size:var(--fs-sm);color:var(--color-neutral-400)">Nothing settled yet.</span></div>
     </div>`;
 
+  // Linked sign-ins (RAY, 11 Dec): your own profile shows the sign-ins really linked to this account, with a Link button
+  // for the rest, so a member can add Google and stop needing their Discord password. Google only with GOOGLE_LINK.
+  const GLINK = FY.google();
+  let authUser = null, linkErr = '';
+  if (own) {
+    const hp = new URLSearchParams(location.hash.slice(1));
+    linkErr = params.get('error_description') || hp.get('error_description') || '';
+    if (params.get('linked') || linkErr) {   // back from Discord/Google: pick up the new identity, tidy the URL
+      await FY.sb.auth.refreshSession().catch(() => {});
+      history.replaceState(null, '', location.pathname);
+    }
+    try { authUser = (await FY.sb.auth.getUser()).data.user || null; } catch (e) { authUser = null; }
+    if (!authUser) authUser = (B.session && B.session.user) || null;   // offline or a failed call: the session's own copy
+  }
+  const PROV = [['discord', 'Discord', 'ph-discord-logo', 'Lounge voice'], ['google', 'Google', 'ph-google-logo', 'Sign in with Google']];
+  const idRows = () => {
+    const ids = ((authUser && authUser.identities) || []).map(i => i.provider);
+    const noDiscord = !!authUser && !ids.includes('discord');
+    const rows = PROV.filter(([k]) => ids.includes(k) || k === 'discord' || GLINK).map(([k, label, ic, use]) => {
+      const on = ids.includes(k);
+      return `<div class="linked" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><i class="ph ${ic}" aria-hidden="true" style="font-size:1.375rem;color:var(--neon-teal)"></i><div style="flex:1;min-width:10em;display:flex;flex-direction:column"><span style="font-size:max(12px,var(--fs-body))">${label}</span><span style="font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)">${on ? 'Signs you in · ' + use : use}</span></div>`
+        + (on ? `<span class="neon-teal" style="font-size:max(12px,var(--fs-sm))">Connected</span>`
+              : `<button type="button" class="btn btn-ghost" data-link="${k}" style="min-height:44px;font-size:max(12px,var(--fs-sm))">Link ${label}</button>`) + '</div>';
+    }).join('');
+    const note = GLINK && !ids.includes('google') && !noDiscord ? `<span style="font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)">Forget your Discord password? Link Google and sign in with either.</span>` : '';
+    const err = linkErr ? `<span role="alert" style="font-size:max(12px,var(--fs-sm));color:var(--neon-pink-text)">${/already/i.test(linkErr) ? 'That account already has its own Farmyard sign-in, so it can\'t be linked here. Ask the admin to remove that stray sign-in, then link it again.' : "That didn't link. Try again."}</span>` : '';
+    return note + err + rows;
+  };
   const linksHtml = () => {
     const rev = subject.revolut_url || '';
     return `<span class="t-module">Linked accounts</span>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <div class="linked" style="display:flex;gap:12px;align-items:center"><i class="ph ph-discord-logo" style="font-size:1.375rem;color:var(--neon-teal)"></i><div style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:var(--fs-body)">Discord</span><span style="font-size:var(--fs-sm);color:var(--fy-text-label)">The key to the door · Lounge voice</span></div><span class="neon-teal" style="font-size:var(--fs-sm)">Connected</span></div>
+        ${own && authUser ? idRows() : `<div class="linked" style="display:flex;gap:12px;align-items:center"><i class="ph ph-discord-logo" style="font-size:1.375rem;color:var(--neon-teal)"></i><div style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:var(--fs-body)">Discord</span><span style="font-size:var(--fs-sm);color:var(--fy-text-label)">The key to the door · Lounge voice</span></div><span class="neon-teal" style="font-size:var(--fs-sm)">Connected</span></div>`}
         <div class="rule-teal"></div>
         <form id="revform" style="display:flex;flex-direction:column;gap:8px">
           <label style="display:flex;flex-direction:column;gap:6px;font-size:var(--fs-sm);color:var(--fy-text-label)"><span style="display:flex;gap:8px;align-items:center;font-size:var(--fs-body);color:var(--fy-text)"><i class="ph ph-hand-coins" style="font-size:1.25rem;color:var(--neon-teal)"></i>Revolut pay-me link</span>
@@ -445,6 +473,11 @@ const MCOLS = 'id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,
         }
       } catch (e) { FY.toast(e.message); }
     });
+    main.querySelectorAll('[data-link]').forEach(btn => btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const { error } = await FY.sb.auth.linkIdentity({ provider: btn.dataset.link, options: { redirectTo: location.origin + location.pathname + '?linked=1' } });
+      if (error) { btn.disabled = false; FY.toast(/manual linking|disabled/i.test(error.message) ? "Linking isn't switched on yet. Ask the admin." : error.message); }
+    }));
     main.querySelector('#revform').addEventListener('submit', async ev => {
       ev.preventDefault();
       const rv = main.querySelector('#rv').value.trim() || null;
