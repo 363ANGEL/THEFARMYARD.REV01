@@ -65,7 +65,7 @@
     },
     // provider: 'discord' (default) or 'google' (only offered when FY_CONFIG.GOOGLE_LINK is on).
     signIn(redirectTo, provider) {
-      return sb.auth.signInWithOAuth({ provider: provider || 'discord', options: { redirectTo: redirectTo || window.location.origin + '/dashboard.html' } });
+      return sb.auth.signInWithOAuth({ provider: provider || 'discord', options: { redirectTo: redirectTo || window.location.origin + '/dashboard.html', queryParams: (provider || 'discord') === 'discord' ? { prompt: 'none' } : undefined } });   // prompt=none: Discord skips its Authorise screen for anyone who has authorised before (RAY, 11 Dec)
     },
     google: () => !!(window.FY_CONFIG || {}).GOOGLE_LINK,
     facebook: () => !!(window.FY_CONFIG || {}).FACEBOOK_LINK,
