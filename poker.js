@@ -62,7 +62,7 @@
   const tip = (text, cls) => `<span class="tip ${cls || ''}" role="alert">${text}</span>`;
 
   // ---- shell ------------------------------------------------------------------
-  main.innerHTML = `<div class="fy-pagehead pk-head"><h2 class="t-title-b">Poker Room</h2><span class="t-tagline">Tonight's table, the league board, and who owes who.</span><div class="pk-signwrap" id="pksign"></div></div>
+  main.innerHTML = `<div class="fy-pagehead pk-head"><h2 class="pk-vh">Poker Room</h2><div class="pk-signwrap" id="pksign"></div></div>
   <div class="pk">
     <section class="pk-steps" id="steps"></section>
     <div class="pk-row solo" id="tablerow" hidden><div id="tablecol" hidden></div><div class="pk-docketcol" id="docketcol" hidden></div></div>
@@ -94,7 +94,6 @@
     // Rendered once and left alone - re-writing it mid-game would restart the playback.
     if (!$('steps').querySelector('video')) {
       $('steps').innerHTML =
-        '<div class="pk-howto">How it works...</div>' +
         '<div class="pk-tutwrap">' +
         '<video class="pk-tut" controls muted playsinline preload="metadata" src="assets/poker.tutorial.mp4?v=20261119b">' +
         '<a href="assets/poker.tutorial.mp4?v=20261119b">Download the tutorial</a></video>' +
