@@ -60,21 +60,26 @@
 /* The sign hangs off the panel, not off the checklist card (RAY, 16 Nov), so it stays put
    when the checklist is hidden mid-game. The wrapper has no height: the sign is lifted out
    of the flow entirely and .pk-steps keeps its own top margin to sit clear underneath. */
-.pk-head{position:relative;--mainpad:18px;
+.pk-head,.pk-head + .pk{--mainpad:18px;--headh:3.75rem}
+.pk-head{position:relative;z-index:5;pointer-events:none;   /* the sign hangs over the picture; taps go through to it */
   /* Cut at the panel's top edge, not the head's: the sign's wires are long enough to reach any
      height and this trims them there, so the sign hangs from the edge at every size. */
   clip-path:inset(calc(-1 * var(--mainpad)) -100vw -300px -100vw)}
-@media (max-width:860px){.pk-head{--mainpad:14px}}
+@media (max-width:860px){.pk-head,.pk-head + .pk{--mainpad:14px}}
 /* The sign hangs from the top edge of the panel and its lowest point sits on the last line of
    the page head (RAY, 16 Nov): the wrapper is a zero-height line along the head's bottom, and the
    sign is pinned up from it. It is no longer in the flow of the cards below, so they need no
    clearance. Its text is kept clear of it by the max-width on the head's own lines. */
 .pk-signwrap{position:absolute;left:0;right:0;bottom:8px;height:0;z-index:5}
 /* No visible title or tagline: the sign is the title (RAY, 12 Dec); the h2 stays for screen readers. The head keeps its
-   height so the sign hangs where it did, and the picture starts just under the sign. */
+   height so the sign hangs where it did, and the page is pulled up past it: the picture starts at the panel's top edge
+   with the sign hanging over it (RAY, 12 Dec). 14px is the panel's own gap. */
 .pk-vh{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.pk-head{box-sizing:border-box;min-height:3.75rem}
-.pk-head + .pk-steps{margin-top:-14px}
+.pk-head{box-sizing:border-box;height:var(--headh)}
+.pk-head + .pk{margin-top:calc(-1 * (var(--mainpad) + var(--headh) + 14px))}
+/* The tutorial's step list runs down the picture's right side, under the sign, so the sign steps aside while it plays. */
+.pk-signwrap{transition:opacity .3s ease}
+.pk-head:has(+ .pk .pk-tutwrap:not(.ended)) .pk-signwrap{opacity:0}
 /* The card above the table is the tutorial slot now: no numbered step, no CLOSE
    (RAY, 16 Nov). The placeholder is line work only until a video is added. */
 /* The tutorial itself. The box stays the full width of the panel while the picture is
