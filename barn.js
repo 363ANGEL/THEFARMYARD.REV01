@@ -399,7 +399,7 @@
         ${group('home')}
         <div class="fy-nav-group">Leagues</div>
         ${group('leagues')}
-        <div class="fy-nav-group">Beta testing</div>
+        <div class="fy-nav-group">Vices</div>
         ${beta}
         ${sep}
         <div style="display:flex; align-items:baseline; justify-content:space-between; padding:10px 6px 4px; font-size:var(--fs-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--color-neutral-400);"><span>In the yard</span></div>
