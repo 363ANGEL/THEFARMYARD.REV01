@@ -61,7 +61,16 @@
 .hr-s0q p{margin:3px 0 0;font-size:var(--fs-sm);color:color-mix(in srgb,var(--neon-teal) 60%,transparent)}
 .hroll.s0 #hr-tip{display:none}   /* no tip line or Hank's steer on the landing step (RAY, 24 Nov) */
 .hr-tiptext{align-self:stretch;text-align:left;margin:0;font-size:var(--fs-sm);line-height:1.4;color:color-mix(in srgb,var(--neon-teal) 75%,transparent) !important;text-wrap:pretty}
-.hr-unsaved{margin:6px 0 0;font-size:var(--fs-sm);color:var(--fy-text-label)}
+.hr-savenote{margin:6px 0 0;font-size:var(--fs-sm);color:var(--fy-text-label)}
+.hr-admin{margin:10px clamp(16px,3vw,32px) 0}
+.hr-admbox{border:1px solid color-mix(in srgb,var(--neon-teal) 50%,transparent);border-radius:10px;background:var(--fy-bg);padding:10px 14px}
+.hr-admbox summary{cursor:pointer;font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--neon-teal);list-style:none}
+.hr-admlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.hr-admrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--neon-teal) 20%,transparent)}
+.hr-admrow:first-child{padding-top:0;border-top:none}
+.hr-admname{font-weight:600;color:var(--fy-text)}
+.hr-admline{flex:1 1 220px;color:var(--fy-text-body);font-size:var(--fs-sm)}
+.hr-admat{color:var(--fy-text-label);font-size:var(--fs-sm);white-space:nowrap}
 .hr-meters{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 28px;margin-top:6px}
 .hr-meter{display:flex;align-items:center;gap:8px}
 .hr-mpips{display:flex;gap:3px}
@@ -340,6 +349,7 @@ svg[aria-label="Anatomy"]>g>g:first-child .hc-ln{stroke:var(--art-cream);stroke-
       <div class="hr-sign">The Humid<span class="flicker-letter">o</span>r</div>
       <div class="hr-headr"><div id="hr-round"></div><div id="hr-pips"></div></div>
     </header>
+    <div id="hr-admin" class="hr-admin" hidden></div>
     <div class="hr-body">
       <div class="hr-inner" id="hr-inner">
         <section class="hr-q">
@@ -384,13 +394,13 @@ svg[aria-label="Anatomy"]>g>g:first-child .hc-ln{stroke:var(--art-cream);stroke-
 </template>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js?v=20261211v"></script><script src="app.js?v=20261211w"></script><script src="barn.js?v=20261212a"></script>
-<script src="humidor-shelf.js?v=20261124a"></script><script src="humidor-cigar3d.js?v=20261125o"></script><script src="humidor-photos.js?v=20261124p"></script><script src="humidor-chart.js?v=20261125r"></script><script src="humidor-roll.js?v=20261127y"></script>
+<script src="humidor-shelf.js?v=20261124a"></script><script src="humidor-cigar3d.js?v=20261125o"></script><script src="humidor-photos.js?v=20261124p"></script><script src="humidor-chart.js?v=20261125r"></script><script src="humidor-roll.js?v=20261212d"></script>
 <script>
 /* Its own Barn page (not Humidor.start: humidor.js opens the shell as 'humidor' and would light the
    parent). Admin only until RAY flips The Humidor to members, which cascades to this child too. */
 (async function () {
   const B = await Barn.open('humidor-roll'); if (!B) return;
-  HumidorRoll.mount(B.main);
+  HumidorRoll.mount(B.main, { leader: B.leader });
 })().catch(e => FY.toast(e.message));
 </script>
 </body>

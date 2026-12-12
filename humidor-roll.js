@@ -9,7 +9,9 @@
    - style-hover/style-focus became CSS :hover / :focus-visible (humidor-roll.html).
    - DS Button/NeonButton became the site's .btn.btn-ghost and .neon-btn (:disabled = the design's "off").
    - "Round 4 · Your taste" is "Your taste" only: this page has no live round (plan 36 idiotcheck 3).
-   - Submit writes nothing. Step 8 shows Hank and a "not saved yet" line (plan 36 decision 3). */
+   - HAND IT TO HANK saves to fy.humidor_roll_pref (supabase/humidor-roll-prefs.sql), one row per member,
+     round-independent - RAY, 12 Dec, after members used the page and Hank had no way to see their picks.
+     A leader sees everyone's saved taste in the panel at the top of the page. */
 (function () {
   const H = window.HumidorShelf;
   const $ = id => document.getElementById(id);
@@ -73,8 +75,8 @@
   const marks = (q, qi, v, level) => qi === 0 ? [emblem(LEVELS.indexOf(v), level === v)] : levelsFor(q, v).map(l => emblem(LEVELS.indexOf(l), l === level));
 
   // ---- State ----
-  const S = { step: 0, answers: {}, flav: [], hover: null, stage: undefined, shown: null };
-  let target = null, raf = 0, reach = 0, nextOff = true, opts = [], root, chart = null, wheel = null;
+  const S = { step: 0, answers: {}, flav: [], hover: null, stage: undefined, shown: null, saving: false };
+  let target = null, raf = 0, reach = 0, nextOff = true, opts = [], root, chart = null, wheel = null, leader = false;
   // flavour step answers → the wheel notes they match (RAY, 24 Nov)
   const FLAV_WHEEL = [['Creamy', ['Cream']], ['Nutty', ['Nuts', 'Almond']], ['Woody', ['Cedar', 'Toast']], ['Spicy', ['Spice', 'Black pepper']], ['Sweet', ['Honey', 'Molasses', 'Dried fruit', 'Cocoa', 'Dark chocolate']], ['Earthy', ['Earth', 'Leather', 'Charcoal', 'Grass', 'Green tea', 'Hay', 'Coffee', 'Espresso']]];   // every wheel note belongs to one of the six
   const noteCat = w => (FLAV_WHEEL.find(([, v]) => v.includes(w)) || [])[0];
@@ -170,7 +172,7 @@
     put(tipEl, (step === 0 || step === 2 || step === 3 ? `<div class="hr-tiptitle">${esc(tipTitle)}</div>` : '')
       + `<p class="hr-tiptext" style="color:var(--neon-teal)">${esc(tip)}</p>`
       + (meters.length ? `<div class="hr-meters">${meters.map(m => `<div class="hr-meter"><span class="hr-cap">${esc(m.label)}</span><span class="hr-mpips">${m.pips.map(p => `<span style="background:${p.bg};border:1.5px solid ${p.bd}"></span>`).join('')}</span><span class="hr-mnote">${esc(m.note)}</span></div>`).join('')}</div>` : '')
-      + (step === 8 ? '<p class="hr-unsaved">Preview: your picks aren\'t saved yet.</p>' : ''));
+      + (step === 8 ? '<p class="hr-savenote">Saved - Hank can see it.</p>' : ''));
 
     // Cigar region
     const gap = $('hr-gap');
@@ -251,8 +253,8 @@
       </button>`; }).join(''));
     nextOff = step < 6 && !answers[q.key];
     const nx = $('hr-next');
-    nx.hidden = step >= 8; nx.disabled = nextOff;
-    nx.textContent = step === 0 ? 'START' : step === 7 ? 'HAND IT TO HANK' : step === 6 && !flav.length ? 'SKIP' : 'NEXT';
+    nx.hidden = step >= 8; nx.disabled = nextOff || S.saving;
+    nx.textContent = S.saving ? 'SAVING…' : step === 0 ? 'START' : step === 7 ? 'HAND IT TO HANK' : step === 6 && !flav.length ? 'SKIP' : 'NEXT';
     $('hr-change').hidden = step !== 8;
 
     window.dispatchEvent(new Event('cigar-spec'));
@@ -323,6 +325,35 @@
     d.addEventListener('close', () => { photoSeq++; if (chart) chart.release(); });
   }
 
+  // What gets saved: the page's own words (level, budget, time, shape, strength, wrapper, flavour),
+  // not the Vote tab's taste shape - this is a separate, round-independent record (RAY, 12 Dec).
+  const buildPrefs = () => ({ level: S.answers.level || null, budget: S.answers.budget || null, time: S.answers.time || null,
+    shape: S.answers.shape || null, strength: S.answers.strength || null, wrapper: S.answers.wrapper || null, flavour: S.flav.slice() });
+  async function submit() {
+    set({ saving: true });
+    try { await FY.rpc('humidor_roll_submit', { p_prefs: buildPrefs() }); }
+    catch (e) { set({ saving: false }); FY.toast(e.message); return; }
+    set({ saving: false, step: 8, hover: null });
+    if (leader) renderAdmin();
+  }
+
+  // Leader-only panel at the top of the page: everyone's saved taste (RAY, 12 Dec).
+  const SUMMARY_KEYS = [['budget', ''], ['time', ''], ['shape', ''], ['strength', ''], ['wrapper', ' leaf']];
+  async function renderAdmin() {
+    const box = $('hr-admin'); if (!box) return;
+    box.hidden = false; put(box, '<p class="hr-savenote">Loading who\'s answered…</p>');
+    let rows; try { rows = await FY.rpc('humidor_roll_list'); } catch (e) { put(box, `<p class="hr-savenote">Couldn't load: ${esc(e.message)}</p>`); return; }
+    rows = Array.isArray(rows) ? rows : [];
+    const line = p => { p = p && typeof p === 'object' ? p : {}; const bits = SUMMARY_KEYS.filter(([k]) => p[k]).map(([k, suf]) => p[k] + suf);
+      if (Array.isArray(p.flavour) && p.flavour.length) bits.push(p.flavour.join(' & '));
+      return bits.length ? bits.join(' · ') : 'no answers kept'; };
+    put(box, `<details class="hr-admbox" open>
+      <summary>Bulk Buy · who's answered (${rows.length})</summary>
+      ${!rows.length ? '<p class="hr-savenote">Nobody has handed Hank their taste yet.</p>' : `<div class="hr-admlist">${rows.map(r =>
+        `<div class="hr-admrow"><span class="hr-admname">${esc(r.nickname || 'Member')}</span><span class="hr-admline">${esc(line(r.prefs))}</span><span class="hr-admat">${esc(new Date(r.at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }))}</span></div>`).join('')}</div>`}
+    </details>`);
+  }
+
   // Hank smoking (step 8): the PNG with the design's CSS overlay cigar.
   function hankHTML(mob) {
     const puffs = [0, 1, 2, 3, 4, 5].map(i => `<span class="hr-puff" style="--dx:${i % 2 ? 14 : -6}px;animation-delay:${i * 0.6}s"></span>`).join('');
@@ -356,7 +387,7 @@
     if (/[?&]devcheck\b/.test(location.search)) window.__humidorDevCheck = devCheck();
     $('hr-rail').addEventListener('click', e => { const b = e.target.closest('.hr-rstep'); if (!b) return; const i = +b.dataset.i; if (i <= reach) set({ step: i, hover: null }); });
     $('hr-back').addEventListener('click', () => set(s => ({ step: Math.max(0, s.step - 1), hover: null })));
-    $('hr-next').addEventListener('click', () => { if (!nextOff) set(s => ({ step: s.step + 1, hover: null })); });
+    $('hr-next').addEventListener('click', () => { if (nextOff || S.saving) return; if (S.step === 7) submit(); else set(s => ({ step: s.step + 1, hover: null })); });
     $('hr-change').addEventListener('click', e => { e.preventDefault(); set({ step: 7, hover: null }); });
     window.addEventListener('cigar-stage', e => { if (e.detail !== S.stage) set({ stage: e.detail }); });
     window.addEventListener('cigar-profile-ready', () => { $('hr-opts')._h = null; render(); });
@@ -369,12 +400,14 @@
   }
 
   window.HumidorRoll = {
-    mount(main) {
+    mount(main, opts) {
+      leader = !!(opts && opts.leader);
       main.innerHTML = document.getElementById('hr-tpl').innerHTML;
       root = main.querySelector('#hr');
       if (window.HumidorChart) chart = window.HumidorChart.mount($('hr-chart'), { sizes: sizes(), onPick: openPhoto, onBand: openBand, tag: false, titleX: 0 });   // landing: no tagline, title flush left under the sign (RAY, 24 Nov)
       if (window.HumidorChart && $('hr-wheel')) wheel = window.HumidorChart.mount($('hr-wheel'), { sizes: sizes(), only: 4, onNote: w => { const c = noteCat(w); if (c && S.step === 6) pick(qs()[6], c, 6); } });   // the overview's flavour wheel beside the cigar on the flavour step (RAY, 24 Nov)
       wire(); wirePhoto();
+      if (leader) renderAdmin();
       const m = /step=(\d)/.exec(location.hash);
       if (m) prefill(+m[1]); else render();
     }
