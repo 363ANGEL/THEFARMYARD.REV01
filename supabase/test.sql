@@ -1230,3 +1230,130 @@ begin
 
   raise notice 'FINAL REVIEW FIX TESTS PASSED';
 end $$;
+
+-- ---- Worms Score Card (worms-scores.sql) ----
+do $$
+declare ray uuid; sock uuid; pants uuid; guest uuid; other uuid; lg uuid; g1 uuid; g2 uuid; g3 uuid; gg uuid;
+        b jsonb; n int; n0 int; s0 bigint; e0 bigint;
+        u_ray constant uuid := '00000000-0000-0000-0000-000000000001';
+        u_sock constant uuid := '00000000-0000-0000-0000-000000000002';
+        u_pants constant uuid := '00000000-0000-0000-0000-000000000003';
+begin
+  perform pg_temp.as_owner();
+  select id into ray from fy.member where user_id = u_ray;
+  select id into sock from fy.member where user_id = u_sock;
+  select id into pants from fy.member where user_id = u_pants;
+  insert into fy.member (league_id, nickname) values (fy._league(), 'Worm Guest') returning id into guest;
+  insert into fy.league (slug, name) values ('worms-other', 'Other') returning id into lg;
+  insert into fy.member (league_id, nickname) values (lg, 'Outsider') returning id into other;
+  select count(*) into s0 from fy.score_entry;
+  select count(*) into e0 from fy.event;
+
+  -- Empty board; signed out cannot call anything; nobody reads or writes the tables directly.
+  perform pg_temp.as_user(u_sock);
+  b := fy.worms_board();
+  assert (b->>'games')::int = 0 and jsonb_array_length(b->'rows') = 0 and jsonb_array_length(b->'recent') = 0, 'empty board';
+  begin perform 1 from fy.worms_game; raise exception 'should have failed: direct read';
+  exception when insufficient_privilege then null; end;
+  begin insert into fy.worms_game (league_id) values (fy._league()); raise exception 'should have failed: direct write';
+  exception when insufficient_privilege then null; end;
+  begin insert into fy.worms_player (game_id, member_id) values (gen_random_uuid(), sock); raise exception 'should have failed: direct player write';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_anon();
+  begin perform fy.worms_board(); raise exception 'should have failed: anon board';
+  exception when insufficient_privilege then null; end;
+  begin perform fy.record_worms_game(array[ray, sock], ray); raise exception 'should have failed: anon add';
+  exception when insufficient_privilege then null; end;
+  -- Signed in with no member row.
+  perform pg_temp.as_user('00000000-0000-0000-0000-0000000000ff');
+  assert fy.worms_board() is null, 'a non-member reads nothing';
+  begin perform fy.record_worms_game(array[ray, sock], ray); raise exception 'should have failed: non-member add';
+  exception when insufficient_privilege then null; end;
+
+  -- Bad results write nothing.
+  perform pg_temp.as_user(u_sock);
+  begin perform fy.record_worms_game(array[sock], sock); raise exception 'should have failed: one player';
+  exception when others then if sqlerrm not like 'need at least two%' then raise; end if; end;
+  begin perform fy.record_worms_game(null, sock); raise exception 'should have failed: null players';
+  exception when others then if sqlerrm not like 'need at least two%' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, null], sock); raise exception 'should have failed: null player';
+  exception when others then if sqlerrm not like 'need at least two%' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, sock], sock); raise exception 'should have failed: same player twice';
+  exception when others then if sqlerrm not like 'a player is listed twice' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, other], sock); raise exception 'should have failed: other league';
+  exception when others then if sqlerrm not like 'unknown player' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, pants], ray); raise exception 'should have failed: winner did not play';
+  exception when others then if sqlerrm not like 'winner must be%' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, pants], null); raise exception 'should have failed: no winner';
+  exception when others then if sqlerrm not like 'winner must be%' then raise; end if; end;
+  begin perform fy.record_worms_game(array[ray, pants], ray); raise exception 'should have failed: caller did not play';
+  exception when others then if sqlerrm not like 'you can only add%' then raise; end if; end;
+  perform pg_temp.as_owner();
+  select count(*) into n from fy.worms_game; assert n = 0, 'failed results write nothing';
+
+  -- A player adds one; the admin adds one they did not play. g1: Sock beats Pants and guest. g2: Pants beats Sock.
+  perform pg_temp.as_user(u_sock);
+  g1 := fy.record_worms_game(array[pants, sock, guest], sock);
+  perform pg_temp.as_user(u_ray);
+  g2 := fy.record_worms_game(array[sock, pants], pants);
+  g3 := fy.record_worms_game(array[ray, guest], ray);
+  -- Wins: Sock 1 of 2, Pants 1 of 2, RAY 1 of 1, guest 0 of 2. RAY leads on fewest played; Pants before Sock by name.
+  b := fy.worms_board();
+  assert (b->>'games')::int = 3, 'three games';
+  assert (select string_agg(x->>'nickname', '|' order by o) from jsonb_array_elements(b->'rows') with ordinality r(x, o))
+       = (select string_agg(m.nickname, '|' order by case m.id when ray then 1 when guest then 4 else 2 end, lower(m.nickname)) from fy.member m where m.id in (ray, sock, pants, guest)),
+    'board order: wins, fewest played, name';
+  assert (select string_agg(x->>'pos', ',' order by o) from jsonb_array_elements(b->'rows') with ordinality r(x, o)) = '1,2,2,4', 'level players share a position';
+  select (x->>'played')::int * 10 + (x->>'won')::int into n from jsonb_array_elements(b->'rows') x where (x->>'member_id')::uuid = guest;
+  assert n = 20, 'guest played 2 won 0';
+  select x into b from jsonb_array_elements(b->'recent') x where (x->>'id')::uuid = g1;
+  assert b->>'winner' = (select nickname from fy.member where id = sock) and jsonb_array_length(b->'others') = 2, 'recent names the winner and the rest';
+  assert (b->>'entered_by')::uuid = sock and (b->>'left_secs')::int between 1 and 900, 'recent says who entered it and the time left';
+
+  -- Undo: not by someone else, not after 15 minutes, not twice; the admin at any time.
+  perform pg_temp.as_user(u_pants);
+  begin perform fy.record_worms_undo(g1); raise exception 'should have failed: not theirs';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_user(u_sock);
+  begin perform fy.record_worms_undo(gen_random_uuid()); raise exception 'should have failed: no such game';
+  exception when no_data_found then null; end;
+  perform pg_temp.as_owner();
+  update fy.worms_game set created_at = now() - interval '16 minutes' where id = g1;
+  perform pg_temp.as_user(u_sock);
+  begin perform fy.record_worms_undo(g1); raise exception 'should have failed: too late';
+  exception when others then if sqlerrm not like 'the 15 minutes%' then raise; end if; end;
+  perform pg_temp.as_owner();
+  update fy.worms_game set created_at = now() - interval '14 minutes' where id = g1;
+  perform pg_temp.as_user(u_sock);
+  perform fy.record_worms_undo(g1);
+  begin perform fy.record_worms_undo(g1); raise exception 'should have failed: undone twice';
+  exception when others then if sqlerrm not like 'already undone' then raise; end if; end;
+  b := fy.worms_board();
+  assert (b->>'games')::int = 2 and not exists (select 1 from jsonb_array_elements(b->'recent') x where (x->>'id')::uuid = g1), 'an undone game leaves the card';
+  perform pg_temp.as_owner();
+  select count(*) into n from fy.worms_game where id = g1 and voided_at is not null and voided_by = sock; assert n = 1, 'undone is marked, not deleted';
+  select count(*) into n from fy.worms_player where game_id = g1; assert n = 3, 'its players are kept';
+
+  -- Deleting an unclaimed member: held by a standing result, let go once it is undone.
+  perform pg_temp.as_user(u_ray);
+  begin perform fy.admin_delete_member(guest); raise exception 'should have failed: Worms history';
+  exception when others then if sqlerrm not like '%Worms, token or league history%' then raise; end if; end;
+  perform pg_temp.as_owner();
+  update fy.worms_game set created_at = now() - interval '30 days' where id = g3;
+  perform pg_temp.as_user(u_ray);
+  perform fy.record_worms_undo(g3);
+  perform fy.admin_delete_member(guest);
+  perform pg_temp.as_owner();
+  select count(*) into n from fy.member where id = guest; assert n = 0, 'the member is gone';
+  select count(*) into n from fy.worms_game where id in (g1, g3); assert n = 2, 'the undone games stay';
+
+  -- The last five only, newest first; and none of it reached the overall scores.
+  perform pg_temp.as_user(u_ray);
+  for n0 in 1..6 loop gg := fy.record_worms_game(array[ray, sock], ray); end loop;
+  b := fy.worms_board();
+  assert jsonb_array_length(b->'recent') = 5, 'five recent results';
+  perform pg_temp.as_owner();
+  select count(*) into n from fy.score_entry; assert n = s0, 'no score entries written';
+  select count(*) into n from fy.event; assert n = e0, 'no events written';
+  raise notice 'WORMS SCORE CARD TESTS PASSED';
+end $$;

@@ -118,3 +118,68 @@
   .wm-drop, .wm-ring { transition-property: opacity, color, background-color, border-color; }
   .wm-drop:hover, .wm-drop:active, .wm-ring:active { transform: none; }
 }
+
+/* Score Card (RAY, 13 Dec): the poker league board's look (poker.css .pk-l*), one step simpler. Nothing scrolls
+   sideways: the name column gives way and clips. Text never under 12px, anything you tap at least 44px. */
+.wm-score { margin-top: 20px; }
+.wm-card { display: flex; flex-direction: column; gap: 14px; padding: 16px 14px 14px; border: 1px solid var(--rule-teal); border-radius: 12px; background: rgba(35,37,50,.75); }
+.wm-card h2 { margin: 0; text-align: center; font-size: max(16px, var(--fs-h3)); font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--neon-pink-text); text-shadow: var(--text-glow-pink), 0 0 24px rgba(224,21,127,.4); }
+.wm-card table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: max(12px, var(--fs-sm)); font-variant-numeric: tabular-nums; color: var(--fy-text); }
+.wm-card thead tr { box-shadow: 0 0 4px rgba(95,211,207,.45); }
+.wm-card thead th { padding: 7px 0; border-block: 1px solid rgba(95,211,207,.55); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-align: center; color: #c8f4f2; text-shadow: 0 0 5px var(--neon-teal); }
+.wm-card thead th:nth-child(1) { width: 40px; }
+.wm-card thead th:nth-child(2) { padding-inline: 10px; text-align: left; }
+.wm-card thead th:nth-child(3) { width: 72px; }
+.wm-card thead th:nth-child(4) { width: 52px; }
+.wm-card th + th, .wm-card td + td, .wm-card td + th, .wm-card th + td { border-left: 1px solid rgba(95,211,207,.4); }
+.wm-card tbody tr { border-bottom: 1px solid rgba(95,211,207,.28); }
+.wm-card tbody td { padding: 0; text-align: center; color: var(--color-neutral-300); }
+.wm-card tbody .pos { font-weight: 700; color: #c8f4f2; text-shadow: 0 0 5px var(--neon-teal); }
+.wm-card tbody th { padding: 0 10px 0 6px; text-align: left; font-weight: 400; }
+.wm-pl { display: flex; align-items: center; gap: 8px; min-height: 42px; }
+.wm-pl > span { flex: none; }
+.wm-pl .mk { width: 24px; display: grid; place-items: center; }
+.wm-pl > .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wm-pl .ph-crown { font-size: 1.25rem; color: #ffc933; text-shadow: 0 0 4px #ffb300, 0 0 12px rgba(255,179,0,.8); }
+.wm-medal { font-family: 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', serif; font-size: max(16px, var(--fs-h3)); line-height: 1; }
+.wm-medal.silver { color: #e4ecf0; text-shadow: 0 0 4px #c9d6dd, 0 0 12px rgba(201,214,221,.7); }
+.wm-medal.copper { color: #d9894f; text-shadow: 0 0 4px #b8692f, 0 0 12px rgba(184,105,47,.75); }
+.wm-empty { margin: 0; padding: 14px 8px; text-align: center; font-size: max(12px, var(--fs-sm)); color: var(--color-neutral-300); }
+
+.wm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 2px solid var(--neon-pink-tube); border-radius: 8px; background: transparent; color: var(--neon-pink-text);
+  font: inherit; font-size: max(12px, var(--fs-sm)); font-weight: 600; cursor: pointer; box-shadow: var(--tube-pink); text-shadow: var(--text-glow-pink); transition: transform .12s var(--wm-ease), background-color .2s ease; }
+.wm-btn:hover { background: rgba(224,21,127,.12); color: var(--neon-pink-text); border-color: var(--neon-pink-tube); }
+.wm-btn:active { transform: scale(.97); }
+.wm-btn:disabled { cursor: default; box-shadow: none; text-shadow: none; background: transparent; color: rgba(255,127,191,.5); border-color: rgba(224,21,127,.35); transform: none; }
+.wm-btn.ghost, .wm-btn.ghost:hover { border: 1px solid var(--rule-teal); box-shadow: none; text-shadow: none; color: var(--fy-text-secondary); }
+.wm-btn.ghost:hover { background: rgba(95,211,207,.08); }
+.wm-btn:focus-visible, .wm-face:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: 2px; }
+#wm-add { text-align: center; }
+#wm-add:empty, #wm-past:empty { display: none; }
+
+.wm-form { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.wm-form fieldset { margin: 0; padding: 0; border: 0; }
+.wm-form fieldset[hidden] { display: none; }
+.wm-form legend { padding: 0 0 8px; font-size: max(14px, var(--fs-body)); font-weight: 500; color: var(--fy-text); }
+.wm-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
+.wm-face { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border: 1.5px solid var(--rule-teal); border-radius: 10px; background: transparent; color: var(--fy-text-secondary); font: inherit; font-size: 12px; line-height: 1.25; cursor: pointer; }
+.wm-face .nm { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.wm-face .fy-face { opacity: .55; }
+.wm-face:hover { background: rgba(95,211,207,.06); border-color: var(--rule-teal); color: var(--fy-text-secondary); }
+.wm-face[aria-pressed="true"], .wm-face[aria-pressed="true"]:hover { border-color: var(--neon-teal); background: rgba(95,211,207,.14); color: var(--fy-text); box-shadow: 0 0 8px rgba(95,211,207,.45); }
+.wm-face[data-won][aria-pressed="true"], .wm-face[data-won][aria-pressed="true"]:hover { border-color: #ffc933; background: rgba(255,201,51,.12); box-shadow: 0 0 8px rgba(255,179,0,.5); }
+.wm-face[aria-pressed="true"] .fy-face { opacity: 1; }
+.wm-why { margin: 0; min-height: 1.4em; font-size: max(12px, var(--fs-sm)); line-height: 1.4; color: var(--fy-text-secondary); }
+.wm-why.bad { color: var(--neon-pink-text); }
+.wm-acts { display: flex; gap: 10px; }
+.wm-acts .wm-btn { flex: 1 1 0; max-width: 220px; }
+
+#wm-past h3 { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #c8f4f2; text-shadow: 0 0 5px var(--neon-teal); }
+#wm-past ul { margin: 0; padding: 0; list-style: none; }
+#wm-past li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--rule-teal); font-size: max(12px, var(--fs-sm)); line-height: 1.4; color: var(--fy-text-secondary); }
+#wm-past .what { flex: 1; overflow-wrap: anywhere; }
+#wm-past time { margin-right: 6px; color: var(--fy-text-label); }
+#wm-past b { font-weight: 600; color: var(--neon-pink-text); }
+#wm-past small { display: block; font-size: 12px; color: var(--fy-text-label); }
+#wm-past .wm-btn { flex: none; }
+@media (prefers-reduced-motion: reduce) { .wm-btn { transition: none; } .wm-btn:active { transform: none; } }

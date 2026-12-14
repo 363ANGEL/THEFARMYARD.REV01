@@ -1446,7 +1446,7 @@ insert into fy.room (id, label, path, icon, status, grp, parent_id, sort) values
   ('humidor-results', 'Results',     'humidor-results.html',    'ph ph-ranking',         'live', 'beta',    'humidor',   42),
   ('humidor-archive', 'Archive',     'humidor-archive.html',    'ph ph-archive',         'live', 'beta',    'humidor',   43),
   ('humidor-admin',   'Admin',       'humidor-admin.html',      'ph ph-gear-six',        'live', 'beta',    'humidor',   44),
-  ('humidor-roll',    'Roll your own v2.0', 'humidor-roll.html', 'ph ph-cube',           'live', 'beta',    'humidor',   45),
+  ('humidor-roll',    'The Humidor v2.0', 'humidor-roll.html', 'ph ph-cigarette',           'live', 'beta',    null,        50),
   ('arcade',          'Arcade',      'room.html?room=arcade',   'ph ph-game-controller', 'stub', 'next',    null,        50),
   ('movies',          'Movie night', 'room.html?room=movies',   'ph ph-film-slate',      'stub', 'next',    null,        51),
   ('jukebox',         'Jukebox',     'room.html?room=jukebox',  'ph ph-music-notes',     'stub', 'next',    null,        52),
@@ -1878,7 +1878,7 @@ grant select (invite_email, discord_username, mobile, claimed) on fy.member to a
 grant execute on function fy.create_member(text, text, text, text, text) to authenticated;
 
 -- Remove an UNCLAIMED member row (bad invite, typo, changed mind). Refuses a claimed
--- member, a leader, or anyone with poker / token / league history: that row stays.
+-- member, a leader, or anyone with poker / Worms / token / league history: that row stays.
 create or replace function fy.admin_delete_member(p_member uuid) returns void
 language plpgsql security definer set search_path = fy, public as $$
 declare leader fy.member; m fy.member;
@@ -1901,11 +1901,13 @@ begin
      or exists (select 1 from fy.poker_seat where member_id = p_member)
      or exists (select 1 from fy.poker_hold where member_id = p_member)
      or exists (select 1 from fy.pool_call where member_id = p_member)
+     or exists (select 1 from fy.worms_player p join fy.worms_game g on g.id = p.game_id where p.member_id = p_member and g.voided_at is null)
      or exists (select 1 from fy.humidor_pref where member_id = p_member)
      or exists (select 1 from fy.humidor_ballot where member_id = p_member)
      or exists (select 1 from fy.humidor_pay where member_id = p_member) then
-    raise exception '% has poker, token or league history - keep the row instead of deleting it', m.nickname using errcode = 'P0001';
+    raise exception '% has poker, Worms, token or league history - keep the row instead of deleting it', m.nickname using errcode = 'P0001';
   end if;
+  delete from fy.worms_player where member_id = p_member;  -- only lines in undone results are left by here
   delete from fy.claim_link where member_id = p_member;   -- member_logo cascades with the row
   delete from fy.member where id = p_member;
   perform fy._admin_log(leader.id, 'member', p_member::text, 'delete', m.nickname, null);
@@ -2013,6 +2015,112 @@ end $$;
 
 grant execute on function fy.cal_create, fy.cal_update, fy.cal_delete, fy.cal_notices to authenticated;
 revoke all on function fy._cal_notify from public;
+
+-- 10. Worms Score Card (worms-scores.sql) ------------------------------------------
+-- Who played and who won each Worms game. Its own tables, not fy.event / fy.score_entry: a new event type there
+-- would feed v_standings and v_overall. fy.admin_delete_member (section 9) keeps anyone with a standing result.
+create table if not exists fy.worms_game (
+  id uuid primary key default gen_random_uuid(),
+  league_id uuid not null references fy.league(id),
+  entered_by uuid references fy.member(id) on delete set null,
+  created_at timestamptz not null default now(),
+  voided_at timestamptz,  -- undone: the row stays, every read skips it
+  voided_by uuid references fy.member(id) on delete set null
+);
+create index if not exists worms_game_recent_idx on fy.worms_game (league_id, created_at desc) where voided_at is null;
+
+-- One row per player. The winner is a flag here, so a winner who did not play cannot be stored.
+create table if not exists fy.worms_player (
+  game_id uuid not null references fy.worms_game(id) on delete cascade,
+  member_id uuid not null references fy.member(id),
+  won boolean not null default false,
+  primary key (game_id, member_id)
+);
+create unique index if not exists worms_player_one_winner on fy.worms_player (game_id) where won;
+create index if not exists worms_player_member_idx on fy.worms_player (member_id);
+
+-- No policies and no grants: pages reach these tables only through the three functions below.
+alter table fy.worms_game enable row level security;
+alter table fy.worms_player enable row level security;
+revoke all on fy.worms_game, fy.worms_player from public, anon, authenticated;
+
+-- Any member who played enters a result; an admin enters any. To make it admin only, change the one line marked WHO.
+create or replace function fy.record_worms_game(p_players uuid[], p_winner uuid) returns uuid
+language plpgsql security definer set search_path = fy, public as $$
+declare me fy.member; v_id uuid;
+begin
+  me := fy._require_member();
+  if p_players is null or array_position(p_players, null) is not null or cardinality(p_players) < 2 then
+    raise exception 'need at least two players';
+  end if;
+  if (select count(distinct x) from unnest(p_players) x) <> cardinality(p_players) then
+    raise exception 'a player is listed twice';
+  end if;
+  if exists (select 1 from unnest(p_players) x
+             where not exists (select 1 from fy.member m where m.id = x and m.league_id = me.league_id)) then
+    raise exception 'unknown player';
+  end if;
+  if p_winner is null or not (p_winner = any(p_players)) then raise exception 'winner must be one of the players'; end if;
+  if me.role <> 'leader' and not (me.id = any(p_players)) then  -- WHO
+    raise exception 'you can only add games you played' using errcode = '42501';
+  end if;
+  insert into fy.worms_game (league_id, entered_by) values (me.league_id, me.id) returning id into v_id;
+  insert into fy.worms_player (game_id, member_id, won) select v_id, x, x = p_winner from unnest(p_players) x;
+  return v_id;
+end $$;
+
+-- Whoever entered it, within 15 minutes; an admin at any time.
+create or replace function fy.record_worms_undo(p_game uuid) returns void
+language plpgsql security definer set search_path = fy, public as $$
+declare me fy.member; g fy.worms_game;
+begin
+  me := fy._require_member();
+  select * into g from fy.worms_game where id = p_game and league_id = me.league_id for update;
+  if g.id is null then raise exception 'no such game' using errcode = 'P0002'; end if;
+  if me.role <> 'leader' then
+    if g.entered_by is distinct from me.id then raise exception 'not allowed' using errcode = '42501'; end if;
+    if g.created_at < now() - interval '15 minutes' then raise exception 'the 15 minutes to undo this result are up'; end if;
+  end if;
+  if g.voided_at is not null then raise exception 'already undone'; end if;
+  update fy.worms_game set voided_at = now(), voided_by = me.id where id = p_game;
+end $$;
+
+-- The Score Card in one call: the board and the last five results. Null for anyone who is not a member.
+-- Most wins, then fewest played, then name. Level on both wins and played = the same position.
+create or replace function fy.worms_board() returns jsonb
+language plpgsql stable security definer set search_path = fy, public as $$
+declare me fy.member; v_rows jsonb; v_recent jsonb; v_games int;
+begin
+  select * into me from fy.member where user_id = auth.uid();
+  if me.id is null then return null; end if;
+  select count(*)::int into v_games from fy.worms_game where league_id = me.league_id and voided_at is null;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'pos', r.pos, 'member_id', r.member_id, 'nickname', r.nickname, 'avatar', r.avatar, 'avatar_url', r.avatar_url,
+           'played', r.played, 'won', r.won) order by r.won desc, r.played, lower(r.nickname), r.member_id), '[]'::jsonb)
+  into v_rows from (
+    select a.*, m.nickname, m.avatar, m.avatar_url, rank() over (order by a.won desc, a.played) as pos
+    from (select p.member_id, count(*)::int as played, (count(*) filter (where p.won))::int as won
+          from fy.worms_player p join fy.worms_game g on g.id = p.game_id
+          where g.league_id = me.league_id and g.voided_at is null group by p.member_id) a
+    join fy.member m on m.id = a.member_id) r;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', g.id, 'at', g.created_at, 'entered_by', g.entered_by,
+           'left_secs', greatest(0, floor(extract(epoch from g.created_at + interval '15 minutes' - now())))::int,
+           'winner', (select m.nickname from fy.worms_player p join fy.member m on m.id = p.member_id where p.game_id = g.id and p.won),
+           'others', (select coalesce(jsonb_agg(m.nickname order by lower(m.nickname)), '[]'::jsonb)
+                      from fy.worms_player p join fy.member m on m.id = p.member_id where p.game_id = g.id and not p.won)
+         ) order by g.created_at desc, g.id), '[]'::jsonb)
+  into v_recent from (
+    select * from fy.worms_game where league_id = me.league_id and voided_at is null
+    order by created_at desc, id limit 5) g;
+
+  return jsonb_build_object('games', v_games, 'rows', v_rows, 'recent', v_recent);
+end $$;
+
+revoke all on function fy.record_worms_game(uuid[], uuid), fy.record_worms_undo(uuid), fy.worms_board() from public, anon;
+grant execute on function fy.record_worms_game(uuid[], uuid), fy.record_worms_undo(uuid), fy.worms_board() to authenticated;
 
 -- schema.sql again: every statement must be safe to re-run over itself (RAY re-applies it on live).
 create extension if not exists pg_cron with schema pg_catalog;
@@ -3460,7 +3568,7 @@ insert into fy.room (id, label, path, icon, status, grp, parent_id, sort) values
   ('humidor-results', 'Results',     'humidor-results.html',    'ph ph-ranking',         'live', 'beta',    'humidor',   42),
   ('humidor-archive', 'Archive',     'humidor-archive.html',    'ph ph-archive',         'live', 'beta',    'humidor',   43),
   ('humidor-admin',   'Admin',       'humidor-admin.html',      'ph ph-gear-six',        'live', 'beta',    'humidor',   44),
-  ('humidor-roll',    'Roll your own v2.0', 'humidor-roll.html', 'ph ph-cube',           'live', 'beta',    'humidor',   45),
+  ('humidor-roll',    'The Humidor v2.0', 'humidor-roll.html', 'ph ph-cigarette',           'live', 'beta',    null,        50),
   ('arcade',          'Arcade',      'room.html?room=arcade',   'ph ph-game-controller', 'stub', 'next',    null,        50),
   ('movies',          'Movie night', 'room.html?room=movies',   'ph ph-film-slate',      'stub', 'next',    null,        51),
   ('jukebox',         'Jukebox',     'room.html?room=jukebox',  'ph ph-music-notes',     'stub', 'next',    null,        52),
@@ -3892,7 +4000,7 @@ grant select (invite_email, discord_username, mobile, claimed) on fy.member to a
 grant execute on function fy.create_member(text, text, text, text, text) to authenticated;
 
 -- Remove an UNCLAIMED member row (bad invite, typo, changed mind). Refuses a claimed
--- member, a leader, or anyone with poker / token / league history: that row stays.
+-- member, a leader, or anyone with poker / Worms / token / league history: that row stays.
 create or replace function fy.admin_delete_member(p_member uuid) returns void
 language plpgsql security definer set search_path = fy, public as $$
 declare leader fy.member; m fy.member;
@@ -3915,11 +4023,13 @@ begin
      or exists (select 1 from fy.poker_seat where member_id = p_member)
      or exists (select 1 from fy.poker_hold where member_id = p_member)
      or exists (select 1 from fy.pool_call where member_id = p_member)
+     or exists (select 1 from fy.worms_player p join fy.worms_game g on g.id = p.game_id where p.member_id = p_member and g.voided_at is null)
      or exists (select 1 from fy.humidor_pref where member_id = p_member)
      or exists (select 1 from fy.humidor_ballot where member_id = p_member)
      or exists (select 1 from fy.humidor_pay where member_id = p_member) then
-    raise exception '% has poker, token or league history - keep the row instead of deleting it', m.nickname using errcode = 'P0001';
+    raise exception '% has poker, Worms, token or league history - keep the row instead of deleting it', m.nickname using errcode = 'P0001';
   end if;
+  delete from fy.worms_player where member_id = p_member;  -- only lines in undone results are left by here
   delete from fy.claim_link where member_id = p_member;   -- member_logo cascades with the row
   delete from fy.member where id = p_member;
   perform fy._admin_log(leader.id, 'member', p_member::text, 'delete', m.nickname, null);
@@ -4027,6 +4137,112 @@ end $$;
 
 grant execute on function fy.cal_create, fy.cal_update, fy.cal_delete, fy.cal_notices to authenticated;
 revoke all on function fy._cal_notify from public;
+
+-- 10. Worms Score Card (worms-scores.sql) ------------------------------------------
+-- Who played and who won each Worms game. Its own tables, not fy.event / fy.score_entry: a new event type there
+-- would feed v_standings and v_overall. fy.admin_delete_member (section 9) keeps anyone with a standing result.
+create table if not exists fy.worms_game (
+  id uuid primary key default gen_random_uuid(),
+  league_id uuid not null references fy.league(id),
+  entered_by uuid references fy.member(id) on delete set null,
+  created_at timestamptz not null default now(),
+  voided_at timestamptz,  -- undone: the row stays, every read skips it
+  voided_by uuid references fy.member(id) on delete set null
+);
+create index if not exists worms_game_recent_idx on fy.worms_game (league_id, created_at desc) where voided_at is null;
+
+-- One row per player. The winner is a flag here, so a winner who did not play cannot be stored.
+create table if not exists fy.worms_player (
+  game_id uuid not null references fy.worms_game(id) on delete cascade,
+  member_id uuid not null references fy.member(id),
+  won boolean not null default false,
+  primary key (game_id, member_id)
+);
+create unique index if not exists worms_player_one_winner on fy.worms_player (game_id) where won;
+create index if not exists worms_player_member_idx on fy.worms_player (member_id);
+
+-- No policies and no grants: pages reach these tables only through the three functions below.
+alter table fy.worms_game enable row level security;
+alter table fy.worms_player enable row level security;
+revoke all on fy.worms_game, fy.worms_player from public, anon, authenticated;
+
+-- Any member who played enters a result; an admin enters any. To make it admin only, change the one line marked WHO.
+create or replace function fy.record_worms_game(p_players uuid[], p_winner uuid) returns uuid
+language plpgsql security definer set search_path = fy, public as $$
+declare me fy.member; v_id uuid;
+begin
+  me := fy._require_member();
+  if p_players is null or array_position(p_players, null) is not null or cardinality(p_players) < 2 then
+    raise exception 'need at least two players';
+  end if;
+  if (select count(distinct x) from unnest(p_players) x) <> cardinality(p_players) then
+    raise exception 'a player is listed twice';
+  end if;
+  if exists (select 1 from unnest(p_players) x
+             where not exists (select 1 from fy.member m where m.id = x and m.league_id = me.league_id)) then
+    raise exception 'unknown player';
+  end if;
+  if p_winner is null or not (p_winner = any(p_players)) then raise exception 'winner must be one of the players'; end if;
+  if me.role <> 'leader' and not (me.id = any(p_players)) then  -- WHO
+    raise exception 'you can only add games you played' using errcode = '42501';
+  end if;
+  insert into fy.worms_game (league_id, entered_by) values (me.league_id, me.id) returning id into v_id;
+  insert into fy.worms_player (game_id, member_id, won) select v_id, x, x = p_winner from unnest(p_players) x;
+  return v_id;
+end $$;
+
+-- Whoever entered it, within 15 minutes; an admin at any time.
+create or replace function fy.record_worms_undo(p_game uuid) returns void
+language plpgsql security definer set search_path = fy, public as $$
+declare me fy.member; g fy.worms_game;
+begin
+  me := fy._require_member();
+  select * into g from fy.worms_game where id = p_game and league_id = me.league_id for update;
+  if g.id is null then raise exception 'no such game' using errcode = 'P0002'; end if;
+  if me.role <> 'leader' then
+    if g.entered_by is distinct from me.id then raise exception 'not allowed' using errcode = '42501'; end if;
+    if g.created_at < now() - interval '15 minutes' then raise exception 'the 15 minutes to undo this result are up'; end if;
+  end if;
+  if g.voided_at is not null then raise exception 'already undone'; end if;
+  update fy.worms_game set voided_at = now(), voided_by = me.id where id = p_game;
+end $$;
+
+-- The Score Card in one call: the board and the last five results. Null for anyone who is not a member.
+-- Most wins, then fewest played, then name. Level on both wins and played = the same position.
+create or replace function fy.worms_board() returns jsonb
+language plpgsql stable security definer set search_path = fy, public as $$
+declare me fy.member; v_rows jsonb; v_recent jsonb; v_games int;
+begin
+  select * into me from fy.member where user_id = auth.uid();
+  if me.id is null then return null; end if;
+  select count(*)::int into v_games from fy.worms_game where league_id = me.league_id and voided_at is null;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'pos', r.pos, 'member_id', r.member_id, 'nickname', r.nickname, 'avatar', r.avatar, 'avatar_url', r.avatar_url,
+           'played', r.played, 'won', r.won) order by r.won desc, r.played, lower(r.nickname), r.member_id), '[]'::jsonb)
+  into v_rows from (
+    select a.*, m.nickname, m.avatar, m.avatar_url, rank() over (order by a.won desc, a.played) as pos
+    from (select p.member_id, count(*)::int as played, (count(*) filter (where p.won))::int as won
+          from fy.worms_player p join fy.worms_game g on g.id = p.game_id
+          where g.league_id = me.league_id and g.voided_at is null group by p.member_id) a
+    join fy.member m on m.id = a.member_id) r;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', g.id, 'at', g.created_at, 'entered_by', g.entered_by,
+           'left_secs', greatest(0, floor(extract(epoch from g.created_at + interval '15 minutes' - now())))::int,
+           'winner', (select m.nickname from fy.worms_player p join fy.member m on m.id = p.member_id where p.game_id = g.id and p.won),
+           'others', (select coalesce(jsonb_agg(m.nickname order by lower(m.nickname)), '[]'::jsonb)
+                      from fy.worms_player p join fy.member m on m.id = p.member_id where p.game_id = g.id and not p.won)
+         ) order by g.created_at desc, g.id), '[]'::jsonb)
+  into v_recent from (
+    select * from fy.worms_game where league_id = me.league_id and voided_at is null
+    order by created_at desc, id limit 5) g;
+
+  return jsonb_build_object('games', v_games, 'rows', v_rows, 'recent', v_recent);
+end $$;
+
+revoke all on function fy.record_worms_game(uuid[], uuid), fy.record_worms_undo(uuid), fy.worms_board() from public, anon;
+grant execute on function fy.record_worms_game(uuid[], uuid), fy.record_worms_undo(uuid), fy.worms_board() to authenticated;
 
 -- Farmyard schema tests: the assertion body. Never run on its own. bundle_tests.py wraps it as
 --   begin; drop schema if exists fy cascade; <schema.sql>; <this file>; rollback;
@@ -5259,6 +5475,133 @@ begin
   select state into st from fy.iou where id = c2; assert st = 'confirmed', 'payee confirmed from disputed';
 
   raise notice 'FINAL REVIEW FIX TESTS PASSED';
+end $$;
+
+-- ---- Worms Score Card (worms-scores.sql) ----
+do $$
+declare ray uuid; sock uuid; pants uuid; guest uuid; other uuid; lg uuid; g1 uuid; g2 uuid; g3 uuid; gg uuid;
+        b jsonb; n int; n0 int; s0 bigint; e0 bigint;
+        u_ray constant uuid := '00000000-0000-0000-0000-000000000001';
+        u_sock constant uuid := '00000000-0000-0000-0000-000000000002';
+        u_pants constant uuid := '00000000-0000-0000-0000-000000000003';
+begin
+  perform pg_temp.as_owner();
+  select id into ray from fy.member where user_id = u_ray;
+  select id into sock from fy.member where user_id = u_sock;
+  select id into pants from fy.member where user_id = u_pants;
+  insert into fy.member (league_id, nickname) values (fy._league(), 'Worm Guest') returning id into guest;
+  insert into fy.league (slug, name) values ('worms-other', 'Other') returning id into lg;
+  insert into fy.member (league_id, nickname) values (lg, 'Outsider') returning id into other;
+  select count(*) into s0 from fy.score_entry;
+  select count(*) into e0 from fy.event;
+
+  -- Empty board; signed out cannot call anything; nobody reads or writes the tables directly.
+  perform pg_temp.as_user(u_sock);
+  b := fy.worms_board();
+  assert (b->>'games')::int = 0 and jsonb_array_length(b->'rows') = 0 and jsonb_array_length(b->'recent') = 0, 'empty board';
+  begin perform 1 from fy.worms_game; raise exception 'should have failed: direct read';
+  exception when insufficient_privilege then null; end;
+  begin insert into fy.worms_game (league_id) values (fy._league()); raise exception 'should have failed: direct write';
+  exception when insufficient_privilege then null; end;
+  begin insert into fy.worms_player (game_id, member_id) values (gen_random_uuid(), sock); raise exception 'should have failed: direct player write';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_anon();
+  begin perform fy.worms_board(); raise exception 'should have failed: anon board';
+  exception when insufficient_privilege then null; end;
+  begin perform fy.record_worms_game(array[ray, sock], ray); raise exception 'should have failed: anon add';
+  exception when insufficient_privilege then null; end;
+  -- Signed in with no member row.
+  perform pg_temp.as_user('00000000-0000-0000-0000-0000000000ff');
+  assert fy.worms_board() is null, 'a non-member reads nothing';
+  begin perform fy.record_worms_game(array[ray, sock], ray); raise exception 'should have failed: non-member add';
+  exception when insufficient_privilege then null; end;
+
+  -- Bad results write nothing.
+  perform pg_temp.as_user(u_sock);
+  begin perform fy.record_worms_game(array[sock], sock); raise exception 'should have failed: one player';
+  exception when others then if sqlerrm not like 'need at least two%' then raise; end if; end;
+  begin perform fy.record_worms_game(null, sock); raise exception 'should have failed: null players';
+  exception when others then if sqlerrm not like 'need at least two%' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, null], sock); raise exception 'should have failed: null player';
+  exception when others then if sqlerrm not like 'need at least two%' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, sock], sock); raise exception 'should have failed: same player twice';
+  exception when others then if sqlerrm not like 'a player is listed twice' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, other], sock); raise exception 'should have failed: other league';
+  exception when others then if sqlerrm not like 'unknown player' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, pants], ray); raise exception 'should have failed: winner did not play';
+  exception when others then if sqlerrm not like 'winner must be%' then raise; end if; end;
+  begin perform fy.record_worms_game(array[sock, pants], null); raise exception 'should have failed: no winner';
+  exception when others then if sqlerrm not like 'winner must be%' then raise; end if; end;
+  begin perform fy.record_worms_game(array[ray, pants], ray); raise exception 'should have failed: caller did not play';
+  exception when others then if sqlerrm not like 'you can only add%' then raise; end if; end;
+  perform pg_temp.as_owner();
+  select count(*) into n from fy.worms_game; assert n = 0, 'failed results write nothing';
+
+  -- A player adds one; the admin adds one they did not play. g1: Sock beats Pants and guest. g2: Pants beats Sock.
+  perform pg_temp.as_user(u_sock);
+  g1 := fy.record_worms_game(array[pants, sock, guest], sock);
+  perform pg_temp.as_user(u_ray);
+  g2 := fy.record_worms_game(array[sock, pants], pants);
+  g3 := fy.record_worms_game(array[ray, guest], ray);
+  -- Wins: Sock 1 of 2, Pants 1 of 2, RAY 1 of 1, guest 0 of 2. RAY leads on fewest played; Pants before Sock by name.
+  b := fy.worms_board();
+  assert (b->>'games')::int = 3, 'three games';
+  assert (select string_agg(x->>'nickname', '|' order by o) from jsonb_array_elements(b->'rows') with ordinality r(x, o))
+       = (select string_agg(m.nickname, '|' order by case m.id when ray then 1 when guest then 4 else 2 end, lower(m.nickname)) from fy.member m where m.id in (ray, sock, pants, guest)),
+    'board order: wins, fewest played, name';
+  assert (select string_agg(x->>'pos', ',' order by o) from jsonb_array_elements(b->'rows') with ordinality r(x, o)) = '1,2,2,4', 'level players share a position';
+  select (x->>'played')::int * 10 + (x->>'won')::int into n from jsonb_array_elements(b->'rows') x where (x->>'member_id')::uuid = guest;
+  assert n = 20, 'guest played 2 won 0';
+  select x into b from jsonb_array_elements(b->'recent') x where (x->>'id')::uuid = g1;
+  assert b->>'winner' = (select nickname from fy.member where id = sock) and jsonb_array_length(b->'others') = 2, 'recent names the winner and the rest';
+  assert (b->>'entered_by')::uuid = sock and (b->>'left_secs')::int between 1 and 900, 'recent says who entered it and the time left';
+
+  -- Undo: not by someone else, not after 15 minutes, not twice; the admin at any time.
+  perform pg_temp.as_user(u_pants);
+  begin perform fy.record_worms_undo(g1); raise exception 'should have failed: not theirs';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_user(u_sock);
+  begin perform fy.record_worms_undo(gen_random_uuid()); raise exception 'should have failed: no such game';
+  exception when no_data_found then null; end;
+  perform pg_temp.as_owner();
+  update fy.worms_game set created_at = now() - interval '16 minutes' where id = g1;
+  perform pg_temp.as_user(u_sock);
+  begin perform fy.record_worms_undo(g1); raise exception 'should have failed: too late';
+  exception when others then if sqlerrm not like 'the 15 minutes%' then raise; end if; end;
+  perform pg_temp.as_owner();
+  update fy.worms_game set created_at = now() - interval '14 minutes' where id = g1;
+  perform pg_temp.as_user(u_sock);
+  perform fy.record_worms_undo(g1);
+  begin perform fy.record_worms_undo(g1); raise exception 'should have failed: undone twice';
+  exception when others then if sqlerrm not like 'already undone' then raise; end if; end;
+  b := fy.worms_board();
+  assert (b->>'games')::int = 2 and not exists (select 1 from jsonb_array_elements(b->'recent') x where (x->>'id')::uuid = g1), 'an undone game leaves the card';
+  perform pg_temp.as_owner();
+  select count(*) into n from fy.worms_game where id = g1 and voided_at is not null and voided_by = sock; assert n = 1, 'undone is marked, not deleted';
+  select count(*) into n from fy.worms_player where game_id = g1; assert n = 3, 'its players are kept';
+
+  -- Deleting an unclaimed member: held by a standing result, let go once it is undone.
+  perform pg_temp.as_user(u_ray);
+  begin perform fy.admin_delete_member(guest); raise exception 'should have failed: Worms history';
+  exception when others then if sqlerrm not like '%Worms, token or league history%' then raise; end if; end;
+  perform pg_temp.as_owner();
+  update fy.worms_game set created_at = now() - interval '30 days' where id = g3;
+  perform pg_temp.as_user(u_ray);
+  perform fy.record_worms_undo(g3);
+  perform fy.admin_delete_member(guest);
+  perform pg_temp.as_owner();
+  select count(*) into n from fy.member where id = guest; assert n = 0, 'the member is gone';
+  select count(*) into n from fy.worms_game where id in (g1, g3); assert n = 2, 'the undone games stay';
+
+  -- The last five only, newest first; and none of it reached the overall scores.
+  perform pg_temp.as_user(u_ray);
+  for n0 in 1..6 loop gg := fy.record_worms_game(array[ray, sock], ray); end loop;
+  b := fy.worms_board();
+  assert jsonb_array_length(b->'recent') = 5, 'five recent results';
+  perform pg_temp.as_owner();
+  select count(*) into n from fy.score_entry; assert n = s0, 'no score entries written';
+  select count(*) into n from fy.event; assert n = e0, 'no events written';
+  raise notice 'WORMS SCORE CARD TESTS PASSED';
 end $$;
 
 rollback;
