@@ -11,7 +11,9 @@
    - "Round 4 · Your taste" is "Your taste" only: this page has no live round (plan 36 idiotcheck 3).
    - HAND IT TO HANK saves to fy.humidor_roll_pref (supabase/humidor-roll-prefs.sql), one row per member,
      round-independent - RAY, 12 Dec, after members used the page and Hank had no way to see their picks.
-     A leader sees everyone's saved taste in the panel at the top of the page. */
+     A leader sees everyone's saved taste in the panel at the top of the page.
+   - Last look (step 7) also shows up to three real cigars, brand, photo, price and shop, matched to the answers
+     from humidor-picks.js (RAY, 16 Dec). They are a guide; Hank still picks his own three. */
 (function () {
   const H = window.HumidorShelf;
   const $ = id => document.getElementById(id);
@@ -244,6 +246,10 @@
       </button>`;
     }).join(''));
 
+    // Real cigars (step 7): what the answers come to in the shops, above HAND IT TO HANK
+    const pk = $('hr-picks'); pk.hidden = step !== 7 || !window.HumidorPicks;
+    if (!pk.hidden) put(pk, picksHTML(answers, flav));
+
     // Footer: Back · rail · NEXT / Change
     $('hr-back').hidden = !(step > 0 && step < 8);
     put($('hr-rail'), Q.map((x, i) => { const cur = i === step, done = i < 6 ? !!answers[x.key] : step >= 7;
@@ -352,6 +358,26 @@
       ${!rows.length ? '<p class="hr-savenote">Nobody has handed Hank their taste yet.</p>' : `<div class="hr-admlist">${rows.map(r =>
         `<div class="hr-admrow"><span class="hr-admname">${esc(r.nickname || 'Member')}</span><span class="hr-admline">${esc(line(r.prefs))}</span><span class="hr-admat">${esc(new Date(r.at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }))}</span></div>`).join('')}</div>`}
     </details>`);
+  }
+
+  // Up to three real cigars inside every limit; when none is, the nearest few, each saying which limit it misses.
+  function picksHTML(a, flav) {
+    const P = window.HumidorPicks, m = P.match(a, flav);
+    const cards = m.list.map(({ c, why }) => {
+      const facts = [inch(c.len) + '″ × ' + c.ring, c.shape, P.strengthWord(c.strength)].filter(Boolean).join(' · ');
+      return `<li><a class="hr-pick" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="hr-pkimg"><img src="${esc(c.img)}" alt="${esc(c.brand + ' ' + c.name)}"></span>
+        <span class="hr-pkbrand">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}${esc(c.brand)}</span>
+        <span class="hr-pkname">${esc(c.name)}</span>
+        <span class="hr-pkfacts">${esc(facts)}</span>
+        ${c.flav.length ? `<span class="hr-pkfacts">${esc(c.flav.join(', '))}</span>` : ''}
+        ${why.length ? `<span class="hr-pkwhy">${why.map(w => esc(w[0].toUpperCase() + w.slice(1))).join('<br>')}</span>` : ''}
+        <span class="hr-pkbuy"><b>${esc(P.money(c.price))}</b><span>${esc(c.shop)} ↗</span></span>
+      </a></li>`; }).join('');
+    return `<h2>${m.fit ? 'Real cigars that fit' : 'Nothing we know of fits every limit'}</h2>
+      <p class="hr-pknote">${m.fit ? 'Yours to buy now if you like. Hank still picks his own three.' : 'These come closest. Each says what it misses.'}</p>
+      <ul class="hr-pklist">${cards}</ul>
+      <p class="hr-pknote">Single cigar prices, seen in stock on ${esc(P.CHECKED)}. Check the shop before you buy.</p>`;
   }
 
   // Hank smoking (step 8): the PNG with the design's CSS overlay cigar.
