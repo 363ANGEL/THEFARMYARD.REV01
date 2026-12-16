@@ -24,6 +24,7 @@ WHAT THE FARMYARD CHANGED (all in patches/webdoom-89a712b-farmyard.patch)
                   (not menus, intermission or a title demo), 8 health, 9 = 1 while the player is dead, else -1
     _FY_EndRun()  ends the run and drops back to the title screen (used at the time limit); does nothing unless
                   a level is being played for real
+    the up and down arrow keys also move forward and back, as well as W and S (G_BuildTiccmd).
 The page starts a game with Module._G_InitNew(skill, episode, map), skipping the game's own menus.
 
 Events the engine already sent before the Farmyard touched it, and the page listens for (document.addEventListener):
@@ -31,7 +32,7 @@ G_InitNew {skill, episode, map}, G_DoLoadLevel {mapname},
 G_DoCompleted {mapname, killcount, maxkills, itemcount, maxitems, secretcount, maxsecret, leveltime, partime},
 P_KillMobj (player death) {mapname, source}.
 
-KEYS in this build: W and S move, A and D sidestep, left and right arrows turn, Q fire, E use, 1 to 7 weapons, Esc menu.
-(Up and down arrows do nothing.) Touch: doom-touch.js sends these same keys from an on-screen pad, on touch devices only.
+KEYS in this build: W/S or up/down arrows move, A and D sidestep, left and right arrows turn, Q fire, E use, 1 to 7
+weapons, Esc menu. Touch: doom-touch.js sends these same keys from an on-screen pad, on touch devices only.
 
 Cheats, saves and the game's own menus are still in the build. Runs on other maps or skills are not scored.

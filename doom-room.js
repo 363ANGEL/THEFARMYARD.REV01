@@ -34,7 +34,7 @@
       <section class="dm-result" id="dm-result" hidden aria-live="polite"></section>
       <details class="dm-keys"><summary>Controls</summary>
         <table><tbody>
-          <tr><th scope="row">Move forward and back</th><td>W and S</td></tr>
+          <tr><th scope="row">Move forward and back</th><td>W and S, or the up and down arrow keys</td></tr>
           <tr><th scope="row">Turn</th><td>Left and right arrow keys</td></tr>
           <tr><th scope="row">Sidestep</th><td>A and D</td></tr>
           <tr><th scope="row">Fire</th><td>Q</td></tr>
@@ -199,7 +199,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216b');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216c');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       const wad = await fetchWithProgress(ENGINE + 'freedoom1.wad', 'Downloading the levels');

@@ -11,9 +11,23 @@ index 5d72051..dbbfa7e 100644
      --no-heap-copy")
  
 diff --git a/src/doom/g_game.c b/src/doom/g_game.c
-index e583e2c..42b183f 100644
+index e583e2c..cd0c020 100644
 --- a/src/doom/g_game.c
 +++ b/src/doom/g_game.c
+@@ -402,11 +402,11 @@ void G_BuildTiccmd (ticcmd_t* cmd, int maketic)
+ 	    cmd->angleturn += -joyxmove >> (6 - speed);
+     } 
+  
+-    if (gamekeydown[key_up]) 
++    if (gamekeydown[key_up] || gamekeydown[KEY_UPARROW])    // [FARMYARD] the arrow keys move too, as well as W and S
+     {
+ 	forward += forwardmove[speed]; 
+     }
+-    if (gamekeydown[key_down]) 
++    if (gamekeydown[key_down] || gamekeydown[KEY_DOWNARROW]) 
+     {
+ 	forward -= forwardmove[speed]; 
+     }
 @@ -1064,12 +1064,28 @@ void G_PlayerReborn (int player)
      p->playerstate = PST_LIVE;       
      p->health = deh_initial_health;     // Use dehacked value

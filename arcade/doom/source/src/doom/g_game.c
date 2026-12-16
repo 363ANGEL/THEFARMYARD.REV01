@@ -402,11 +402,11 @@ void G_BuildTiccmd (ticcmd_t* cmd, int maketic)
 	    cmd->angleturn += -joyxmove >> (6 - speed);
     } 
  
-    if (gamekeydown[key_up]) 
+    if (gamekeydown[key_up] || gamekeydown[KEY_UPARROW])    // [FARMYARD] the arrow keys move too, as well as W and S
     {
 	forward += forwardmove[speed]; 
     }
-    if (gamekeydown[key_down]) 
+    if (gamekeydown[key_down] || gamekeydown[KEY_DOWNARROW]) 
     {
 	forward -= forwardmove[speed]; 
     }
