@@ -11,7 +11,7 @@ index 5d72051..dbbfa7e 100644
      --no-heap-copy")
  
 diff --git a/src/doom/g_game.c b/src/doom/g_game.c
-index e583e2c..cd0c020 100644
+index e583e2c..45ef7e2 100644
 --- a/src/doom/g_game.c
 +++ b/src/doom/g_game.c
 @@ -402,11 +402,11 @@ void G_BuildTiccmd (ticcmd_t* cmd, int maketic)
@@ -28,9 +28,11 @@ index e583e2c..cd0c020 100644
      {
  	forward -= forwardmove[speed]; 
      }
-@@ -1064,12 +1064,28 @@ void G_PlayerReborn (int player)
+@@ -1063,13 +1063,31 @@ void G_PlayerReborn (int player)
+     p->usedown = p->attackdown = true;	// don't do anything immediately 
      p->playerstate = PST_LIVE;       
      p->health = deh_initial_health;     // Use dehacked value
++    // [FARMYARD] Start with the chaingun in hand (below), so players see they have more than the pistol.
      p->readyweapon = p->pendingweapon = wp_pistol; 
 +
 +    // [FARMYARD] Every weapon the game has, and full ammo, at every spawn.
@@ -49,6 +51,7 @@ index e583e2c..cd0c020 100644
 +    }
 +    if (gamemode == commercial)
 +	p->weaponowned[wp_supershotgun] = true; 
++    p->readyweapon = p->pendingweapon = wp_chaingun; 
  	 
      for (i=0 ; i<NUMAMMO ; i++) 
 +    {
@@ -58,7 +61,7 @@ index e583e2c..cd0c020 100644
  		 
  }
  
-@@ -2365,3 +2381,44 @@ void SendPause(boolean state)
+@@ -2365,3 +2383,44 @@ void SendPause(boolean state)
      S_ResumeSound (); 
  }
   

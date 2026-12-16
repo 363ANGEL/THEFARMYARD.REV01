@@ -25,10 +25,12 @@
       <div class="dm-stage" id="dm-stage">
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
         <div class="dm-cover" id="dm-cover">
+          <div class="dm-brief" id="dm-brief"></div>
           <button type="button" class="dm-btn" id="dm-go" disabled>Play this week's map</button>
           <p class="dm-fine">First load downloads about 30 MB. Keyboard, or the on-screen pad on a phone.</p>
         </div>
       </div>
+      <p class="dm-goal" id="dm-goal"></p>
       <p class="dm-status" id="dm-status" role="status"></p>
       <p class="dm-live" id="dm-live" aria-live="off"></p>
       <section class="dm-result" id="dm-result" hidden aria-live="polite"></section>
@@ -42,7 +44,7 @@
           <tr><th scope="row">Weapons</th><td>1 to 7, all of them from the start</td></tr>
           <tr><th scope="row">Menu</th><td>Esc</td></tr>
         </tbody></table>
-        <p>On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top. No sidestep on the pad.</p>
+        <p>On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
         <p>A run ends when you finish the level, die, or reach the time limit, and it is saved straight away. Dying and pressing E starts a fresh run.</p>
       </details>
       <section class="dm-boards" id="dm-boards" aria-label="Scoreboards"></section>
@@ -83,19 +85,28 @@
       + (week.ends_at ? ` Changes ${esc(when(week.ends_at))}.` : '')
       + (nx && nx.map ? ` Next up: ${esc(code(nx))} ${esc(nx.name || '')}.` : '');
   };
+  // The briefing over the Play button, and the one-line goal that stays under the picture.
+  const drawBrief = () => {
+    const mins = Math.round(week.limit_secs / 60);
+    $('dm-brief').innerHTML = `<h2>Your mission</h2><ul>
+      <li><b>Goal:</b> fight through ${esc(week.name || code(week))} (${esc(code(week))}) and reach the exit before the ${mins}-minute clock runs out.</li>
+      <li><b>Score:</b> ${PTS_KILL} for every monster and ${PTS_SECRET} for every secret. Reaching the exit pays a big bonus plus ${PTS_SECOND} for every second left, so finishing always beats not finishing.</li>
+      <li><b>Tip:</b> you start with every weapon and full ammo, chaingun in hand. Switch guns with 1 to 7.</li></ul>`;
+    $('dm-goal').innerHTML = `<b>Goal:</b> reach the exit before the ${mins}-minute clock runs out. Monsters and secrets score points; finishing scores most.`;
+  };
   const load = async () => {
     const d = await FY.rpc('doom_board');
     if (!d || !d.week || !d.week.map) throw new Error('no board');
     board = d; week = d.week;
   };
   try { await load(); } catch (e) { console.info('Doom board not available:', e.message); board = null; }
-  drawWeek(); drawBoards();
+  drawWeek(); drawBrief(); drawBoards();
   $('dm-go').disabled = false;
   // Live: the board refreshes after each of your runs and every 30 seconds while the page is open.
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !board) return;
     const before = week.no;
-    try { await load(); drawBoards(); if (week.no !== before) drawWeek(); } catch (e) { /* keep the last board */ }
+    try { await load(); drawBoards(); if (week.no !== before) { drawWeek(); drawBrief(); } } catch (e) { /* keep the last board */ }
   }, 30000);
 
   // ---- Runs --------------------------------------------------------------------
@@ -199,7 +210,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216c');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216f');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       const wad = await fetchWithProgress(ENGINE + 'freedoom1.wad', 'Downloading the levels');

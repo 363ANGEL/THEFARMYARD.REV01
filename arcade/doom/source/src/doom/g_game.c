@@ -1063,6 +1063,7 @@ void G_PlayerReborn (int player)
     p->usedown = p->attackdown = true;	// don't do anything immediately 
     p->playerstate = PST_LIVE;       
     p->health = deh_initial_health;     // Use dehacked value
+    // [FARMYARD] Start with the chaingun in hand (below), so players see they have more than the pistol.
     p->readyweapon = p->pendingweapon = wp_pistol; 
 
     // [FARMYARD] Every weapon the game has, and full ammo, at every spawn.
@@ -1080,6 +1081,7 @@ void G_PlayerReborn (int player)
     }
     if (gamemode == commercial)
 	p->weaponowned[wp_supershotgun] = true; 
+    p->readyweapon = p->pendingweapon = wp_chaingun; 
 	 
     for (i=0 ; i<NUMAMMO ; i++) 
     {

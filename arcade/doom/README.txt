@@ -17,7 +17,8 @@ WHAT THE FARMYARD CHANGED (all in patches/webdoom-89a712b-farmyard.patch)
 - CMakeLists.txt: -s INVOKE_RUN=0, so the engine does not start itself; the page calls Module._start() once the
   WAD is in place.
 - src/doom/g_game.c:
-    every weapon the game has, and full ammo (200 bullets, 50 shells, 300 cells, 50 rockets), at every spawn
+    every weapon the game has, and full ammo (200 bullets, 50 shells, 300 cells, 50 rockets), at every spawn,
+    with the chaingun already in hand so players see they have more than the pistol
     (no plasma gun or BFG in shareware, super shotgun only in Doom II);
     _FY_Stat(n)   live run stats for the page: 0 kills, 1 items, 2 secrets, 3 level time in tics (35 a second),
                   4-6 the map's totals (kills, items, secrets), 7 = 1 while a level is being played for real
