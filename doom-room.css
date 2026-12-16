@@ -135,3 +135,12 @@
 .dm-clock.low { color: #ff7a6b; border-color: rgba(255,122,107,.6); text-shadow: 0 0 6px rgba(255,60,40,.9), 0 0 18px rgba(255,60,40,.5); }
 @media (prefers-reduced-motion: no-preference) { .dm-clock.last .t { animation: dm-blink 1s steps(2, jump-none) infinite; } }
 @keyframes dm-blink { 50% { opacity: .35; } }
+
+/* Sound on/off, top left of the picture (the clock is top right, the weapon buttons top centre). Above the briefing cover. */
+.dm-snd { position: absolute; top: 8px; left: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0 12px;
+  font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #c8f4f2; cursor: pointer;
+  background: rgba(0,0,0,.55); border: 1px solid var(--neon-teal, #5fd3cf); border-radius: 12px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dm-snd.off { color: #ff9fb4; border-color: var(--neon-pink-text, #e0157f); }
+.dm-snd:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dm-cover { padding-top: 58px; }   /* clears the sound button */
+@media (orientation: landscape) and (max-height: 500px) { .dm-cover { padding-top: 54px; } .dm-snd { min-height: 38px; top: 6px; } }

@@ -1,8 +1,8 @@
 /* Doom (RAY, 15 Dec). One Freedoom map a week, every weapon from the start, one fixed skill. A run ends three
    ways (finish, die, time limit) and every ending is saved with its raw stats. The week's map, skill and limit
    come from fy.doom_board (supabase/doom-scores.sql), worked out from the date, so nothing needs switching.
-   Objective (RAY, 16 Dec): kill the most monsters before dying or the clock running out. Score = kills. A tie goes to a run
-   that was not a death, then the faster time (the order is in fy._doom_places; the score is set in fy.record_doom_run).
+   Objective (RAY, 16 Dec): kill the most monsters before dying or the clock running out. Score = kills. A tie goes to the run with the
+   most health left at the end (dead = 0), then the earlier post (the order is in fy._doom_places; the score is set in fy.record_doom_run).
    The engine (arcade/doom/) is WebDOOM with the Farmyard changes: _FY_Stat(n), _FY_EndRun(), every weapon (chaingun in hand) at spawn. */
 (async function () {
   const B = await Barn.open('doom'); if (!B) return;
@@ -11,7 +11,7 @@
   const ENGINE = 'arcade/doom/';
   const SKILLS = ["I'm too young to die", 'Hey, not too rough', 'Hurt me plenty', 'Ultra-Violence', 'Nightmare'];
   // Used only when the database script has not been run: the page still plays, nothing saves.
-  const FALLBACK = { episode: 4, map: 3, name: 'Central Computing', skill: 2, limit_secs: 900 };
+  const FALLBACK = { episode: 4, map: 3, name: 'Central Computing', skill: 2, limit_secs: 300 };
 
   let board = null, week = FALLBACK, M = null;
 
@@ -23,6 +23,7 @@
       </header>
       <div class="dm-stage" id="dm-stage">
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
+        <button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button>
         <div class="dm-clock" id="dm-clock" hidden aria-hidden="true"><span class="t" id="dm-clock-t">0:00</span><small id="dm-clock-k"></small></div>
         <div class="dm-cover" id="dm-cover">
           <div class="dm-brief" id="dm-brief"></div>
@@ -52,6 +53,28 @@
 
   const $ = id => document.getElementById(id);
   const touch = window.FYDoomTouch && FYDoomTouch.mount($('dm-stage'));   // phones and tablets only; does nothing on a keyboard
+  // Sound on/off (music and effects together). Remembered between visits; the engine does the muting (_FY_SetMute).
+  let muted = false;
+  try { muted = localStorage.getItem('fy.doom.muted') === '1'; } catch (e) {}
+  const SPK = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/>';
+  const drawSound = () => {
+    const b = $('dm-snd');
+    b.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    b.setAttribute('aria-label', muted ? 'Sound is off. Turn sound on' : 'Sound is on. Turn sound off');
+    b.classList.toggle('off', muted);
+    b.innerHTML = SPK + (muted
+      ? '<path d="M15 9l6 6M21 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
+      : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>') +
+      '</svg><span>' + (muted ? 'Off' : 'On') + '</span>';
+  };
+  const applySound = () => { try { if (M && M._FY_SetMute) M._FY_SetMute(muted ? 1 : 0); } catch (e) {} };
+  $('dm-snd').addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('fy.doom.muted', muted ? '1' : '0'); } catch (e) {}
+    drawSound(); applySound();
+    $('canvas').focus({ preventScroll: true });   // keep the keyboard on the game
+  });
+  drawSound();
   const status = t => { $('dm-status').textContent = t || ''; };
   const mmss = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const code = w => 'E' + w.episode + 'M' + w.map;
@@ -68,10 +91,10 @@
     const wk = board.weekly || [], mo = board.monthly || [], ch = board.champions || [];
     el.innerHTML = `
       <div class="dm-card"><h2>This week · ${esc(code(week))}</h2>
-        ${wk.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Time</th></tr></thead><tbody>
-        ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${mmss(r.secs)}</td></tr>`).join('')}
+        ${wk.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th></tr></thead><tbody>
+        ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
-        <p class="dm-fine">Most kills wins. Level on kills, staying alive beats dying, then the faster time wins. Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>
+        <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>
       <div class="dm-card"><h2>This month · week ${Number(week.in_month) || 1} of 4</h2>
         ${mo.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">Wins</th></tr></thead><tbody>
         ${mo.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.points)}</b></td><td>${Number(r.wins)}</td></tr>`).join('')}
@@ -98,7 +121,7 @@
     }
     $('dm-brief').innerHTML = `<h2>Your mission</h2><ul>
       <li><b>Goal:</b> kill as many monsters as you can in ${esc(week.name || code(week))} (${esc(code(week))}) before you die or the ${mins}-minute clock runs out.</li>
-      <li><b>Score:</b> one point for every monster killed. Level on kills? Staying alive beats dying, then the faster time wins. Reaching the exit ends your run, so only leave when you are done.</li>
+      <li><b>Score:</b> one point for every monster killed. Level on kills? The most health left at the end wins, and dead counts as zero. Reaching the exit ends your run, so only leave when you are done.</li>
       <li><b>Tip:</b> you start with every weapon and full ammo, chaingun in hand. Switch guns with 1 to 7.</li></ul>`;
     $('dm-goal').innerHTML = `<b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out.`;
   };
@@ -135,18 +158,19 @@
   const score = d => d.killcount;
   const snapshot = () => {
     const f = M._FY_Stat;
-    return { killcount: f(0), itemcount: f(1), secretcount: f(2), leveltime: f(3) / 35, maxkills: f(4), maxitems: f(5), maxsecret: f(6) };
+    return { killcount: f(0), itemcount: f(1), secretcount: f(2), leveltime: f(3) / 35, maxkills: f(4), maxitems: f(5), maxsecret: f(6), health: Math.max(0, f(8)) };
   };
 
   const closeRun = async (ended, d) => {
     runOpen = false;
+    d.health = ended === 'death' ? 0 : Math.max(0, Math.min(200, Number(d.health != null ? d.health : M._FY_Stat(8)) || 0));   // read now: the engine moves on after this
     const sc = score(d);
     const title = ended === 'finish' ? 'You reached the exit' : ended === 'death' ? 'Run over: you died' : 'Run over: time limit reached';
     const box = $('dm-result');
     const line = (k, v) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`;
     box.className = 'dm-result' + (ended === 'finish' ? '' : ' over');
     box.innerHTML = `<h2>${esc(title)}</h2><table><tbody>
-      ${line('Time', mmss(d.leveltime))}${line('Monsters left', String(Math.max(0, d.maxkills - d.killcount)))}
+      ${line('Time', mmss(d.leveltime))}${line('Health left', d.health + '%')}${line('Monsters left', String(Math.max(0, d.maxkills - d.killcount)))}
       <tr class="total"><th scope="row">Kills</th><td>${sc}</td></tr></tbody></table>
       <p class="dm-save" id="dm-save">${board ? 'Saving…' : 'Not saved: the scoreboard is not switched on yet.'}</p>
       <button type="button" class="dm-btn" id="dm-again">Play again</button>`;
@@ -157,7 +181,7 @@
       await FY.rpc('record_doom_run', {
         p_episode: week.episode, p_map: week.map, p_skill: week.skill, p_ended: ended, p_secs: Math.round(d.leveltime * 100) / 100,
         p_kills: d.killcount, p_max_kills: d.maxkills, p_items: d.itemcount, p_max_items: d.maxitems,
-        p_secrets: d.secretcount, p_max_secrets: d.maxsecret, p_score: sc });
+        p_secrets: d.secretcount, p_max_secrets: d.maxsecret, p_score: sc, p_health: d.health });
       const best = board.mine && board.mine.best;
       $('dm-save').textContent = best == null || sc > best ? 'Saved. Your best this week.' : 'Saved. Your best this week is still ' + best + '.';
     } catch (e) {
@@ -233,9 +257,10 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216h');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216j');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
+      applySound();
       const wad = await fetchWithProgress(ENGINE + 'freedoom1.wad', 'Downloading the levels');
       M.FS.writeFile('/freedoom1.wad', wad);
       $('dm-cover').hidden = true;

@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "SDL.h"
+#include <emscripten.h>
 
 #include "SDL_mixer.h"
 #include "mixer.h"
@@ -234,6 +235,16 @@ static void *Mix_DoEffects(int chan, void *snd, int len)
 }
 
 
+/* [FARMYARD] Master mute for the Doom room page: Module._FY_SetMute(1) silences
+   everything (music and effects); the game and the music clock carry on. */
+static int fy_muted = 0;
+
+EMSCRIPTEN_KEEPALIVE
+void FY_SetMute(int m)
+{
+    fy_muted = m != 0;
+}
+
 /* Mixing function */
 static void SDLCALL
 mix_channels(void *udata, Uint8 *stream, int len)
@@ -344,6 +355,10 @@ mix_channels(void *udata, Uint8 *stream, int len)
 
     if (mix_postmix) {
         mix_postmix(mix_postmix_data, stream, len);
+    }
+
+    if (fy_muted) {
+        SDL_memset(stream, mixer.silence, len);
     }
 }
 

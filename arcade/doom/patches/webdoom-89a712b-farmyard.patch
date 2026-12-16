@@ -10,6 +10,67 @@ index 5d72051..dbbfa7e 100644
      -s EXTRA_EXPORTED_RUNTIME_METHODS=['FS','UTF8ToString'] \
      --no-heap-copy")
  
+diff --git a/opl/opl_sdl.c b/opl/opl_sdl.c
+index 2f35097..78c8775 100644
+--- a/opl/opl_sdl.c
++++ b/opl/opl_sdl.c
+@@ -205,6 +205,16 @@ static void OPL_Mix_Callback(void *udata,
+ 
+         AdvanceTime(nsamples);
+     }
++
++    // [FARMYARD] Music plays at a quarter of the original level (-12 dB); the
++    // sound effects are not touched.
++    {
++        unsigned int k;
++        for (k = 0; k < buffer_len * 2; ++k)
++        {
++            buffer[k] /= 4;
++        }
++    }
+ }
+ 
+ static void OPL_SDL_Shutdown(void)
+diff --git a/sdl_mixer/mixer.c b/sdl_mixer/mixer.c
+index 8a54e20..78112dc 100644
+--- a/sdl_mixer/mixer.c
++++ b/sdl_mixer/mixer.c
+@@ -26,6 +26,7 @@
+ #include <string.h>
+ 
+ #include "SDL.h"
++#include <emscripten.h>
+ 
+ #include "SDL_mixer.h"
+ #include "mixer.h"
+@@ -234,6 +235,16 @@ static void *Mix_DoEffects(int chan, void *snd, int len)
+ }
+ 
+ 
++/* [FARMYARD] Master mute for the Doom room page: Module._FY_SetMute(1) silences
++   everything (music and effects); the game and the music clock carry on. */
++static int fy_muted = 0;
++
++EMSCRIPTEN_KEEPALIVE
++void FY_SetMute(int m)
++{
++    fy_muted = m != 0;
++}
++
+ /* Mixing function */
+ static void SDLCALL
+ mix_channels(void *udata, Uint8 *stream, int len)
+@@ -345,6 +356,10 @@ mix_channels(void *udata, Uint8 *stream, int len)
+     if (mix_postmix) {
+         mix_postmix(mix_postmix_data, stream, len);
+     }
++
++    if (fy_muted) {
++        SDL_memset(stream, mixer.silence, len);
++    }
+ }
+ 
+ #if 0
 diff --git a/src/doom/g_game.c b/src/doom/g_game.c
 index e583e2c..45ef7e2 100644
 --- a/src/doom/g_game.c

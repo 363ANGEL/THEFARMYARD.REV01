@@ -39,7 +39,8 @@ insert into fy.doom_map (slot, episode, map, name) values
 on conflict (slot) do nothing;
 
 -- Every run is kept, raw stats and all, so the scoring can be changed later and old runs recalculated.
--- Objective (RAY, 16 Dec): kill the most monsters before dying or the clock running out. Score = kills, nothing else. The stats
+-- Objective (RAY, 16 Dec): kill the most monsters before dying or the clock running out. Score = kills, nothing else;
+-- on a tie the most health left at the end wins (dead = 0), then whoever posted first. The stats
 -- come from the page and are taken as sent (RAY, 15 Dec: no anti-cheat); the score is worked out here from the kills.
 create table if not exists fy.doom_run (
   id uuid primary key default gen_random_uuid(),
@@ -55,6 +56,8 @@ create table if not exists fy.doom_run (
   score int not null check (score >= 0),
   created_at timestamptz not null default now()
 );
+-- Health left when the run ended (0 if dead; a soulsphere can take it past 100). It breaks ties on kills.
+alter table fy.doom_run add column if not exists health int not null default 0 check (health between 0 and 200);
 create index if not exists doom_run_week_idx on fy.doom_run (league_id, week_start, member_id);
 create index if not exists doom_run_member_idx on fy.doom_run (member_id);
 alter table fy.doom_run enable row level security;
@@ -65,7 +68,7 @@ revoke all on fy.doom_run from public, anon, authenticated;
 -- Placement points for a week: 1st 10, 2nd 7, 3rd 5, 4th 3, 5th 2, anyone else who played 1.
 create or replace function fy._doom_cfg() returns jsonb
 language sql immutable as $$
-  select '{"epoch": "2026-12-14", "tz": "Europe/London", "skill": 2, "limit_secs": 900, "points": [10, 7, 5, 3, 2], "points_rest": 1}'::jsonb;
+  select '{"epoch": "2026-12-14", "tz": "Europe/London", "skill": 2, "limit_secs": 300, "points": [10, 7, 5, 3, 2], "points_rest": 1}'::jsonb;
 $$;
 
 -- Which week a moment falls in (0 = the first), and that week's map. Weeks before the epoch count as week 0.
@@ -86,8 +89,10 @@ end $$;
 
 -- Save a finished run for the signed-in member. There is no member argument: a run can only be saved under your own name.
 -- It counts for the week whose map it was played on: this week, or last week for a run that straddled the changeover.
+drop function if exists fy.record_doom_run(int, int, int, text, numeric, int, int, int, int, int, int, int);
 create or replace function fy.record_doom_run(p_episode int, p_map int, p_skill int, p_ended text, p_secs numeric,
-  p_kills int, p_max_kills int, p_items int, p_max_items int, p_secrets int, p_max_secrets int, p_score int) returns uuid
+  p_kills int, p_max_kills int, p_items int, p_max_items int, p_secrets int, p_max_secrets int, p_score int,
+  p_health int default 0) returns uuid
 language plpgsql security definer set search_path = fy, public as $$
 declare me fy.member; c jsonb := fy._doom_cfg(); w record; v_week date; v_id uuid;
 begin
@@ -103,30 +108,30 @@ begin
     else raise exception 'not scored: that is not this week''s map'; end if;
   end if;
   insert into fy.doom_run (league_id, member_id, week_start, episode, map, skill, ended, secs,
-                           kills, max_kills, items, max_items, secrets, max_secrets, score)
+                           kills, max_kills, items, max_items, secrets, max_secrets, score, health)
   values (me.league_id, me.id, v_week, p_episode, p_map, p_skill, p_ended, p_secs,
-          p_kills, p_max_kills, p_items, p_max_items, p_secrets, p_max_secrets, p_kills)
+          p_kills, p_max_kills, p_items, p_max_items, p_secrets, p_max_secrets, p_kills, least(greatest(coalesce(p_health, 0), 0), 200))
   returning id into v_id;
   return v_id;
 end $$;
 
 -- Each member's best run in each week, placed, with that week's placement points.
+drop function if exists fy._doom_places(uuid);
 create or replace function fy._doom_places(p_league uuid) returns table (week_no int, member_id uuid, pos int, score int, secs numeric,
-  ended text, kills int, max_kills int, secrets int, max_secrets int, runs int, pts int)
+  health int, ended text, kills int, max_kills int, secrets int, max_secrets int, runs int, pts int)
 language sql stable security definer set search_path = fy, public as $$
-  select b.week_no, b.member_id, b.pos, b.score, b.secs, b.ended, b.kills, b.max_kills, b.secrets, b.max_secrets, b.runs,
+  select b.week_no, b.member_id, b.pos, b.score, b.secs, b.health, b.ended, b.kills, b.max_kills, b.secrets, b.max_secrets, b.runs,
          coalesce((fy._doom_cfg()->'points'->>(b.pos - 1))::int, (fy._doom_cfg()->>'points_rest')::int)
-  from (select x.*, row_number() over (partition by x.week_no order by x.score desc, (x.ended = 'death'), x.secs, x.created_at, x.member_id)::int as pos
+  from (select x.*, row_number() over (partition by x.week_no order by x.score desc, x.health desc, x.created_at, x.member_id)::int as pos
         from (select distinct on (r.week_start, r.member_id) ((r.week_start - (fy._doom_cfg()->>'epoch')::date) / 7) as week_no,
-                     r.member_id, r.score, r.secs, r.ended, r.kills, r.max_kills, r.secrets, r.max_secrets, r.created_at,
+                     r.member_id, r.score, r.secs, r.health, r.ended, r.kills, r.max_kills, r.secrets, r.max_secrets, r.created_at,
                      (count(*) over (partition by r.week_start, r.member_id))::int as runs
               from fy.doom_run r where r.league_id = p_league
-              order by r.week_start, r.member_id, r.score desc, (r.ended = 'death'), r.secs, r.created_at) x) b;
+              order by r.week_start, r.member_id, r.score desc, r.health desc, r.created_at) x) b;
 $$;
 
 -- Everything the room shows, in one call. Null for anyone who is not a member.
--- Week: each member's best run (most kills; on a tie, a run that was not a death beats one that was, then the faster time,
--- then who posted it first). Month: four weeks from the
+-- Week: each member's best run (most kills; on a tie, the most health left at the end, dead = 0; then who posted first). Month: four weeks from the
 -- epoch, placement points summed, live for the week in play. Champions: the winner of each finished month.
 create or replace function fy.doom_board() returns jsonb
 language plpgsql stable security definer set search_path = fy, public as $$
@@ -141,7 +146,7 @@ begin
   select d.briefing into v_brief from fy.doom_map d order by d.slot offset w.week_no % (select count(*) from fy.doom_map) limit 1;
 
   select coalesce(jsonb_agg(jsonb_build_object('pos', p.pos, 'member_id', p.member_id, 'nickname', m.nickname, 'avatar', m.avatar,
-           'avatar_url', m.avatar_url, 'score', p.score, 'secs', p.secs, 'ended', p.ended, 'kills', p.kills, 'max_kills', p.max_kills,
+           'avatar_url', m.avatar_url, 'score', p.score, 'secs', p.secs, 'health', p.health, 'ended', p.ended, 'kills', p.kills, 'max_kills', p.max_kills,
            'secrets', p.secrets, 'max_secrets', p.max_secrets, 'runs', p.runs) order by p.pos), '[]'::jsonb)
   into v_week from fy._doom_places(me.league_id) p join fy.member m on m.id = p.member_id where p.week_no = w.week_no;
 
@@ -174,9 +179,9 @@ begin
     'weekly', v_week, 'monthly', v_month, 'champions', v_champs, 'mine', v_mine);
 end $$;
 
-revoke all on function fy._doom_week(timestamptz), fy._doom_places(uuid), fy.record_doom_run(int, int, int, text, numeric, int, int, int, int, int, int, int),
+revoke all on function fy._doom_week(timestamptz), fy._doom_places(uuid), fy.record_doom_run(int, int, int, text, numeric, int, int, int, int, int, int, int, int),
   fy.doom_board() from public, anon;
-grant execute on function fy.record_doom_run(int, int, int, text, numeric, int, int, int, int, int, int, int), fy.doom_board() to authenticated;
+grant execute on function fy.record_doom_run(int, int, int, text, numeric, int, int, int, int, int, int, int, int), fy.doom_board() to authenticated;
 -- doom-scores:end
 
 -- Deleting a member: anyone with a Doom run keeps their row, as with poker and Worms. Same body as schema.sql section 9.
