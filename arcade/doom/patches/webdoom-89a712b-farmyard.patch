@@ -1,0 +1,104 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 5d72051..dbbfa7e 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -21,6 +21,7 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Oz -Wall \
+     -s USE_LIBPNG=1 \
+     -s ALLOW_MEMORY_GROWTH=1 \
+     -s NO_EXIT_RUNTIME=1 \
++    -s INVOKE_RUN=0 \
+     -s EXTRA_EXPORTED_RUNTIME_METHODS=['FS','UTF8ToString'] \
+     --no-heap-copy")
+ 
+diff --git a/src/doom/g_game.c b/src/doom/g_game.c
+index e583e2c..42b183f 100644
+--- a/src/doom/g_game.c
++++ b/src/doom/g_game.c
+@@ -1064,12 +1064,28 @@ void G_PlayerReborn (int player)
+     p->playerstate = PST_LIVE;       
+     p->health = deh_initial_health;     // Use dehacked value
+     p->readyweapon = p->pendingweapon = wp_pistol; 
++
++    // [FARMYARD] Every weapon the game has, and full ammo, at every spawn.
++    // Shareware has no plasma gun, BFG or super shotgun; only Doom II has the super shotgun.
+     p->weaponowned[wp_fist] = true; 
+     p->weaponowned[wp_pistol] = true; 
+-    p->ammo[am_clip] = deh_initial_bullets; 
++    p->weaponowned[wp_shotgun] = true; 
++    p->weaponowned[wp_chaingun] = true; 
++    p->weaponowned[wp_missile] = true; 
++    p->weaponowned[wp_chainsaw] = true; 
++    if (gamemode != shareware)
++    {
++	p->weaponowned[wp_plasma] = true; 
++	p->weaponowned[wp_bfg] = true; 
++    }
++    if (gamemode == commercial)
++	p->weaponowned[wp_supershotgun] = true; 
+ 	 
+     for (i=0 ; i<NUMAMMO ; i++) 
++    {
+ 	p->maxammo[i] = maxammo[i]; 
++	p->ammo[i] = maxammo[i]; 
++    }
+ 		 
+ }
+ 
+@@ -2365,3 +2381,44 @@ void SendPause(boolean state)
+     S_ResumeSound (); 
+ }
+  
++
++// ---------------------------------------------------------------------------
++// [FARMYARD] Page hooks for the Doom room (doom-room.js). Exported to JavaScript
++// as Module._FY_Stat and Module._FY_EndRun. See arcade/doom/README.txt.
++// ---------------------------------------------------------------------------
++
++// Live stats of the local player, read by the page about once a second.
++//   0 kills   1 items   2 secrets   3 level time in tics (35 a second)
++//   4 map's total kills   5 map's total items   6 map's total secrets
++//   7 = 1 while a level is being played (not the menus, intermission, finale or a title demo)
++//   8 health   9 = 1 while the player is dead
++//   anything else returns -1
++EMSCRIPTEN_KEEPALIVE
++int FY_Stat(int n)
++{
++    player_t *p = &players[consoleplayer];
++
++    switch (n)
++    {
++	case 0: return p->killcount;
++	case 1: return p->itemcount;
++	case 2: return p->secretcount;
++	case 3: return leveltime;
++	case 4: return totalkills;
++	case 5: return totalitems;
++	case 6: return totalsecret;
++	case 7: return gamestate == GS_LEVEL && !demoplayback;
++	case 8: return p->health;
++	case 9: return p->playerstate == PST_DEAD;
++	default: return -1;
++    }
++}
++
++// Ends the run in progress and drops back to the title screen (used at the time limit).
++// Does nothing unless a level is being played for real.
++EMSCRIPTEN_KEEPALIVE
++void FY_EndRun(void)
++{
++    if (gamestate == GS_LEVEL && !demoplayback)
++	D_StartTitle();
++}
+diff --git a/src/v_trans.h b/src/v_trans.h
+index 3ebedb5..9ca23bb 100644
+--- a/src/v_trans.h
++++ b/src/v_trans.h
+@@ -35,7 +35,7 @@
+ 
+ #include "doomtype.h"
+ 
+-enum
++typedef enum
+ {
+     CR_NONE,
+     CR_DARK,

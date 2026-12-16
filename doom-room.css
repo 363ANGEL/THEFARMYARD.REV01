@@ -65,3 +65,43 @@
 .dm-roll li b { color: var(--fy-text); }
 
 @media (max-width: 560px) { .dm-wide { display: none; } }
+
+/* ---- Touch controls (doom-touch.js). Only when the layer is not [hidden]; the stage gets .dm-touch-on. ---- */
+.dm-touch { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "w w" "z a"; gap: 10px; padding: 10px 10px 14px; z-index: 1;
+  background: #0b0d14; border-top: 1px solid var(--rule-teal); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dm-touch[hidden] { display: none; }
+.dm-touch * { touch-action: none; -webkit-tap-highlight-color: transparent; }
+.dm-cover { z-index: 2; }
+
+.dm-t-weapons { grid-area: w; display: flex; gap: 6px; justify-content: space-between; }
+.dm-t-btn { font: inherit; font-weight: 900; letter-spacing: .06em; color: #fff; cursor: pointer; border: 1px solid var(--neon-teal, #5fd3cf);
+  background: rgba(95,211,207,.14); box-shadow: 0 0 8px rgba(95,211,207,.25); border-radius: 12px; padding: 0; }
+.dm-t-btn.on { background: rgba(224,21,127,.75); border-color: var(--neon-pink-text); box-shadow: 0 0 14px rgba(224,21,127,.6); }
+.dm-t-wpn { flex: 1 1 0; min-width: 40px; height: 46px; font-size: 18px; }
+
+.dm-t-zone { grid-area: z; position: relative; height: 150px; border-radius: 16px; background: rgba(95,211,207,.05); border: 1px dashed rgba(95,211,207,.35); overflow: hidden; }
+.dm-t-hint { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .2em; color: rgba(200,244,242,.5); }
+.dm-t-base { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; opacity: .45;
+  border: 2px solid rgba(95,211,207,.7); background: rgba(95,211,207,.1); pointer-events: none; }
+.dm-t-base.on { opacity: 1; background: rgba(95,211,207,.2); }
+.dm-t-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(200,244,242,.7); box-shadow: 0 0 12px rgba(95,211,207,.8); }
+
+.dm-t-acts { grid-area: a; position: relative; height: 150px; }
+.dm-t-fire { position: absolute; right: 4px; bottom: 4px; width: 104px; height: 104px; border-radius: 50%; font-size: 18px; background: rgba(224,21,127,.35); border-color: var(--neon-pink-text); box-shadow: 0 0 14px rgba(224,21,127,.45); }
+.dm-t-use { position: absolute; left: 6px; top: 8px; width: 72px; height: 72px; border-radius: 50%; font-size: 15px; }
+
+/* Landscape: the pad floats over the picture, and the picture is kept short enough to fit the screen. */
+@media (orientation: landscape) {
+  .dm-touch-on canvas { width: min(100%, calc((100vh - 12px) * 1.6)); width: min(100%, calc((100svh - 12px) * 1.6)); margin-inline: auto; }
+  .dm-touch { position: absolute; inset: 0; display: block; padding: 0; background: none; border: 0; pointer-events: none; }
+  .dm-touch > * { pointer-events: auto; }
+  .dm-t-weapons { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); width: min(60%, 360px); opacity: .8; }
+  .dm-t-wpn { height: 38px; font-size: 15px; background: rgba(11,13,20,.55); }
+  .dm-t-zone { position: absolute; left: 0; bottom: 0; width: 46%; height: 68%; border: 0; border-radius: 0; background: none; }
+  .dm-t-hint { display: none; }
+  .dm-t-base { left: 22%; top: 70%; opacity: .3; }
+  .dm-t-base.on { opacity: .9; }
+  .dm-t-acts { position: absolute; right: 10px; bottom: 10px; width: 220px; height: 150px; }
+  .dm-t-fire { background: rgba(224,21,127,.3); }
+  .dm-t-use { background: rgba(11,13,20,.5); }
+}

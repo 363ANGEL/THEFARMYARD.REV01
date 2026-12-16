@@ -26,7 +26,7 @@
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
         <div class="dm-cover" id="dm-cover">
           <button type="button" class="dm-btn" id="dm-go" disabled>Play this week's map</button>
-          <p class="dm-fine">First load downloads about 30 MB. Needs a keyboard.</p>
+          <p class="dm-fine">First load downloads about 30 MB. Keyboard, or the on-screen pad on a phone.</p>
         </div>
       </div>
       <p class="dm-status" id="dm-status" role="status"></p>
@@ -34,18 +34,22 @@
       <section class="dm-result" id="dm-result" hidden aria-live="polite"></section>
       <details class="dm-keys"><summary>Controls</summary>
         <table><tbody>
-          <tr><th scope="row">Move and turn</th><td>Arrow keys</td></tr>
+          <tr><th scope="row">Move forward and back</th><td>W and S</td></tr>
+          <tr><th scope="row">Turn</th><td>Left and right arrow keys</td></tr>
+          <tr><th scope="row">Sidestep</th><td>A and D</td></tr>
           <tr><th scope="row">Fire</th><td>Q</td></tr>
           <tr><th scope="row">Open doors, press switches</th><td>E</td></tr>
           <tr><th scope="row">Weapons</th><td>1 to 7, all of them from the start</td></tr>
           <tr><th scope="row">Menu</th><td>Esc</td></tr>
         </tbody></table>
+        <p>On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top. No sidestep on the pad.</p>
         <p>A run ends when you finish the level, die, or reach the time limit, and it is saved straight away. Dying and pressing E starts a fresh run.</p>
       </details>
       <section class="dm-boards" id="dm-boards" aria-label="Scoreboards"></section>
     </div></div>`;
 
   const $ = id => document.getElementById(id);
+  const touch = window.FYDoomTouch && FYDoomTouch.mount($('dm-stage'));   // phones and tablets only; does nothing on a keyboard
   const status = t => { $('dm-status').textContent = t || ''; };
   const mmss = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const code = w => 'E' + w.episode + 'M' + w.map;
@@ -172,6 +176,7 @@
     $('dm-result').hidden = true;
     M._G_InitNew(week.skill, week.episode, week.map);
     $('canvas').focus();
+    if (touch && touch.isOn()) $('dm-stage').scrollIntoView({ block: 'start' });
   }
 
   const fetchWithProgress = async (url, label) => {
@@ -194,7 +199,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216a');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216b');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       const wad = await fetchWithProgress(ENGINE + 'freedoom1.wad', 'Downloading the levels');
