@@ -1,0 +1,67 @@
+/* Doom room (RAY, 15 Dec). Every rule is dm- prefixed. Site tokens throughout; the score card copies the
+   Worms Score Card (worms.css .wm-card) so the two boards read as one family. */
+
+.dm { display: block; min-width: 0; }
+.dm-wrap { max-width: 960px; margin: 0 auto; }
+.dm * { min-width: 0; box-sizing: border-box; }
+
+.dm-head h1 { margin: 0 0 4px; font-size: max(22px, var(--fs-h1)); font-weight: 900; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--neon-pink-text); text-shadow: var(--text-glow-pink), 0 0 24px rgba(224,21,127,.4); }
+.dm-week { margin: 0 0 14px; color: var(--fy-text-secondary); font-size: max(14px, var(--fs-body)); }
+.dm-week b { color: var(--fy-text); }
+
+.dm-stage { position: relative; background: #000; border: 1px solid var(--rule-teal); border-radius: 12px; overflow: hidden; }
+.dm-stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; image-rendering: pixelated; outline: none; }
+.dm-stage canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--neon-teal); }
+.dm-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: radial-gradient(60% 60% at 50% 45%, rgba(194,38,15,.35), rgba(0,0,0,.9)); }
+.dm-cover[hidden] { display: none; }
+
+.dm-btn { font: inherit; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; min-height: 44px; padding: 10px 20px; cursor: pointer;
+  color: #fff; background: rgba(224,21,127,.85); border: 1px solid var(--neon-pink-text); border-radius: 10px; box-shadow: 0 0 14px rgba(224,21,127,.5); }
+.dm-btn:disabled { opacity: .5; cursor: default; }
+.dm-btn:focus-visible { outline: 2px solid #c8f4f2; outline-offset: 2px; }
+
+.dm-fine { margin: 0; font-size: max(12px, var(--fs-xs)); color: var(--fy-text-secondary); }
+.dm-status { margin: 8px 0 0; min-height: 1.4em; color: #c8f4f2; }
+.dm-live { margin: 2px 0 10px; min-height: 1.4em; font: 14px/1.5 ui-monospace, monospace; color: var(--neon-amber-text, #fd8); }
+
+.dm-result { margin: 0 0 16px; padding: 14px; border: 2px solid #4f8; border-radius: 12px; background: rgba(35,37,50,.75); }
+.dm-result.over { border-color: #f84; }
+.dm-result h2 { margin: 0 0 8px; font-size: max(16px, var(--fs-h3)); color: #4f8; }
+.dm-result.over h2 { color: #f84; }
+.dm-result table { border-collapse: collapse; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.dm-result th { padding: 2px 16px 2px 0; text-align: left; font-weight: 400; color: var(--fy-text-secondary); }
+.dm-result td { color: var(--fy-text); }
+.dm-result .total th, .dm-result .total td { padding-top: 6px; font-weight: 800; font-size: 1.15em; color: var(--fy-text); }
+.dm-save { margin: 0 0 10px; color: #c8f4f2; }
+
+.dm-keys { margin: 0 0 18px; color: var(--fy-text-secondary); }
+.dm-keys summary { cursor: pointer; min-height: 32px; color: var(--fy-text); }
+.dm-keys table { border-collapse: collapse; margin: 6px 0; }
+.dm-keys th { padding: 2px 16px 2px 0; text-align: left; font-weight: 400; }
+.dm-keys td { color: var(--fy-text); }
+
+.dm-boards { display: grid; gap: 16px; }
+.dm-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 14px 14px; border: 1px solid var(--rule-teal); border-radius: 12px; background: rgba(35,37,50,.75); }
+.dm-card h2 { margin: 0; text-align: center; font-size: max(16px, var(--fs-h3)); font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--neon-pink-text); text-shadow: var(--text-glow-pink), 0 0 24px rgba(224,21,127,.4); }
+.dm-card table { width: 100%; border-collapse: collapse; font-size: max(12px, var(--fs-sm)); font-variant-numeric: tabular-nums; color: var(--fy-text); }
+.dm-card thead th { padding: 7px 6px; border-block: 1px solid rgba(95,211,207,.55); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-align: center; color: #c8f4f2; text-shadow: 0 0 5px var(--neon-teal); }
+.dm-card thead th:nth-child(2) { text-align: left; }
+.dm-card tbody tr { border-bottom: 1px solid rgba(95,211,207,.28); }
+.dm-card tbody tr.me { background: rgba(95,211,207,.08); }
+.dm-card tbody td { padding: 0 6px; text-align: center; color: var(--color-neutral-300); }
+.dm-card tbody td small { display: block; font-size: 11px; color: var(--fy-text-secondary); }
+.dm-card tbody .pos { width: 40px; font-weight: 700; color: #c8f4f2; text-shadow: 0 0 5px var(--neon-teal); }
+.dm-card tbody th { padding: 0 10px 0 6px; text-align: left; font-weight: 400; }
+.dm-pl { display: flex; align-items: center; gap: 8px; min-height: 42px; }
+.dm-pl > span { flex: none; }
+.dm-pl .mk { width: 22px; display: grid; place-items: center; }
+.dm-pl > .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-pl .ph-crown { font-size: 1.2rem; color: #ffc933; text-shadow: 0 0 4px #ffb300, 0 0 12px rgba(255,179,0,.8); }
+.dm-empty { margin: 0; text-align: center; color: var(--fy-text-secondary); }
+.dm-roll ul { margin: 0; padding: 0; list-style: none; }
+.dm-roll li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(95,211,207,.28); color: var(--fy-text-secondary); }
+.dm-roll li b { color: var(--fy-text); }
+
+@media (max-width: 560px) { .dm-wide { display: none; } }

@@ -1357,3 +1357,62 @@ begin
   select count(*) into n from fy.event; assert n = e0, 'no events written';
   raise notice 'WORMS SCORE CARD TESTS PASSED';
 end $$;
+
+-- ---- Doom room (doom-scores.sql) ----
+do $$
+declare w record; b jsonb; ray uuid;
+        u_ray constant uuid := '00000000-0000-0000-0000-000000000001';
+        u_sock constant uuid := '00000000-0000-0000-0000-000000000002';
+        u_pants constant uuid := '00000000-0000-0000-0000-000000000003';
+begin
+  perform pg_temp.as_owner();
+  select id into ray from fy.member where user_id = u_ray;
+  -- The rota: weeks run Monday to Monday, UK time, from 14 Dec 2026 on E4M3, and wrap after 24 maps.
+  select * into w from fy._doom_week('2026-12-14 00:30+00'); assert w.week_no = 0 and w.episode = 4 and w.map = 3, 'week 0 is E4M3';
+  select * into w from fy._doom_week('2026-12-13 23:59+00'); assert w.week_no = 0, 'before the epoch counts as week 0';
+  select * into w from fy._doom_week('2026-12-21 00:00+00'); assert w.week_no = 1 and w.episode = 1 and w.map = 2, 'week 1 is E1M2';
+  select * into w from fy._doom_week('2027-03-28 23:30+00'); assert w.week_no = 15, 'BST: Monday 00:30 UK is the new week';
+  select * into w from fy._doom_week(('2026-12-14'::date + 24 * 7)::timestamp at time zone 'Europe/London'); assert w.week_no = 24 and w.episode = 4 and w.map = 3, 'wraps after 24';
+
+  -- Closed tables; anon and non-members get nothing.
+  perform pg_temp.as_user(u_sock);
+  begin perform 1 from fy.doom_run; raise exception 'should have failed: direct read';
+  exception when insufficient_privilege then null; end;
+  begin insert into fy.doom_run (league_id, member_id, week_start, episode, map, skill, ended, secs, kills, max_kills, items, max_items, secrets, max_secrets, score)
+    values (fy._league(), ray, '2026-12-14', 4, 3, 2, 'finish', 1, 0, 0, 0, 0, 0, 0, 1); raise exception 'should have failed: direct write';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_anon();
+  begin perform fy.doom_board(); raise exception 'should have failed: anon board';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_user('00000000-0000-0000-0000-0000000000ff');
+  assert fy.doom_board() is null, 'a non-member reads nothing';
+  begin perform fy.record_doom_run(1, 1, 2, 'finish', 1, 1, 1, 1, 1, 1, 1, 1); raise exception 'should have failed: non-member save';
+  exception when insufficient_privilege then null; end;
+
+  -- Saving: only this week's map and skill; runs go under the caller's own name.
+  perform pg_temp.as_owner();
+  select * into w from fy._doom_week(now());
+  perform pg_temp.as_user(u_sock);
+  begin perform fy.record_doom_run(w.episode, w.map, 3, 'finish', 100, 1, 1, 1, 1, 1, 1, 10); raise exception 'should have failed: wrong skill';
+  exception when others then if sqlerrm not like 'not scored%' then raise; end if; end;
+  begin perform fy.record_doom_run(w.episode, w.map, 2, 'quit', 100, 1, 1, 1, 1, 1, 1, 10); raise exception 'should have failed: bad ending';
+  exception when check_violation then null; end;
+  perform fy.record_doom_run(w.episode, w.map, 2, 'finish', 400, 100, 203, 10, 64, 3, 11, 3000);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 100, 50, 203, 10, 64, 1, 11, 600);
+  perform pg_temp.as_user(u_pants);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'finish', 300, 100, 203, 10, 64, 3, 11, 3000);
+  perform pg_temp.as_user(u_ray);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'time', 900, 20, 203, 10, 64, 0, 11, 200);
+
+  -- Best per member; level scores split by the faster time. Month: 10, 7, 5.
+  b := fy.doom_board();
+  assert jsonb_array_length(b->'weekly') = 3, 'three on the week';
+  assert (b->'weekly'->0->>'member_id')::uuid = (select id from fy.member where user_id = u_pants), 'faster of two equal scores leads';
+  assert (b->'weekly'->1->>'runs')::int = 2 and (b->'weekly'->1->>'score')::int = 3000, 'best run kept, runs counted';
+  assert (b->'weekly'->2->>'member_id')::uuid = ray, 'lowest score last';
+  assert (b->'monthly'->0->>'points')::int = 10 and (b->'monthly'->1->>'points')::int = 7 and (b->'monthly'->2->>'points')::int = 5, 'placement points';
+  assert (b->'mine'->>'runs')::int = 1 and (b->'mine'->>'best')::int = 200, 'my runs';
+
+  perform pg_temp.as_owner();
+  raise notice 'DOOM TESTS PASSED';
+end $$;
