@@ -11,7 +11,7 @@ index 5d72051..dbbfa7e 100644
      --no-heap-copy")
  
 diff --git a/opl/opl_sdl.c b/opl/opl_sdl.c
-index 2f35097..78c8775 100644
+index 2f35097..e204fdb 100644
 --- a/opl/opl_sdl.c
 +++ b/opl/opl_sdl.c
 @@ -205,6 +205,16 @@ static void OPL_Mix_Callback(void *udata,
@@ -19,20 +19,20 @@ index 2f35097..78c8775 100644
          AdvanceTime(nsamples);
      }
 +
-+    // [FARMYARD] Music plays at a quarter of the original level (-12 dB); the
++    // [FARMYARD] Music plays at a tenth of the original level (-20 dB); the
 +    // sound effects are not touched.
 +    {
 +        unsigned int k;
 +        for (k = 0; k < buffer_len * 2; ++k)
 +        {
-+            buffer[k] /= 4;
++            buffer[k] /= 10;
 +        }
 +    }
  }
  
  static void OPL_SDL_Shutdown(void)
 diff --git a/sdl_mixer/mixer.c b/sdl_mixer/mixer.c
-index 8a54e20..78112dc 100644
+index 8a54e20..021f642 100644
 --- a/sdl_mixer/mixer.c
 +++ b/sdl_mixer/mixer.c
 @@ -26,6 +26,7 @@
@@ -60,6 +60,24 @@ index 8a54e20..78112dc 100644
  /* Mixing function */
  static void SDLCALL
  mix_channels(void *udata, Uint8 *stream, int len)
+@@ -293,7 +304,7 @@ mix_channels(void *udata, Uint8 *stream, int len)
+                     }
+ 
+                     mix_input = Mix_DoEffects(i, mix_channel[i].samples, mixable);
+-                    SDL_MixAudioFormat(stream+index,mix_input,mixer.format,mixable,volume);
++                    SDL_MixAudioFormat(stream+index,mix_input,mixer.format,mixable,volume / 2);   /* [FARMYARD] effects at 50% */
+                     if (mix_input != mix_channel[i].samples)
+                         SDL_free(mix_input);
+ 
+@@ -317,7 +328,7 @@ mix_channels(void *udata, Uint8 *stream, int len)
+                     }
+ 
+                     mix_input = Mix_DoEffects(i, mix_channel[i].chunk->abuf, remaining);
+-                    SDL_MixAudioFormat(stream+index, mix_input, mixer.format, remaining, volume);
++                    SDL_MixAudioFormat(stream+index, mix_input, mixer.format, remaining, volume / 2);   /* [FARMYARD] effects at 50% */
+                     if (mix_input != mix_channel[i].chunk->abuf)
+                         SDL_free(mix_input);
+ 
 @@ -345,6 +356,10 @@ mix_channels(void *udata, Uint8 *stream, int len)
      if (mix_postmix) {
          mix_postmix(mix_postmix_data, stream, len);

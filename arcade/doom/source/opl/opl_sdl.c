@@ -206,13 +206,13 @@ static void OPL_Mix_Callback(void *udata,
         AdvanceTime(nsamples);
     }
 
-    // [FARMYARD] Music plays at a quarter of the original level (-12 dB); the
+    // [FARMYARD] Music plays at a tenth of the original level (-20 dB); the
     // sound effects are not touched.
     {
         unsigned int k;
         for (k = 0; k < buffer_len * 2; ++k)
         {
-            buffer[k] /= 4;
+            buffer[k] /= 10;
         }
     }
 }

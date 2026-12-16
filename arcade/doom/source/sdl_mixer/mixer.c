@@ -304,7 +304,7 @@ mix_channels(void *udata, Uint8 *stream, int len)
                     }
 
                     mix_input = Mix_DoEffects(i, mix_channel[i].samples, mixable);
-                    SDL_MixAudioFormat(stream+index,mix_input,mixer.format,mixable,volume);
+                    SDL_MixAudioFormat(stream+index,mix_input,mixer.format,mixable,volume / 2);   /* [FARMYARD] effects at 50% */
                     if (mix_input != mix_channel[i].samples)
                         SDL_free(mix_input);
 
@@ -328,7 +328,7 @@ mix_channels(void *udata, Uint8 *stream, int len)
                     }
 
                     mix_input = Mix_DoEffects(i, mix_channel[i].chunk->abuf, remaining);
-                    SDL_MixAudioFormat(stream+index, mix_input, mixer.format, remaining, volume);
+                    SDL_MixAudioFormat(stream+index, mix_input, mixer.format, remaining, volume / 2);   /* [FARMYARD] effects at 50% */
                     if (mix_input != mix_channel[i].chunk->abuf)
                         SDL_free(mix_input);
 

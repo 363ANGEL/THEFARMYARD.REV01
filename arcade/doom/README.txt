@@ -26,7 +26,7 @@ WHAT THE FARMYARD CHANGED (all in patches/webdoom-89a712b-farmyard.patch)
     _FY_EndRun()  ends the run and drops back to the title screen (used at the time limit); does nothing unless
                   a level is being played for real
     _FY_SetMute(m) 1 silences all sound (music and effects), 0 restores it (sdl_mixer/mixer.c); the game carries on.
-    music is mixed at a quarter of its original level (opl/opl_sdl.c); sound effects are untouched.
+    music is mixed at a tenth of its original level (opl/opl_sdl.c) and sound effects at half (sdl_mixer/mixer.c).
     the up and down arrow keys also move forward and back, as well as W and S (G_BuildTiccmd).
 The page starts a game with Module._G_InitNew(skill, episode, map), skipping the game's own menus.
 
