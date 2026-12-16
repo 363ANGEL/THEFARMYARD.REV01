@@ -119,3 +119,19 @@
 @media (orientation: landscape) and (max-height: 500px) { .dm-brief { padding: 6px 12px; } .dm-brief ul { gap: 3px; font-size: 12px; line-height: 1.3; } .dm-brief h2 { margin-bottom: 3px; } }
 /* The touch pad shows through the cover otherwise, and muddles the briefing. */
 .dm-touch-on .dm-cover { background: rgba(8,4,6,.96); }
+
+.dm-brief-own { display: grid; gap: 8px; font-size: 14px; line-height: 1.45; color: var(--fy-text); }
+.dm-brief-own p { margin: 0; }
+@media (orientation: landscape) and (max-height: 500px) { .dm-brief-own { font-size: 12px; gap: 4px; } }
+
+/* The countdown clock over the picture. */
+.dm-clock { position: absolute; top: 8px; right: 10px; z-index: 1; pointer-events: none; text-align: right; padding: 4px 12px 5px;
+  border: 1px solid rgba(255,217,138,.4); border-radius: 10px; background: rgba(0,0,0,.5);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; color: #ffd98a;
+  text-shadow: 0 0 6px rgba(255,170,0,.8), 0 0 18px rgba(255,120,0,.45); }
+.dm-clock[hidden] { display: none; }
+.dm-clock .t { display: block; font-size: clamp(30px, 8vw, 48px); font-weight: 800; letter-spacing: .06em; line-height: 1.05; }
+.dm-clock small { display: block; font-size: 12px; letter-spacing: .12em; color: #c8f4f2; text-shadow: none; }
+.dm-clock.low { color: #ff7a6b; border-color: rgba(255,122,107,.6); text-shadow: 0 0 6px rgba(255,60,40,.9), 0 0 18px rgba(255,60,40,.5); }
+@media (prefers-reduced-motion: no-preference) { .dm-clock.last .t { animation: dm-blink 1s steps(2, jump-none) infinite; } }
+@keyframes dm-blink { 50% { opacity: .35; } }

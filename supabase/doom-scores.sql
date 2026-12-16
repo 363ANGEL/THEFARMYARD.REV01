@@ -19,6 +19,11 @@ create table if not exists fy.doom_map (
   map int not null check (map between 1 and 9),
   name text not null
 );
+-- The briefing shown to players before they press GO: plain text, blank lines start a new paragraph. Leave it null to use the
+-- page's standard briefing (goal, scoring, tip). Edit it in the Supabase table editor, or: update fy.doom_map set briefing = '...' where slot = 3;
+-- If the objective changes, the scoring may need changing too: the score is worked out in fy.record_doom_run, the order of the
+-- board in fy._doom_places, and the wording in doom-room.js.
+alter table fy.doom_map add column if not exists briefing text;
 alter table fy.doom_map enable row level security;
 revoke all on fy.doom_map from public, anon, authenticated;
 -- 24 Freedoom Phase 1 maps: no boss maps (M8), no giants (E2M9, E3M9, E4M2, E4M7, E4M9), no tiny ones
@@ -34,7 +39,8 @@ insert into fy.doom_map (slot, episode, map, name) values
 on conflict (slot) do nothing;
 
 -- Every run is kept, raw stats and all, so the scoring can be changed later and old runs recalculated.
--- The score is worked out in the page and taken as sent (RAY, 15 Dec: no anti-cheat).
+-- Objective (RAY, 16 Dec): kill the most monsters before dying or the clock running out. Score = kills, nothing else. The stats
+-- come from the page and are taken as sent (RAY, 15 Dec: no anti-cheat); the score is worked out here from the kills.
 create table if not exists fy.doom_run (
   id uuid primary key default gen_random_uuid(),
   league_id uuid not null references fy.league(id),
@@ -85,6 +91,7 @@ create or replace function fy.record_doom_run(p_episode int, p_map int, p_skill 
 language plpgsql security definer set search_path = fy, public as $$
 declare me fy.member; c jsonb := fy._doom_cfg(); w record; v_week date; v_id uuid;
 begin
+  -- p_score is ignored (the page still sends one): the score is the kills, worked out here so there is one formula.
   me := fy._require_member();
   if p_skill is distinct from (c->>'skill')::int then raise exception 'not scored: wrong skill level'; end if;
   select * into w from fy._doom_week(now());
@@ -98,7 +105,7 @@ begin
   insert into fy.doom_run (league_id, member_id, week_start, episode, map, skill, ended, secs,
                            kills, max_kills, items, max_items, secrets, max_secrets, score)
   values (me.league_id, me.id, v_week, p_episode, p_map, p_skill, p_ended, p_secs,
-          p_kills, p_max_kills, p_items, p_max_items, p_secrets, p_max_secrets, p_score)
+          p_kills, p_max_kills, p_items, p_max_items, p_secrets, p_max_secrets, p_kills)
   returning id into v_id;
   return v_id;
 end $$;
@@ -109,27 +116,29 @@ create or replace function fy._doom_places(p_league uuid) returns table (week_no
 language sql stable security definer set search_path = fy, public as $$
   select b.week_no, b.member_id, b.pos, b.score, b.secs, b.ended, b.kills, b.max_kills, b.secrets, b.max_secrets, b.runs,
          coalesce((fy._doom_cfg()->'points'->>(b.pos - 1))::int, (fy._doom_cfg()->>'points_rest')::int)
-  from (select x.*, row_number() over (partition by x.week_no order by x.score desc, x.secs, x.created_at, x.member_id)::int as pos
+  from (select x.*, row_number() over (partition by x.week_no order by x.score desc, (x.ended = 'death'), x.secs, x.created_at, x.member_id)::int as pos
         from (select distinct on (r.week_start, r.member_id) ((r.week_start - (fy._doom_cfg()->>'epoch')::date) / 7) as week_no,
                      r.member_id, r.score, r.secs, r.ended, r.kills, r.max_kills, r.secrets, r.max_secrets, r.created_at,
                      (count(*) over (partition by r.week_start, r.member_id))::int as runs
               from fy.doom_run r where r.league_id = p_league
-              order by r.week_start, r.member_id, r.score desc, r.secs, r.created_at) x) b;
+              order by r.week_start, r.member_id, r.score desc, (r.ended = 'death'), r.secs, r.created_at) x) b;
 $$;
 
 -- Everything the room shows, in one call. Null for anyone who is not a member.
--- Week: each member's best run (score, then faster time, then who posted it first). Month: four weeks from the
+-- Week: each member's best run (most kills; on a tie, a run that was not a death beats one that was, then the faster time,
+-- then who posted it first). Month: four weeks from the
 -- epoch, placement points summed, live for the week in play. Champions: the winner of each finished month.
 create or replace function fy.doom_board() returns jsonb
 language plpgsql stable security definer set search_path = fy, public as $$
 declare me fy.member; c jsonb := fy._doom_cfg(); e date := (c->>'epoch')::date; w record; nx record; m0 int;
-        v_week jsonb; v_month jsonb; v_champs jsonb; v_mine jsonb;
+        v_week jsonb; v_month jsonb; v_champs jsonb; v_mine jsonb; v_brief text;
 begin
   select * into me from fy.member where user_id = auth.uid();
   if me.id is null then return null; end if;
   select * into w from fy._doom_week(now());
   select * into nx from fy._doom_week(w.ends_at);
   m0 := (w.week_no / 4) * 4;   -- first week of this month
+  select d.briefing into v_brief from fy.doom_map d order by d.slot offset w.week_no % (select count(*) from fy.doom_map) limit 1;
 
   select coalesce(jsonb_agg(jsonb_build_object('pos', p.pos, 'member_id', p.member_id, 'nickname', m.nickname, 'avatar', m.avatar,
            'avatar_url', m.avatar_url, 'score', p.score, 'secs', p.secs, 'ended', p.ended, 'kills', p.kills, 'max_kills', p.max_kills,
@@ -158,7 +167,7 @@ begin
 
   return jsonb_build_object(
     'week', jsonb_build_object('no', w.week_no, 'in_month', w.week_no - m0 + 1, 'starts_at', w.starts_at, 'ends_at', w.ends_at,
-                               'episode', w.episode, 'map', w.map, 'name', w.name,
+                               'episode', w.episode, 'map', w.map, 'name', w.name, 'briefing', v_brief,
                                'skill', (c->>'skill')::int, 'limit_secs', (c->>'limit_secs')::int,
                                'next', jsonb_build_object('episode', nx.episode, 'map', nx.map, 'name', nx.name)),
     'month_ends_at', ((e + (m0 + 4) * 7)::timestamp at time zone (c->>'tz')),

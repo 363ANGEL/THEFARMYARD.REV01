@@ -1397,22 +1397,38 @@ begin
   exception when others then if sqlerrm not like 'not scored%' then raise; end if; end;
   begin perform fy.record_doom_run(w.episode, w.map, 2, 'quit', 100, 1, 1, 1, 1, 1, 1, 10); raise exception 'should have failed: bad ending';
   exception when check_violation then null; end;
-  perform fy.record_doom_run(w.episode, w.map, 2, 'finish', 400, 100, 203, 10, 64, 3, 11, 3000);
-  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 100, 50, 203, 10, 64, 1, 11, 600);
+  -- Objective: most kills. Score = kills (the p_score sent is ignored). A tie goes to a run that was not a death, then the faster time.
+  perform fy.record_doom_run(w.episode, w.map, 2, 'time', 900, 100, 203, 10, 64, 3, 11, 7777);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 100, 50, 203, 10, 64, 1, 11, 7777);
+  perform pg_temp.as_owner();
+  assert (select score from fy.doom_run where kills = 100 and secs = 900) = 100, 'score is the kills, whatever the page sent';
   perform pg_temp.as_user(u_pants);
-  perform fy.record_doom_run(w.episode, w.map, 2, 'finish', 300, 100, 203, 10, 64, 3, 11, 3000);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'finish', 300, 100, 203, 10, 64, 0, 11, 0);
   perform pg_temp.as_user(u_ray);
-  perform fy.record_doom_run(w.episode, w.map, 2, 'time', 900, 20, 203, 10, 64, 0, 11, 200);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 200, 100, 203, 10, 64, 0, 11, 0);
 
-  -- Best per member; level scores split by the faster time. Month: 10, 7, 5.
+  -- Same kills all round: the two who lived come first (faster of them leads), the one who died is last even though quickest to 100.
   b := fy.doom_board();
   assert jsonb_array_length(b->'weekly') = 3, 'three on the week';
-  assert (b->'weekly'->0->>'member_id')::uuid = (select id from fy.member where user_id = u_pants), 'faster of two equal scores leads';
-  assert (b->'weekly'->1->>'runs')::int = 2 and (b->'weekly'->1->>'score')::int = 3000, 'best run kept, runs counted';
-  assert (b->'weekly'->2->>'member_id')::uuid = ray, 'lowest score last';
+  assert (b->'weekly'->0->>'member_id')::uuid = (select id from fy.member where user_id = u_pants), 'survivor with the faster time leads';
+  assert (b->'weekly'->1->>'runs')::int = 2 and (b->'weekly'->1->>'score')::int = 100, 'best run kept, runs counted';
+  assert (b->'weekly'->2->>'member_id')::uuid = ray, 'dying ranks below living on equal kills';
   assert (b->'monthly'->0->>'points')::int = 10 and (b->'monthly'->1->>'points')::int = 7 and (b->'monthly'->2->>'points')::int = 5, 'placement points';
-  assert (b->'mine'->>'runs')::int = 1 and (b->'mine'->>'best')::int = 200, 'my runs';
+  assert (b->'mine'->>'runs')::int = 1 and (b->'mine'->>'best')::int = 100, 'my runs';
 
+  -- More kills beats everything, dead or alive.
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 400, 101, 203, 10, 64, 0, 11, 0);
+  b := fy.doom_board();
+  assert (b->'weekly'->0->>'member_id')::uuid = ray and (b->'weekly'->0->>'score')::int = 101, 'one more kill beats a survivor';
+
+  -- The briefing: null until someone writes one for the week's map, then it comes back with the board.
+  assert b->'week' ? 'briefing' and b->'week'->>'briefing' is null, 'no briefing by default';
   perform pg_temp.as_owner();
+  update fy.doom_map set briefing = 'Find the exit.' where slot = 1;
+  perform pg_temp.as_user(u_ray);
+  b := fy.doom_board();
+  assert b->'week'->>'briefing' = 'Find the exit.', 'this week''s briefing comes back with the board';
+  perform pg_temp.as_owner();
+  update fy.doom_map set briefing = null where slot = 1;
   raise notice 'DOOM TESTS PASSED';
 end $$;
