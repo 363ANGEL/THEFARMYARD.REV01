@@ -168,3 +168,19 @@
 .dm-keytable .dm-kgrid li > span:last-child { font-size: 1.05em; }
 @media (max-width: 560px) { .dm-keytable .dm-kgrid { grid-template-columns: 1fr; } .dm-keytable .dm-kgrid .k { min-width: 170px; } }
 .dm-keytable .dm-kgrid li:nth-last-child(2) { grid-column: 1 / -1; }
+
+/* The keys sketched where they sit on a keyboard: letter block on the left, the arrow cluster at the bottom right. */
+.dm-kbd { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: end; gap: 14px 44px; }
+.dm-kbd-main { display: grid; grid-template-columns: repeat(4, 92px); grid-auto-rows: 84px; gap: 6px; }
+.dm-kbd-arrows { display: grid; grid-template-columns: repeat(3, 92px); grid-auto-rows: 84px; gap: 6px; align-self: end; }
+.kc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 3px 6px; text-align: center; line-height: 1.15;
+  background: #0b0d14; border: 1px solid var(--neon-teal, #5fd3cf); border-bottom-width: 4px; border-radius: 10px; }
+.kc kbd { all: unset; font: 800 24px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #fff; }
+.kc small { font-size: 12px; color: var(--fy-text); }
+.kc.mv { border-color: var(--neon-teal, #5fd3cf); background: rgba(95,211,207,.12); }
+.kc.ac { border-color: var(--neon-pink-text, #e0157f); background: rgba(224,21,127,.14); }
+.kc.sy { border-color: rgba(200,244,242,.4); }
+.dm-kbd-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: max(13px, var(--fs-sm)); color: var(--fy-text-secondary); }
+.dm-kbd-note kbd { font: 700 .9em ui-monospace, Menlo, Consolas, monospace; padding: 0 5px; border: 1px solid var(--neon-teal, #5fd3cf); border-radius: 5px; color: #fff; }
+@media (max-width: 860px) { .dm-kbd { grid-template-columns: auto; } .dm-kbd-arrows { align-self: start; } }
+@media (max-width: 480px) { .dm-kbd-main, .dm-kbd-arrows { grid-template-columns: repeat(4, 1fr); } .dm-kbd-arrows { grid-template-columns: repeat(3, 1fr); } }

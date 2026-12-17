@@ -21,7 +21,7 @@
     [K('A') + K('D'), 'Sidestep'],
     [K('Q'), 'Fire'],
     [K('E'), 'Use (doors, switches)'],
-    [K('Shift'), 'Hold to run'],
+    [K('Shift'), 'Run'],
     [K('Tab'), 'Map on and off'],
     [K('Esc'), 'Menu'],
   ];
@@ -29,6 +29,21 @@
     [K('1') + '–' + K('7'), 'Pick your gun, in this order: fist or chainsaw, pistol, shotgun, chaingun, rocket launcher, plasma rifle, BFG 9000'],
     [K('0') + K('9'), 'Next and previous gun']]);
   const keyList = rows => `<ul class="dm-kgrid">${rows.map(([k, t]) => `<li><span class="k">${k}</span><span>${t}</span></li>`).join('')}</ul>`;
+  // The full table as a sketch of the keyboard: keys sit where they sit on a real keyboard (RAY, comment on the test link).
+  // cls: mv = movement, ac = action, sy = the rest. pos = grid row / column / row span / column span.
+  const cap = (glyph, label, cls, r, c, cs) => `<div class="kc ${cls}" style="grid-row:${r};grid-column:${c}${cs ? ' / span ' + cs : ''}"><kbd>${glyph}</kbd><small>${label}</small></div>`;
+  const keyboard = () => `<div class="dm-kbd">
+    <div class="dm-kbd-main" role="group" aria-label="Letter keys">
+      ${cap('Esc', 'Menu', 'sy', 1, 1)}${cap('1–7', 'Guns', 'sy', 1, 2, 3)}
+      ${cap('Tab', 'Map', 'sy', 2, 1)}${cap('Q', 'Fire', 'ac', 2, 2)}${cap('W', 'Forward', 'mv', 2, 3)}${cap('E', 'Use', 'ac', 2, 4)}
+      ${cap('A', 'Step left', 'mv', 3, 2)}${cap('S', 'Back', 'mv', 3, 3)}${cap('D', 'Step right', 'mv', 3, 4)}
+      ${cap('Shift', 'Run', 'sy', 4, 1, 2)}
+    </div>
+    <div class="dm-kbd-arrows" role="group" aria-label="Arrow keys">
+      ${cap('↑', 'Forward', 'mv', 1, 2)}
+      ${cap('←', 'Turn left', 'mv', 2, 1)}${cap('↓', 'Back', 'mv', 2, 2)}${cap('→', 'Turn right', 'mv', 2, 3)}
+    </div>
+  </div>`;
   // The short version on the briefing screen (keyboard players only; the touch pad shows instead on a phone).
   const KEYS_BRIEF = [[K('W') + K('S') + K('↑') + K('↓'), 'Move'], [K('←') + K('→'), 'Turn'], [K('A') + K('D'), 'Sidestep'], [K('Q'), 'Fire'], [K('E'), 'Use'], [K('Shift'), 'Run'], [K('1') + '–' + K('7'), 'Guns'], [K('Esc'), 'Menu']];
 
@@ -52,7 +67,7 @@
         </div>
       </div>
       <p class="dm-goal" id="dm-goal"></p>
-      <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyList(KEYS_ALL)}</section>
+      <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
       <p class="dm-status" id="dm-status" role="status"></p>
       <p class="dm-live" id="dm-live" aria-live="off"></p>
       <section class="dm-result" id="dm-result" hidden aria-live="polite"></section>
@@ -269,7 +284,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217c');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217e');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();
