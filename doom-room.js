@@ -103,6 +103,7 @@
   drawSound();
   const status = t => { $('dm-status').textContent = t || ''; };
   const mmss = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const mapName = w => w.name || code(w);   // players see the map's name; the E4M3 code is only for the engine
   const code = w => 'E' + w.episode + 'M' + w.map;
   const when = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const month = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -116,7 +117,7 @@
     if (!board) { el.innerHTML = B.leader ? '<p class="dm-empty">Scoreboard not switched on yet: run supabase/doom-scores.sql. Runs are not saved until then.</p>' : ''; return; }
     const wk = board.weekly || [], mo = board.monthly || [], ch = board.champions || [];
     el.innerHTML = `
-      <div class="dm-card"><h2>This week · ${esc(code(week))}</h2>
+      <div class="dm-card"><h2>This week · ${esc(mapName(week))}</h2>
         ${wk.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th></tr></thead><tbody>
         ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
@@ -130,9 +131,9 @@
   };
   const drawWeek = () => {
     const nx = week.next;
-    $('dm-week').innerHTML = `This week: <b>${esc(code(week))} ${esc(week.name || '')}</b> on ${esc(SKILLS[week.skill] || 'skill ' + week.skill)}, ${Math.round(week.limit_secs / 60)}-minute limit.`
+    $('dm-week').innerHTML = `This week: <b>${esc(mapName(week))}</b> on ${esc(SKILLS[week.skill] || 'skill ' + week.skill)}, ${Math.round(week.limit_secs / 60)}-minute limit.`
       + (week.ends_at ? ` Changes ${esc(when(week.ends_at))}.` : '')
-      + (nx && nx.map ? ` Next up: ${esc(code(nx))} ${esc(nx.name || '')}.` : '');
+      + (nx && nx.map ? ` Next up: ${esc(mapName(nx))}.` : '');
   };
   // The briefing screen (shown before every run, dismissed with GO) and the one-line goal under the picture.
   // fy.doom_map.briefing can hold this week's own text (plain; a blank line starts a new paragraph); without it, the standard one.
@@ -146,7 +147,7 @@
       return;
     }
     $('dm-brief').innerHTML = `<h2>Your mission</h2><ul>
-      <li><b>Goal:</b> kill as many monsters as you can in ${esc(week.name || code(week))} (${esc(code(week))}) before you die or the ${mins}-minute clock runs out. Saved when it ends.</li>
+      <li><b>Goal:</b> kill as many monsters as you can in ${esc(mapName(week))} before you die or the ${mins}-minute clock runs out. Saved when it ends.</li>
       <li><b>Score:</b> one point for every monster killed. Level on kills? The most health left at the end wins, and dead counts as zero. Reaching the exit ends your run, so only leave when you are done.</li>
       <li><b>Tip:</b> you start with every weapon and full ammo, chaingun in hand. Switch guns with 1 to 7.</li></ul>`;
     $('dm-goal').innerHTML = `<b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out. Saved when it ends.`;
@@ -235,7 +236,7 @@
       if (dead) closeRun('death', d);
       else if (d.leveltime >= week.limit_secs) { closeRun('time', d); M._FY_EndRun(); }
     } else if (!isWeek()) {
-      live.textContent = `Not scored: this week is ${code(week)} on ${SKILLS[week.skill]}. Press Play again to go back to it.`;
+      live.textContent = `Not scored: this week is ${mapName(week)} on ${SKILLS[week.skill]}. Press Play again to go back to it.`;
     } else {
       live.textContent = 'Run over. Press Play again, or die and press E, for a new run.';
     }
@@ -283,7 +284,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217f');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217g');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();
