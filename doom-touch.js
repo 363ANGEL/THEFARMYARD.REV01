@@ -1,5 +1,5 @@
 /* Doom room touch controls (16 Dec). Phones and tablets only: shown when the main pointer is a finger
-   ((pointer: coarse)), or with ?touch=1 on the page address for testing. A keyboard and mouse never see it.
+   ((pointer: coarse)) or a screen under 860 px, or with ?touch=1 on the page address for testing (?touch=0 turns it off). A keyboard and mouse never see it.
    It adds no engine code: it sends the same key presses the game already listens for.
      left thumb  a floating stick: up/down = W/S (forward/back), left/right = arrow keys (turn)
      FIRE = Q (hold)   USE = E (hold; also starts a fresh run after dying)   1 to 7 = weapons
@@ -27,7 +27,13 @@
       "2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAcCAYAAAAnbDzKAAAArUlEQVR42mNgGAUDCxhhDAkJuf9DwcEvXjxiROYzDbsYqGvqG5QObaorwio+5GOABV3g0oVzg9rBZhYODAwMDAynThwYpjHw7NkTrAphPkYPAWL51AIwc4dvHhitB0Zr4pEaA+gAFiMdYSoMDAwMDDcevMFr0IJTH6gSoqSC0VKIUMjCYhI9pKmV54Z8DIx6YNjmAfQ0Tqt6ZjQGqF2uj2biUQ8MtrbQaB6gMQAAKD9A+5StMF4AAAAASUVORK5CYII="
   };
 
-  const wantsTouch = () => /[?&]touch=1\b/.test(location.search) || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  // The pad is chosen by the device, not by the window: a touch screen as the main pointer (phones, tablets), or a screen smaller than the site's
+  // desktop width (860 px, longest side). A narrow browser window on a computer keeps the keys and the mouse, a touch laptop too. ?touch=1 / ?touch=0 force it.
+  const smallScreen = () => { const m = Math.max(window.screen ? screen.width : 0, window.screen ? screen.height : 0); return m > 0 && m < 860; };
+  const wantsTouch = () => {
+    if (/[?&]touch=0\b/.test(location.search)) return false;
+    return /[?&]touch=1\b/.test(location.search) || (window.matchMedia && matchMedia('(pointer: coarse)').matches) || smallScreen();
+  };
 
   // The engine listens on the window for real key events; these are the same thing, made by hand.
   const send = (type, id) => {
@@ -115,6 +121,7 @@
       if (!on) releaseAll();
     };
     sync();
+    window.addEventListener('resize', sync); window.addEventListener('orientationchange', sync);
     if (window.matchMedia) { const mq = matchMedia('(pointer: coarse)'); (mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync)); }
     return { sync, releaseAll, isOn: () => !layer.hidden };
   }
