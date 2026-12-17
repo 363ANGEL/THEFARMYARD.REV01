@@ -9,7 +9,7 @@
   if (me.role !== 'leader' || !(await FY.rpc('is_leader').then(Boolean).catch(() => false))) { location.replace('dashboard.html'); return; }
 
   const A = { tab: location.hash.replace('#', '') || 'members', members: [] };
-  const TABS = [['members', 'Members'], ['pages', 'Pages'], ['humidor', 'Humidor'], ['poker', 'Poker'], ['league', 'League'], ['tokens', 'Tokens & IOUs'], ['site', 'Site']];
+  const TABS = [['members', 'Members'], ['pages', 'Pages'], ['humidor', 'Humidor'], ['poker', 'Poker'], ['league', 'League'], ['tokens', 'Tokens & IOUs'], ['doom', 'Doom'], ['site', 'Site']];
   const loadMembers = async () => { A.members = (await FY.q('member').select('id,nickname,avatar,avatar_url,user_id,role,setup_at,character_id,icon_slot,last_login,tagline,birth_day,birth_month,revolut_url,created_at,claimed').order('nickname')).data || [];
     // Contact details are admin-only (google-signin.sql revokes the member grant): read them through
     // fy.admin_member_contacts. Before that SQL runs the function is missing and the columns are still readable.
@@ -770,6 +770,57 @@
     });
   }
 
+  // ---- Doom: the link type icons on the Wall of Doom (RAY, 17 Dec). Supabase: supabase/wall-of-doom-2.sql ----
+  async function tabDoom() {
+    const DT = [['video', 'Video', '#ff8a3d', 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 9l5 3-5 3z'], ['image', 'Image', '#7fb0cc', 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 9.5h.01M3 17l5-4 4 3 3-2 6 4'],
+      ['podcast', 'Podcast', '#ff5a4a', 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6'], ['audiobook', 'Audiobook', '#b58cff', 'M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z'],
+      ['article', 'Article', '#ffc45c', 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7'], ['website', 'Website', '#6fd0e8', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'],
+      ['music', 'Music', '#5fc06a', 'M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'], ['audio', 'Audio', '#bfe8ff', 'M4 11v2M8 8v8M12 5v14M16 8v8M20 11v2'],
+      ['other', 'Other', '#c9b8a0', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1']];
+    const BK = 'wall-icons';
+    let icons;
+    try { icons = await FY.rpc('wall_type_icons'); } catch (e) { icons = null; }
+    if (!icons) { pane.innerHTML = '<div class="acard"><span class="t-module">Doom</span><span>The wall icons are not switched on yet: run supabase/wall-of-doom-2.sql.</span></div>'; return; }
+    const url = path => FY.sb.storage.from(BK).getPublicUrl(path).data.publicUrl;
+    const card = ([k, label, c, d]) => `<div class="dm-ic" data-k="${k}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px solid rgba(95,211,207,.35);border-radius:10px">
+      <span style="width:76px;height:76px;border-radius:20px;display:grid;place-items:center;background:rgba(0,0,0,.35);border:2px solid ${c};box-shadow:0 0 8px ${c};color:${c}">${icons[k] ? `<img src="${esc(url(icons[k]))}" alt="" style="width:62%;height:62%;object-fit:contain">` : `<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`}</span>
+      <b style="letter-spacing:.12em;font-size:var(--fs-sm)">${label.toUpperCase()}</b>
+      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">${icons[k] ? 'Custom image: ' + esc(icons[k]) : 'Default icon'}</span>
+      <input type="file" accept="image/png,image/webp" data-up="${k}" aria-label="New icon for ${esc(label)}" style="display:none">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn" data-pick="${k}">Upload new icon</button>${icons[k] ? `<button type="button" class="btn" data-reset="${k}">Reset</button>` : ''}</div></div>`;
+    pane.innerHTML = `<div class="acard"><span class="t-module">Link type icons</span>
+      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Square PNG or WebP, at least 256 px, transparent background works best. The type colour ring stays; your image goes inside it. Shows on every member's wall.</span>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px">${DT.map(card).join('')}</div></div>`;
+    // Fit the picture inside a 256 px transparent square (nothing is cropped), as PNG.
+    const squarePng = file => new Promise((res, rej) => {
+      const u = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { const S = 256, k = Math.min(S / img.width, S / img.height), w = Math.round(img.width * k), h = Math.round(img.height * k), c = document.createElement('canvas'); c.width = S; c.height = S;
+        c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('Could not read that image.')), 'image/png'); };
+      img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('That file is not an image.')); }; img.src = u;
+    });
+    pane.addEventListener('click', async ev => {
+      const pk = ev.target.closest('[data-pick]'), rs = ev.target.closest('[data-reset]');
+      if (pk) { pane.querySelector(`input[data-up="${pk.dataset.pick}"]`).click(); return; }
+      if (!rs) return;
+      const k = rs.dataset.reset, old = icons[k]; rs.disabled = true;
+      try { await FY.rpc('set_wall_type_icon', { p_kind: k, p_path: null }); if (old) FY.sb.storage.from(BK).remove([old]).catch(() => {}); FY.toast('Back to the default icon.'); await draw(); }
+      catch (e) { FY.toast(e.message); rs.disabled = false; }
+    });
+    pane.addEventListener('change', async ev => {
+      const inp = ev.target.closest('input[data-up]'); if (!inp) return;
+      const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+      const k = inp.dataset.up, old = icons[k], path = `${k}-${Date.now()}.png`;
+      try {
+        const { error } = await FY.sb.storage.from(BK).upload(path, await squarePng(f), { contentType: 'image/png', cacheControl: '3600' });
+        if (error) throw new Error(error.message);
+        try { await FY.rpc('set_wall_type_icon', { p_kind: k, p_path: path }); }
+        catch (e) { FY.sb.storage.from(BK).remove([path]).catch(() => {}); throw e; }
+        if (old) FY.sb.storage.from(BK).remove([old]).catch(() => {});
+        FY.toast('Icon saved.'); await draw();
+      } catch (e) { FY.toast(e.message); }
+    });
+  }
+
   // ---- Site: rooms registry + league settings ----
   async function tabSite() {
     const rooms = (await FY.q('room').select('*').order('sort')).data || [];
@@ -796,7 +847,7 @@
     });
   }
 
-  const RENDER = { members: tabMembers, pages: tabPages, humidor: tabHumidor, poker: tabPoker, league: tabLeague, tokens: tabTokens, site: tabSite };
+  const RENDER = { members: tabMembers, pages: tabPages, humidor: tabHumidor, poker: tabPoker, league: tabLeague, tokens: tabTokens, doom: tabDoom, site: tabSite };
   async function draw() {
     // A fresh pane node per draw, so each tab's listeners die with it.
     const fresh = pane.cloneNode(false);

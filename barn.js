@@ -368,7 +368,7 @@
       const cls = sub ? 'nav-sub' : 'fy-nav-item';
       const open = sub && (deep || openParent === r.parent_id) ? ' data-open="true"' : '';
       return `<a class="${cls}" href="${esc(Barn.stubPath(r))}" ${on ? 'aria-current="page"' : ''}${open} style="text-decoration:none${deep ? '; padding-left:2.25rem' : ''}">
-        <i class="${esc(r.icon)}" aria-hidden="true"></i><span style="flex:1">${esc(r.label)}</span>${tag && sub && Barn.vis(r.id, r) !== 'members' ? '<span style="font-size:var(--fs-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--neon-pink-text); text-shadow:none; opacity:.8;">admin</span>' : ''}</a>`;
+        ${r.id === 'doom' ? '<i aria-hidden="true"><svg width="1.5rem" height="1.5rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h8l6 5v6l-6 5H5zM9 8v8h3l3-3v-2l-3-3z"/></svg></i>' : `<i class="${esc(r.icon)}" aria-hidden="true"></i>`}<span style="flex:1">${esc(r.label)}</span>${tag && sub && Barn.vis(r.id, r) !== 'members' ? '<span style="font-size:var(--fs-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--neon-pink-text); text-shadow:none; opacity:.8;">admin</span>' : ''}</a>`;
     },
 
     sidebar(side, page, me, rooms, opts) {

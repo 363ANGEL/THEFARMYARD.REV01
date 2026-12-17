@@ -73,19 +73,19 @@ Deno.serve(async (req) => {
   try {
     let res: Response | null = null;
     for (let hop = 0; hop < 6; hop++) {
-      if (privateName(u.hostname) || await resolvesPrivate(u.hostname)) return reply(200, { title: "", image: "" });
+      if (privateName(u.hostname) || await resolvesPrivate(u.hostname)) return reply(200, { title: "", image: "", images: [] });
       res = await fetch(u, {
         redirect: "manual", signal: ctl.signal,
         headers: { "User-Agent": "Mozilla/5.0 (compatible; FarmyardLinkPreview/1.0)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en" },
       });
       if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-        try { u = new URL(res.headers.get("location")!, u); } catch { return reply(200, { title: "", image: "" }); }
-        if (!/^https?:$/.test(u.protocol)) return reply(200, { title: "", image: "" });
+        try { u = new URL(res.headers.get("location")!, u); } catch { return reply(200, { title: "", image: "", images: [] }); }
+        if (!/^https?:$/.test(u.protocol)) return reply(200, { title: "", image: "", images: [] });
         res = null; continue;
       }
       break;
     }
-    if (!res || !res.ok || !/html/i.test(res.headers.get("content-type") || "")) return reply(200, { title: "", image: "" });
+    if (!res || !res.ok || !/html/i.test(res.headers.get("content-type") || "")) return reply(200, { title: "", image: "", images: [] });
 
     // Read up to 400 KB: the tags we want live in <head>.
     const reader = res.body!.getReader();
@@ -95,19 +95,37 @@ Deno.serve(async (req) => {
       const r = await reader.read();
       if (r.done) break;
       got += r.value.length; html += dec.decode(r.value, { stream: true });
-      if (/<\/head>/i.test(html)) break;
+      if (got > 200_000) break;   // the head and the first stretch of the page: enough for a few candidate pictures
     }
     try { await reader.cancel(); } catch { /* done */ }
 
     const title = metaTag(html, ["og:title", "twitter:title"]) || decode(((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ""));
-    let image = metaTag(html, ["og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"]);
-    if (image) {
-      try { const iu = new URL(image, u); image = iu.protocol === "https:" ? iu.toString() : ""; } catch { image = ""; }
+    // Candidate pictures, best first: the page's own share picture(s), then the first sizeable pictures in the page. The Add a post form offers up to three.
+    const found: string[] = [];
+    const add = (raw: string) => {
+      if (!raw || found.length >= 3) return;
+      try {
+        const iu = new URL(raw, u);
+        if (iu.protocol !== "https:" || iu.toString().length > 2000 || /\.(svg|gif)(\?|$)/i.test(iu.pathname) || /(logo|sprite|icon|avatar|pixel|tracking|blank|spacer)/i.test(iu.pathname)) return;
+        const href = iu.toString(); if (!found.includes(href)) found.push(href);
+      } catch { /* skip */ }
+    };
+    for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+      const name = (tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i) || [])[1]?.toLowerCase();
+      if (!name || !["og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"].includes(name)) continue;
+      const c = (tag.match(/\bcontent\s*=\s*"([^"]*)"/i) || tag.match(/\bcontent\s*=\s*'([^']*)'/i) || [])[1];
+      if (c) add(decode(c));
     }
-    if (image.length > 2000) image = "";
-    return reply(200, { title: title.slice(0, 140), image });
+    for (const tag of html.match(/<img\b[^>]*>/gi) || []) {
+      if (found.length >= 3) break;
+      const w = Number((tag.match(/\bwidth\s*=\s*["']?(\d+)/i) || [])[1] || 0), hh = Number((tag.match(/\bheight\s*=\s*["']?(\d+)/i) || [])[1] || 0);
+      if ((w && w < 200) || (hh && hh < 150)) continue;
+      const src = (tag.match(/\bsrc\s*=\s*"([^"]+)"/i) || tag.match(/\bsrc\s*=\s*'([^']+)'/i) || [])[1];
+      if (src) add(decode(src));
+    }
+    return reply(200, { title: title.slice(0, 140), image: found[0] || "", images: found });
   } catch {
-    return reply(200, { title: "", image: "" });   // a slow or broken site is not an error: the wall falls back to the type icon
+    return reply(200, { title: "", image: "", images: [] });   // a slow or broken site is not an error: the wall falls back to the type icon
   } finally {
     clearTimeout(timer);
   }
