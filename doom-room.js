@@ -24,9 +24,9 @@
     [K('Shift'), 'Hold to run'],
     [K('Esc'), 'Menu'],
   ];
-  const KEYS_GUNS = [['1', 'Fist, chainsaw'], ['2', 'Pistol'], ['3', 'Shotgun'], ['4', 'Chaingun'], ['5', 'Rocket launcher'], ['6', 'Plasma rifle'], ['7', 'BFG 9000']]
-    .map(([k, n]) => [K(k), n]);
-  const KEYS_ALL = KEYS_MAIN.concat(KEYS_GUNS, [[K('0') + K('9'), 'Next and previous gun']]);
+  const KEYS_ALL = KEYS_MAIN.concat([
+    [K('1') + '–' + K('7'), 'Pick your gun, in this order: fist or chainsaw, pistol, shotgun, chaingun, rocket launcher, plasma rifle, BFG 9000'],
+    [K('0') + K('9'), 'Next and previous gun']]);
   const keyList = rows => `<ul class="dm-kgrid">${rows.map(([k, t]) => `<li><span class="k">${k}</span><span>${t}</span></li>`).join('')}</ul>`;
   // The short version on the briefing screen (keyboard players only; the touch pad shows instead on a phone).
   const KEYS_BRIEF = [[K('W') + K('S') + K('↑') + K('↓'), 'Move'], [K('←') + K('→'), 'Turn'], [K('A') + K('D'), 'Sidestep'], [K('Q'), 'Fire'], [K('E'), 'Use'], [K('Shift'), 'Run'], [K('1') + '–' + K('7'), 'Guns'], [K('Esc'), 'Menu']];
@@ -268,7 +268,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217a');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217b');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();

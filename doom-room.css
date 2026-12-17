@@ -159,3 +159,12 @@
 .dm-snd:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .dm-cover { padding-top: 58px; }   /* clears the sound button */
 @media (orientation: landscape) and (max-height: 500px) { .dm-cover { padding-top: 54px; } .dm-snd { min-height: 38px; top: 6px; } }
+
+/* Key table icons at double size (RAY, comment on the test link). The briefing's short list stays small. */
+.dm-keytable .dm-kgrid { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 10px 18px; }
+.dm-keytable .dm-kgrid li { gap: 14px; }
+.dm-keytable .dm-kgrid .k { min-width: 190px; gap: 6px; }
+.dm-keytable .dm-kgrid kbd { min-width: 2.2em; padding: 3px 12px 5px; font-size: 1.7em; border-radius: 9px; border-bottom-width: 4px; }
+.dm-keytable .dm-kgrid li > span:last-child { font-size: 1.05em; }
+@media (max-width: 560px) { .dm-keytable .dm-kgrid { grid-template-columns: 1fr; } .dm-keytable .dm-kgrid .k { min-width: 170px; } }
+.dm-keytable .dm-kgrid li:nth-last-child(2) { grid-column: 1 / -1; }
