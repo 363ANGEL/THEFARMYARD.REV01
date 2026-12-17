@@ -13,7 +13,7 @@
   // Used only when the database script has not been run: the page still plays, nothing saves.
   const FALLBACK = { episode: 4, map: 3, name: 'Central Computing', skill: 2, limit_secs: 300 };
 
-  // The keys the build answers to (checked against arcade/doom/source/src/m_controls.c and g_game.c); Space and the left mouse button fire through the page (see fireHold).
+  // The keys the build answers to (checked against arcade/doom/source/src/m_controls.c and g_game.c); Space and the left mouse button fire through the page (see fireHold); the mouse turns through the page too (see aim).
   // The full table as a sketch of the keyboard: keys sit where they sit on a real keyboard (RAY, comment on the test link).
   // cls: mv = movement, ac = action, sy = the rest. pos = grid row / column / row span / column span.
   const cap = (glyph, label, cls, r, c, cs) => `<div class="kc ${cls}" style="grid-row:${r};grid-column:${c}${cs ? ' / span ' + cs : ''}"><kbd>${glyph}</kbd><small>${label}</small></div>`;
@@ -22,11 +22,12 @@
       ${cap('Esc', 'Menu', 'sy', 1, 1)}${cap('1–7', 'Guns', 'sy', 1, 2, 3)}
       ${cap('Tab', 'Map', 'sy', 2, 1)}${cap('Q', 'Fire', 'ac', 2, 2)}${cap('W', 'Forward', 'mv', 2, 3)}${cap('E', 'Use', 'ac', 2, 4)}
       ${cap('A', 'Step left', 'mv', 3, 2)}${cap('S', 'Back', 'mv', 3, 3)}${cap('D', 'Step right', 'mv', 3, 4)}
-      ${cap('Shift', 'Run', 'sy', 4, 1, 2)}${cap('Space', 'Fire, or click', 'ac', 4, 3, 2)}
+      ${cap('Shift', 'Run', 'sy', 4, 1, 2)}${cap('Space', 'Fire', 'ac', 4, 3, 2)}
     </div>
     <div class="dm-kbd-arrows" role="group" aria-label="Arrow keys">
       ${cap('↑', 'Forward', 'mv', 1, 2)}
       ${cap('←', 'Turn left', 'mv', 2, 1)}${cap('↓', 'Back', 'mv', 2, 2)}${cap('→', 'Turn right', 'mv', 2, 3)}
+      ${cap('Mouse', 'Turn · click fires · Esc frees it', 'ac', 3, 1, 3)}
     </div>
   </div>`;
   let board = null, week = FALLBACK, M = null;
@@ -40,6 +41,7 @@
       <div class="dm-stage" id="dm-stage">
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
         <button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button>
+        <div class="dm-aim" id="dm-aim" hidden aria-hidden="true">Click the game to turn with the mouse</div>
         <div class="dm-clock" id="dm-clock" hidden aria-hidden="true"><span class="t" id="dm-clock-t">0:00</span><small id="dm-clock-k"></small></div>
         <div class="dm-cover" id="dm-cover">
           <div class="dm-brief" id="dm-brief"></div>
@@ -83,7 +85,7 @@
   });
   drawSound();
   // Fire on Space and on the left mouse button as well as Q (RAY, 17 Dec). Done here by sending the same key events as Q,
-  // so the engine needs no change and the mouse never turns the player. Touch taps are ignored (the pad does its own).
+  // so the engine needs no change. Touch taps are ignored (the pad does its own).
   const fireHold = (() => {
     const src = new Set();
     const send = t => document.dispatchEvent(new KeyboardEvent(t, { code: 'KeyQ', key: 'q', keyCode: 81, which: 81, bubbles: true }));
@@ -105,10 +107,45 @@
   canvasEl.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     canvasEl.focus({ preventScroll: true });
-    if (playing()) { e.preventDefault(); fireHold.on('mouse'); }
+    if (playing()) { e.preventDefault(); aim.lock(); fireHold.on('mouse'); }
   });
   window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) fireHold.off('mouse'); });
   window.addEventListener('blur', () => fireHold.clear());
+  // Mouse turning on a computer (RAY, 17 Dec): a click on the game locks the pointer, and moving the mouse turns the player left and right.
+  // A/D still sidestep and the arrow keys still turn. Esc frees the mouse (the browser does that itself); a run ending frees it too.
+  // The engine keeps only the last mouse event between two game ticks, so the movement is added up here and sent once per tick (_I_TouchMoveEvent).
+  const aim = (() => {
+    const K = 2.5, CAP = 400;                      // engine turn units per pixel (about 0.11 degrees), and the most one tick may carry
+    const canLock = !!canvasEl.requestPointerLock && window.matchMedia && matchMedia('(pointer: fine)').matches;
+    let acc = 0, lastTic = -1, raf = 0;
+    const isLocked = () => document.pointerLockElement === canvasEl;
+    const touchOn = () => $('dm-stage').classList.contains('dm-touch-on');
+    const unaccel = v => { const a = Math.abs(v), u = a > 10 ? (a - 10) / 2 + 10 : a; return Math.sign(v) * Math.round(u); };   // the engine doubles what is over 10; undo it so the turn stays even
+    const move = e => { if (playing()) acc += e.movementX || 0; };
+    const loop = () => {
+      raf = isLocked() ? requestAnimationFrame(loop) : 0;
+      if (!playing()) { acc = 0; return; }
+      const t = M._FY_Stat(3);
+      if (t === lastTic) return;                   // one event per game tick
+      lastTic = t;
+      const u = unaccel(Math.max(-CAP, Math.min(CAP, acc * K)));
+      acc = 0;
+      if (u && M._I_TouchMoveEvent) M._I_TouchMoveEvent(u, 0);
+    };
+    document.addEventListener('pointerlockchange', () => {
+      if (isLocked()) { acc = 0; lastTic = -1; document.addEventListener('mousemove', move); if (!raf) raf = requestAnimationFrame(loop); }
+      else { document.removeEventListener('mousemove', move); acc = 0; fireHold.clear(); }
+      aim.hint();
+    });
+    return {
+      lock() {
+        if (!canLock || touchOn() || isLocked() || !playing() || !$('dm-result').hidden) return;
+        try { const r = canvasEl.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+      },
+      release() { if (isLocked()) { try { document.exitPointerLock(); } catch (e) {} } },
+      hint() { const el = $('dm-aim'); if (el) el.hidden = !(canLock && !touchOn() && !isLocked() && playing() && $('dm-result').hidden); },
+    };
+  })();
   const status = t => { $('dm-status').textContent = t || ''; };
   const mmss = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const mapName = w => w.name || code(w);   // players see the map's name; the E4M3 code is only for the engine
@@ -198,6 +235,7 @@
 
   const closeRun = async (ended, d) => {
     runOpen = false;
+    aim.release();
     d.health = ended === 'death' ? 0 : Math.max(0, Math.min(200, Number(d.health != null ? d.health : M._FY_Stat(8)) || 0));   // read now: the engine moves on after this
     const sc = score(d);
     const title = ended === 'finish' ? 'You reached the exit' : ended === 'death' ? 'Run over: you died' : 'Run over: time limit reached';
@@ -252,6 +290,7 @@
 
   // The countdown over the picture: big, on phones too. It only shows while a run is open and the briefing is closed.
   setInterval(() => {
+    aim.hint();
     const el = $('dm-clock');
     if (!M || !M._FY_Stat || !runOpen || M._FY_Stat(7) !== 1 || !$('dm-cover').hidden) { el.hidden = true; return; }
     const left = Math.max(0, Math.ceil(week.limit_secs - M._FY_Stat(3) / 35));
@@ -292,7 +331,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217j');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217k');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();
