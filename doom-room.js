@@ -30,14 +30,12 @@
       ${cap('Mouse', 'Turn · click fires · Esc frees it', 'ac', 3, 1, 3)}
     </div>
   </div>`;
-  let board = null, week = FALLBACK, M = null;
+  let board = null, yearBoard = null, week = FALLBACK, M = null;
 
   main.innerHTML = `
-    <div class="fy-page dm"><div class="dm-wrap">
-      <header class="dm-head">
-        <h1>Doom</h1>
-        <p class="dm-week" id="dm-week">Loading this week's map…</p>
-      </header>
+    <div class="fy-page dm"><div id="wl-root"></div><div class="dm-wrap">
+      ${window.FYWall ? FYWall.arcadeHTML() : '<h1>Doom</h1>'}
+      <div class="dm-strip" id="dm-week" aria-label="This week"></div>
       <div class="dm-stage" id="dm-stage">
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
         <div class="dm-tools"><button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button><button type="button" class="dm-snd dm-fsb" id="dm-fs" hidden></button></div>
@@ -61,6 +59,7 @@
     </div></div>`;
 
   const $ = id => document.getElementById(id);
+  if (window.FYWall) FYWall.mount($('wl-root'), B);   // the Wall of Doom above the game (doom-wall.js)
   const touch = window.FYDoomTouch && FYDoomTouch.mount($('dm-stage'));   // phones and tablets only; does nothing on a keyboard
   // Sound on/off (music and effects together). Remembered between visits; the engine does the muting (_FY_SetMute).
   let muted = false;
@@ -182,28 +181,56 @@
   const medal = p => p === 1 ? '<i class="ph-fill ph-crown" aria-hidden="true"></i>' : '';
   const who = r => `<span class="dm-pl"><span class="mk">${medal(r.pos)}</span><span aria-hidden="true">${FY.faceRing(r, 28)}</span><span class="nm">${esc(r.nickname)}${r.member_id === B.me.id ? ' (you)' : ''}</span></span>`;
   const ENDED = { finish: 'Finished', death: 'Died', time: 'Out of time' };
+  // The heat ladder's bands (kills in a member's best run of the last 12 months, hottest first). Edit the numbers here if scores turn out higher or lower than expected.
+  const BANDS = [
+    { name: 'WHITE HOT', lo: 50, hi: 9999, c: '#fff3c4', g: 'rgba(255,243,196,.6)', r: '#fff3c4' },
+    { name: 'FURNACE', lo: 40, hi: 49, c: '#ffc45c', g: 'rgba(255,196,92,.5)', r: '#ffb02e' },
+    { name: 'MOLTEN', lo: 30, hi: 39, c: '#ff8a3d', g: 'rgba(255,138,61,.5)', r: '#ff6a1a' },
+    { name: 'EMBERS', lo: 15, hi: 29, c: '#ff6b5a', g: 'rgba(255,107,90,.45)', r: '#e0451a' },
+    { name: 'COOLING', lo: 1, hi: 14, c: '#d98aa6', g: 'rgba(217,138,166,.35)', r: '#a03a52' },
+    { name: 'NOT BURNED YET', lo: 0, hi: 0, c: '#9aa0b8', g: 'rgba(154,160,184,.25)', r: '#4a4e66' }
+  ];
+  const shortDate = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
   const drawBoards = () => {
     const el = $('dm-boards');
     if (!board) { el.innerHTML = B.leader ? '<p class="dm-empty">Scoreboard not switched on yet: run supabase/doom-scores.sql. Runs are not saved until then.</p>' : ''; return; }
-    const wk = board.weekly || [], mo = board.monthly || [], ch = board.champions || [];
-    el.innerHTML = `
+    const wk = board.weekly || [];
+    let h = `
       <div class="dm-card"><h2>This week · ${esc(mapName(week))}</h2>
         ${wk.length ? `<table class="dm-wk"><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th><th scope="col">Time</th></tr></thead><tbody>
         ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
-        <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>
-      <div class="dm-card"><h2>This month · week ${Number(week.in_month) || 1} of 4</h2>
-        ${mo.length ? `<table class="dm-mo"><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">Wins</th></tr></thead><tbody>
-        ${mo.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.points)}</b></td><td>${Number(r.wins)}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="dm-empty">No points yet this month.</p>'}
-        <p class="dm-fine">Each week: 1st 10 points, 2nd 7, 3rd 5, 4th 3, 5th 2, anyone else who played 1. This week's points are live until it closes. Month ends ${esc(when(board.month_ends_at))}.</p></div>
-      ${ch.length ? `<div class="dm-card dm-roll"><h2>Champions</h2><ul>${ch.map(c => `<li><span>Month from ${esc(month(c.month_start))}</span><b>${esc((c.names || []).join(' & '))}</b></li>`).join('')}</ul></div>` : ''}`;
+        <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>`;
+    if (!yearBoard) {
+      if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
+    } else {
+      const yr = (yearBoard.year || []).slice(0, 8), heat = yearBoard.heat || [];
+      h += `
+      <div class="dm-card"><h2>All time · last 12 months</h2>
+        ${yr.length ? `<table class="dm-yr"><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Map</th><th scope="col">When</th></tr></thead><tbody>
+        ${yr.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.kills)}</b></td><td>E${Number(r.episode)}M${Number(r.map)}</td><td>${esc(shortDate(r.at))}</td></tr>`).join('')}
+        </tbody></table>` : '<p class="dm-empty">No runs in the last 12 months.</p>'}
+        <p class="dm-fine">Top 8 shown. Each player's single highest score from any week in the last 12 months. Level on kills, the most health left wins, then the earliest run.</p></div>
+      <div class="dm-card"><div class="dm-eyebrow">EVERYONE WHO HAS JOINED</div><h3>The heat ladder</h3>
+        <p class="dm-heatnote">Every member's highest score in the last 12 months, hottest at the top. Members who have not played yet sit at the bottom.</p>
+        <div class="dm-heat">${BANDS.map((b, bi) => {
+          const mem = heat.filter(x => Number(x.kills) >= b.lo && Number(x.kills) <= b.hi);
+          if (!mem.length) return '';
+          const next = BANDS[bi + 1] ? BANDS[bi + 1].r : b.r;
+          return `<div class="dm-band"><div class="dm-rail" aria-hidden="true" style="background:linear-gradient(180deg,${b.r},${next});box-shadow:0 0 10px ${b.g}"></div>
+            <div class="dm-bandbody"><div class="dm-bandhead"><b style="color:${b.c};text-shadow:0 0 8px ${b.g}">${b.name}</b><span>${b.lo === 0 ? '0 kills' : b.hi >= 9999 ? b.lo + ' kills or more' : b.lo + ' to ' + b.hi + ' kills'} · ${mem.length} ${mem.length === 1 ? 'player' : 'players'}</span></div>
+            <div class="dm-chips">${mem.map(x => `<div class="dm-chip${x.member_id === B.me.id ? ' me' : ''}"><span aria-hidden="true">${FY.faceRing(x, 34)}</span><span class="nm">${esc(x.nickname)}${x.member_id === B.me.id ? ' (you)' : ''}</span><b style="color:${b.c}">${Number(x.kills)}</b></div>`).join('')}</div></div></div>`;
+        }).join('')}</div></div>`;
+    }
+    el.innerHTML = h;
   };
   const drawWeek = () => {
-    const nx = week.next;
-    $('dm-week').innerHTML = `This week: <b>${esc(mapName(week))}</b> on ${esc(SKILLS[week.skill] || 'skill ' + week.skill)}, ${Math.round(week.limit_secs / 60)}-minute limit.`
-      + (week.ends_at ? ` Changes ${esc(when(week.ends_at))}.` : '')
-      + (nx && nx.map ? ` Next up: ${esc(mapName(nx))}.` : '');
+    const nx = week.next, mins = Math.round(week.limit_secs / 60);
+    const chip = (k, v) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
+    $('dm-week').innerHTML = chip("This week's map", mapName(week)) + chip('Skill', SKILLS[week.skill] || 'skill ' + week.skill) + chip('Time limit', mins + (mins === 1 ? ' minute' : ' minutes'))
+      + (week.ends_at ? chip('Changes', new Date(week.ends_at).toLocaleDateString('en-GB', { weekday: 'long' })) : '')
+      + (nx && nx.map ? chip('Next up', mapName(nx)) : '');
+    const sub = $('dm-arcade-sub'); if (sub) sub.textContent = `ONE MAP A WEEK · ${mins} ${mins === 1 ? 'MINUTE' : 'MINUTES'} · MOST KILLS WINS`;
   };
   // The briefing screen (shown before every run, dismissed with GO) and the one-line goal under the picture.
   // fy.doom_map.briefing can hold this week's own text (plain; a blank line starts a new paragraph); without it, the standard one.
@@ -234,6 +261,7 @@
     const d = await FY.rpc('doom_board');
     if (!d || !d.week || !d.week.map) throw new Error('no board');
     board = d; week = d.week;
+    try { yearBoard = await FY.rpc('doom_year_board'); } catch (e) { yearBoard = null; }   // the 12-month board and heat ladder (supabase/wall-of-doom.sql); the page works without it
   };
   try { await load(); } catch (e) { console.info('Doom board not available:', e.message); board = null; }
   drawWeek(); drawBrief(); drawBoards();
