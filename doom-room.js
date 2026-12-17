@@ -22,6 +22,7 @@
     [K('Q'), 'Fire'],
     [K('E'), 'Use (doors, switches)'],
     [K('Shift'), 'Hold to run'],
+    [K('Tab'), 'Map on and off'],
     [K('Esc'), 'Menu'],
   ];
   const KEYS_ALL = KEYS_MAIN.concat([
@@ -268,7 +269,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217b');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217c');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();
