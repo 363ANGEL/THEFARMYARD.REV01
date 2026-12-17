@@ -126,12 +126,12 @@
     const wk = board.weekly || [], mo = board.monthly || [], ch = board.champions || [];
     el.innerHTML = `
       <div class="dm-card"><h2>This week · ${esc(mapName(week))}</h2>
-        ${wk.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th><th scope="col">Time</th></tr></thead><tbody>
+        ${wk.length ? `<table class="dm-wk"><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th><th scope="col">Time</th></tr></thead><tbody>
         ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
         <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>
       <div class="dm-card"><h2>This month · week ${Number(week.in_month) || 1} of 4</h2>
-        ${mo.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">Wins</th></tr></thead><tbody>
+        ${mo.length ? `<table class="dm-mo"><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">Wins</th></tr></thead><tbody>
         ${mo.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.points)}</b></td><td>${Number(r.wins)}</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No points yet this month.</p>'}
         <p class="dm-fine">Each week: 1st 10 points, 2nd 7, 3rd 5, 4th 3, 5th 2, anyone else who played 1. This week's points are live until it closes. Month ends ${esc(when(board.month_ends_at))}.</p></div>
@@ -292,7 +292,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217i');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217j');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();
