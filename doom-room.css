@@ -143,6 +143,8 @@
 .dm-snd { position: absolute; top: 8px; left: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0 12px;
   font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #c8f4f2; cursor: pointer;
   background: rgba(0,0,0,.55); border: 1px solid var(--neon-teal, #5fd3cf); border-radius: 12px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dm-aim { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 2; pointer-events: none; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(15,16,24,.78); border: 1px solid var(--rule-teal); white-space: nowrap; }
+.dm-aim[hidden] { display: none; }
 .dm-snd.off { color: #ff9fb4; border-color: var(--neon-pink-text, #e0157f); }
 .dm-snd:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .dm-cover { padding-top: 58px; }   /* clears the sound button */
