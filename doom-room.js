@@ -13,22 +13,7 @@
   // Used only when the database script has not been run: the page still plays, nothing saves.
   const FALLBACK = { episode: 4, map: 3, name: 'Central Computing', skill: 2, limit_secs: 300 };
 
-  // Every key the build answers to (checked against arcade/doom/source/src/m_controls.c and g_game.c).
-  const K = k => `<kbd>${k}</kbd>`;
-  const KEYS_MAIN = [
-    [K('W') + K('S') + K('↑') + K('↓'), 'Move forward, back'],
-    [K('←') + K('→'), 'Turn'],
-    [K('A') + K('D'), 'Sidestep'],
-    [K('Q'), 'Fire'],
-    [K('E'), 'Use (doors, switches)'],
-    [K('Shift'), 'Run'],
-    [K('Tab'), 'Map on and off'],
-    [K('Esc'), 'Menu'],
-  ];
-  const KEYS_ALL = KEYS_MAIN.concat([
-    [K('1') + '–' + K('7'), 'Pick your gun, in this order: fist or chainsaw, pistol, shotgun, chaingun, rocket launcher, plasma rifle, BFG 9000'],
-    [K('0') + K('9'), 'Next and previous gun']]);
-  const keyList = rows => `<ul class="dm-kgrid">${rows.map(([k, t]) => `<li><span class="k">${k}</span><span>${t}</span></li>`).join('')}</ul>`;
+  // The keys the build answers to (checked against arcade/doom/source/src/m_controls.c and g_game.c); Space and the left mouse button fire through the page (see fireHold).
   // The full table as a sketch of the keyboard: keys sit where they sit on a real keyboard (RAY, comment on the test link).
   // cls: mv = movement, ac = action, sy = the rest. pos = grid row / column / row span / column span.
   const cap = (glyph, label, cls, r, c, cs) => `<div class="kc ${cls}" style="grid-row:${r};grid-column:${c}${cs ? ' / span ' + cs : ''}"><kbd>${glyph}</kbd><small>${label}</small></div>`;
@@ -37,16 +22,13 @@
       ${cap('Esc', 'Menu', 'sy', 1, 1)}${cap('1–7', 'Guns', 'sy', 1, 2, 3)}
       ${cap('Tab', 'Map', 'sy', 2, 1)}${cap('Q', 'Fire', 'ac', 2, 2)}${cap('W', 'Forward', 'mv', 2, 3)}${cap('E', 'Use', 'ac', 2, 4)}
       ${cap('A', 'Step left', 'mv', 3, 2)}${cap('S', 'Back', 'mv', 3, 3)}${cap('D', 'Step right', 'mv', 3, 4)}
-      ${cap('Shift', 'Run', 'sy', 4, 1, 2)}
+      ${cap('Shift', 'Run', 'sy', 4, 1, 2)}${cap('Space', 'Fire, or click', 'ac', 4, 3, 2)}
     </div>
     <div class="dm-kbd-arrows" role="group" aria-label="Arrow keys">
       ${cap('↑', 'Forward', 'mv', 1, 2)}
       ${cap('←', 'Turn left', 'mv', 2, 1)}${cap('↓', 'Back', 'mv', 2, 2)}${cap('→', 'Turn right', 'mv', 2, 3)}
     </div>
   </div>`;
-  // The short version on the briefing screen (keyboard players only; the touch pad shows instead on a phone).
-  const KEYS_BRIEF = [[K('W') + K('S') + K('↑') + K('↓'), 'Move'], [K('←') + K('→'), 'Turn'], [K('A') + K('D'), 'Sidestep'], [K('Q'), 'Fire'], [K('E'), 'Use'], [K('Shift'), 'Run'], [K('1') + '–' + K('7'), 'Guns'], [K('Esc'), 'Menu']];
-
   let board = null, week = FALLBACK, M = null;
 
   main.innerHTML = `
@@ -61,7 +43,6 @@
         <div class="dm-clock" id="dm-clock" hidden aria-hidden="true"><span class="t" id="dm-clock-t">0:00</span><small id="dm-clock-k"></small></div>
         <div class="dm-cover" id="dm-cover">
           <div class="dm-brief" id="dm-brief"></div>
-          <div class="dm-kb" aria-label="Keyboard controls">${keyList(KEYS_BRIEF)}</div>
           <button type="button" class="dm-btn" id="dm-go" disabled>Play this week's map</button>
           <p class="dm-fine" id="dm-fine">First load downloads about 30 MB. Keyboard, or the on-screen pad on a phone.</p>
         </div>
@@ -101,6 +82,33 @@
     $('canvas').focus({ preventScroll: true });   // keep the keyboard on the game
   });
   drawSound();
+  // Fire on Space and on the left mouse button as well as Q (RAY, 17 Dec). Done here by sending the same key events as Q,
+  // so the engine needs no change and the mouse never turns the player. Touch taps are ignored (the pad does its own).
+  const fireHold = (() => {
+    const src = new Set();
+    const send = t => document.dispatchEvent(new KeyboardEvent(t, { code: 'KeyQ', key: 'q', keyCode: 81, which: 81, bubbles: true }));
+    return {
+      on(k) { if (!src.size) send('keydown'); src.add(k); },
+      off(k) { if (src.delete(k) && !src.size) send('keyup'); },
+      clear() { if (src.size) { src.clear(); send('keyup'); } },
+    };
+  })();
+  const playing = () => !!(M && M._FY_Stat && M._FY_Stat(7) === 1 && $('dm-cover').hidden);
+  const canvasEl = $('canvas');
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || e.repeat) return;
+    if (e.target !== document.body && e.target !== canvasEl) return;   // Space on a focused button still presses that button
+    e.preventDefault();                                                  // and does not scroll the page
+    if (playing()) fireHold.on('space');
+  });
+  document.addEventListener('keyup', e => { if (e.code === 'Space') fireHold.off('space'); });
+  canvasEl.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    canvasEl.focus({ preventScroll: true });
+    if (playing()) { e.preventDefault(); fireHold.on('mouse'); }
+  });
+  window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) fireHold.off('mouse'); });
+  window.addEventListener('blur', () => fireHold.clear());
   const status = t => { $('dm-status').textContent = t || ''; };
   const mmss = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const mapName = w => w.name || code(w);   // players see the map's name; the E4M3 code is only for the engine
@@ -118,8 +126,8 @@
     const wk = board.weekly || [], mo = board.monthly || [], ch = board.champions || [];
     el.innerHTML = `
       <div class="dm-card"><h2>This week · ${esc(mapName(week))}</h2>
-        ${wk.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th></tr></thead><tbody>
-        ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td></tr>`).join('')}
+        ${wk.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th><th scope="col">Time</th></tr></thead><tbody>
+        ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
         <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>
       <div class="dm-card"><h2>This month · week ${Number(week.in_month) || 1} of 4</h2>
@@ -284,7 +292,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217h');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217i');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();

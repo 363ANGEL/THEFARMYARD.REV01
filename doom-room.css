@@ -40,22 +40,10 @@
 .dm-keys p { margin: 8px 0; }
 .dm-keytable { margin: 10px 0 4px; padding: 12px 14px; border: 1px solid var(--rule-teal); border-radius: 12px; background: rgba(35,37,50,.75); }
 .dm-keytable h2 { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--neon-pink-text); }
-.dm-kgrid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 6px 14px; color: var(--fy-text); font-size: max(14px, var(--fs-sm)); }
-.dm-kgrid li { display: flex; align-items: center; gap: 10px; }
-.dm-kgrid .k { flex: 0 0 auto; min-width: 6.3em; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--fy-text-secondary); }
-.dm-kgrid kbd { display: inline-block; min-width: 1.7em; padding: 1px 7px 2px; text-align: center; font: 700 .86em/1.35 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  color: #fff; background: #0b0d14; border: 1px solid var(--neon-teal, #5fd3cf); border-bottom-width: 3px; border-radius: 6px; }
 /* Keys are for a keyboard. On a phone or tablet (the stage gets .dm-touch-on) the pad's help shows instead. */
 .dm-touchhelp { display: none; }
 .dm-stage.dm-touch-on ~ .dm-keytable { display: none; }
 .dm-stage.dm-touch-on ~ .dm-keys .dm-touchhelp { display: block; }
-.dm-kb { width: min(100%, 520px); }
-.dm-kb .dm-kgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; font-size: 12px; }
-.dm-kb .dm-kgrid li { flex-direction: column; align-items: flex-start; gap: 2px; }
-.dm-kb .dm-kgrid .k { min-width: 0; }
-.dm-kb .dm-kgrid kbd { font-size: .95em; padding: 0 5px 1px; min-width: 1.5em; }
-@media (max-width: 560px) { .dm-kb .dm-kgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.dm-touch-on .dm-kb { display: none; }
 
 .dm-boards { display: grid; gap: 16px; }
 .dm-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 14px 14px; border: 1px solid var(--rule-teal); border-radius: 12px; background: rgba(35,37,50,.75); }
@@ -161,13 +149,6 @@
 @media (orientation: landscape) and (max-height: 500px) { .dm-cover { padding-top: 54px; } .dm-snd { min-height: 38px; top: 6px; } }
 
 /* Key table icons at double size (RAY, comment on the test link). The briefing's short list stays small. */
-.dm-keytable .dm-kgrid { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 10px 18px; }
-.dm-keytable .dm-kgrid li { gap: 14px; }
-.dm-keytable .dm-kgrid .k { min-width: 190px; gap: 6px; }
-.dm-keytable .dm-kgrid kbd { min-width: 2.2em; padding: 3px 12px 5px; font-size: 1.7em; border-radius: 9px; border-bottom-width: 4px; }
-.dm-keytable .dm-kgrid li > span:last-child { font-size: 1.05em; }
-@media (max-width: 560px) { .dm-keytable .dm-kgrid { grid-template-columns: 1fr; } .dm-keytable .dm-kgrid .k { min-width: 170px; } }
-.dm-keytable .dm-kgrid li:nth-last-child(2) { grid-column: 1 / -1; }
 
 /* The keys sketched where they sit on a keyboard: letter block on the left, the arrow cluster to its right on the same bottom line.
    Scales with the width so the two always stay in one row. */
@@ -181,5 +162,3 @@
 .kc.mv { border-color: var(--neon-teal, #5fd3cf); background: rgba(95,211,207,.12); }
 .kc.ac { border-color: var(--neon-pink-text, #e0157f); background: rgba(224,21,127,.14); }
 .kc.sy { border-color: rgba(200,244,242,.4); }
-.dm-kbd-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: max(13px, var(--fs-sm)); color: var(--fy-text-secondary); }
-.dm-kbd-note kbd { font: 700 .9em ui-monospace, Menlo, Consolas, monospace; padding: 0 5px; border: 1px solid var(--neon-teal, #5fd3cf); border-radius: 5px; color: #fff; }
