@@ -13,6 +13,24 @@
   // Used only when the database script has not been run: the page still plays, nothing saves.
   const FALLBACK = { episode: 4, map: 3, name: 'Central Computing', skill: 2, limit_secs: 300 };
 
+  // Every key the build answers to (checked against arcade/doom/source/src/m_controls.c and g_game.c).
+  const K = k => `<kbd>${k}</kbd>`;
+  const KEYS_MAIN = [
+    [K('W') + K('S') + K('↑') + K('↓'), 'Move forward, back'],
+    [K('←') + K('→'), 'Turn'],
+    [K('A') + K('D'), 'Sidestep'],
+    [K('Q'), 'Fire'],
+    [K('E'), 'Use (doors, switches)'],
+    [K('Shift'), 'Hold to run'],
+    [K('Esc'), 'Menu'],
+  ];
+  const KEYS_GUNS = [['1', 'Fist, chainsaw'], ['2', 'Pistol'], ['3', 'Shotgun'], ['4', 'Chaingun'], ['5', 'Rocket launcher'], ['6', 'Plasma rifle'], ['7', 'BFG 9000']]
+    .map(([k, n]) => [K(k), n]);
+  const KEYS_ALL = KEYS_MAIN.concat(KEYS_GUNS, [[K('0') + K('9'), 'Next and previous gun']]);
+  const keyList = rows => `<ul class="dm-kgrid">${rows.map(([k, t]) => `<li><span class="k">${k}</span><span>${t}</span></li>`).join('')}</ul>`;
+  // The short version on the briefing screen (keyboard players only; the touch pad shows instead on a phone).
+  const KEYS_BRIEF = [[K('W') + K('S') + K('↑') + K('↓'), 'Move'], [K('←') + K('→'), 'Turn'], [K('A') + K('D'), 'Sidestep'], [K('Q'), 'Fire'], [K('E'), 'Use'], [K('Shift'), 'Run'], [K('1') + '–' + K('7'), 'Guns'], [K('Esc'), 'Menu']];
+
   let board = null, week = FALLBACK, M = null;
 
   main.innerHTML = `
@@ -27,27 +45,20 @@
         <div class="dm-clock" id="dm-clock" hidden aria-hidden="true"><span class="t" id="dm-clock-t">0:00</span><small id="dm-clock-k"></small></div>
         <div class="dm-cover" id="dm-cover">
           <div class="dm-brief" id="dm-brief"></div>
+          <div class="dm-kb" aria-label="Keyboard controls">${keyList(KEYS_BRIEF)}</div>
           <button type="button" class="dm-btn" id="dm-go" disabled>Play this week's map</button>
           <p class="dm-fine" id="dm-fine">First load downloads about 30 MB. Keyboard, or the on-screen pad on a phone.</p>
         </div>
       </div>
       <p class="dm-goal" id="dm-goal"></p>
+      <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyList(KEYS_ALL)}</section>
       <p class="dm-status" id="dm-status" role="status"></p>
       <p class="dm-live" id="dm-live" aria-live="off"></p>
       <section class="dm-result" id="dm-result" hidden aria-live="polite"></section>
-      <details class="dm-keys"><summary>Controls</summary>
-        <table><tbody>
-          <tr><th scope="row">Move forward and back</th><td>W and S, or the up and down arrow keys</td></tr>
-          <tr><th scope="row">Turn</th><td>Left and right arrow keys</td></tr>
-          <tr><th scope="row">Sidestep</th><td>A and D</td></tr>
-          <tr><th scope="row">Fire</th><td>Q</td></tr>
-          <tr><th scope="row">Open doors, press switches</th><td>E</td></tr>
-          <tr><th scope="row">Weapons</th><td>1 to 7, all of them from the start</td></tr>
-          <tr><th scope="row">Menu</th><td>Esc</td></tr>
-        </tbody></table>
-        <p>On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
+      <div class="dm-keys">
+        <p class="dm-touchhelp">On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
         <p>A run ends when you finish the level, die, or reach the time limit, and it is saved straight away. Dying and pressing E starts a fresh run.</p>
-      </details>
+      </div>
       <section class="dm-boards" id="dm-boards" aria-label="Scoreboards"></section>
     </div></div>`;
 
@@ -257,7 +268,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261216k');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217a');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();
