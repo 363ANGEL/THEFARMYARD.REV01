@@ -40,7 +40,7 @@
       </header>
       <div class="dm-stage" id="dm-stage">
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
-        <button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button>
+        <div class="dm-tools"><button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button><button type="button" class="dm-snd dm-fsb" id="dm-fs" hidden></button></div>
         <div class="dm-aim" id="dm-aim" hidden aria-hidden="true">Click the game to turn with the mouse</div>
         <div class="dm-clock" id="dm-clock" hidden aria-hidden="true"><span class="t" id="dm-clock-t">0:00</span><small id="dm-clock-k"></small></div>
         <div class="dm-cover" id="dm-cover">
@@ -84,6 +84,31 @@
     $('canvas').focus({ preventScroll: true });   // keep the keyboard on the game
   });
   drawSound();
+  // Full screen (RAY, 17 Dec): the stage (picture, clock, buttons, touch pad) goes full screen from a button; Esc leaves it. Hidden where the browser has no
+  // element full screen (iPhone Safari): there the picture already fills the width, and the whole width in landscape.
+  const stageEl = $('dm-stage'), fsBtn = $('dm-fs');
+  const fsReq = stageEl.requestFullscreen || stageEl.webkitRequestFullscreen;
+  const fsOk = !!fsReq && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const FSI = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+  const FSO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+  const drawFs = () => {
+    const on = fsEl() === stageEl;
+    stageEl.classList.toggle('dm-fs', on);
+    fsBtn.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
+    fsBtn.innerHTML = (on ? FSO : FSI) + '<span>' + (on ? 'Exit' : 'Full screen') + '</span>';
+    if (!on) { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {} }
+  };
+  if (fsOk) {
+    fsBtn.hidden = false; drawFs();
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => document.addEventListener(t, () => { drawFs(); $('canvas').focus({ preventScroll: true }); }));
+    fsBtn.addEventListener('click', () => {
+      if (fsEl() === stageEl) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      const r = fsReq.call(stageEl);
+      const lockLandscape = () => { try { if (stageEl.classList.contains('dm-touch-on') && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
+      if (r && r.then) r.then(lockLandscape, () => {}); else lockLandscape();
+    });
+  }
   // Fire on Space and on the left mouse button as well as Q (RAY, 17 Dec). Done here by sending the same key events as Q,
   // so the engine needs no change. Touch taps are ignored (the pad does its own).
   const fireHold = (() => {
@@ -331,7 +356,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217k');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217l');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();

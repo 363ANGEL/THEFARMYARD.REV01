@@ -2,7 +2,8 @@
    Worms Score Card (worms.css .wm-card) so the two boards read as one family. */
 
 .dm { display: block; min-width: 0; }
-.dm-wrap { max-width: 960px; margin: 0 auto; }
+.dm-wrap { max-width: none; margin: 0; }
+.dm-wrap > :not(.dm-stage) { max-width: 960px; }   /* the picture uses the whole page width; text, boards and keys keep a readable line */
 .dm * { min-width: 0; box-sizing: border-box; }
 
 .dm-head h1 { margin: 0 0 4px; font-size: max(22px, var(--fs-h1)); font-weight: 900; letter-spacing: .12em; text-transform: uppercase;
@@ -12,6 +13,11 @@
 
 .dm-stage { position: relative; background: #000; border: 1px solid var(--rule-teal); border-radius: 12px; overflow: hidden; }
 .dm-stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; image-rendering: pixelated; outline: none; }
+/* On a computer the picture is as wide as the page, but never taller than the window (less room for the heading), so all of it is in view. */
+.dm-stage:not(.dm-touch-on) { width: min(100%, max(480px, calc((100vh - 140px) * 1.6))); width: min(100%, max(480px, calc((100svh - 140px) * 1.6))); }
+/* Full screen (button top left): the stage fills the screen, the picture keeps its shape and sits in the middle. */
+.dm-stage.dm-fs { width: auto; max-width: none; margin: 0; border: 0; border-radius: 0; display: flex; flex-direction: column; justify-content: center; }
+.dm-stage.dm-fs canvas { flex: none; width: min(100%, calc(100vh * 1.6)); margin-inline: auto; }
 .dm-stage canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--neon-teal); }
 .dm-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 12px; overflow-y: auto;
   background: radial-gradient(60% 60% at 50% 45%, rgba(194,38,15,.35), rgba(0,0,0,.9)); }
@@ -140,7 +146,11 @@
 @keyframes dm-blink { 50% { opacity: .35; } }
 
 /* Sound on/off, top left of the picture (the clock is top right, the weapon buttons top centre). Above the briefing cover. */
-.dm-snd { position: absolute; top: 8px; left: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0 12px;
+.dm-tools { position: absolute; top: 8px; left: 10px; z-index: 3; display: flex; gap: 8px; }
+.dm-fsb[hidden] { display: none; }
+.dm-touch-on .dm-fsb span, .dm-fs.dm-touch-on .dm-fsb span { display: none; }   /* icon only on touch screens: the label would run into the clock and the weapon row */
+@media (max-width: 600px) { .dm-fsb span { display: none; } }
+.dm-snd { display: inline-flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0 12px;
   font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #c8f4f2; cursor: pointer;
   background: rgba(0,0,0,.55); border: 1px solid var(--neon-teal, #5fd3cf); border-radius: 12px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .dm-aim { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 2; pointer-events: none; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(15,16,24,.78); border: 1px solid var(--rule-teal); white-space: nowrap; }
@@ -148,7 +158,7 @@
 .dm-snd.off { color: #ff9fb4; border-color: var(--neon-pink-text, #e0157f); }
 .dm-snd:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .dm-cover { padding-top: 58px; }   /* clears the sound button */
-@media (orientation: landscape) and (max-height: 500px) { .dm-cover { padding-top: 54px; } .dm-snd { min-height: 38px; top: 6px; } }
+@media (orientation: landscape) and (max-height: 500px) { .dm-cover { padding-top: 54px; } .dm-snd { min-height: 38px; } .dm-tools { top: 6px; } }
 
 /* Key table icons at double size (RAY, comment on the test link). The briefing's short list stays small. */
 
