@@ -73,7 +73,6 @@
       <section class="dm-result" id="dm-result" hidden aria-live="polite"></section>
       <div class="dm-keys">
         <p class="dm-touchhelp">On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
-        <p>A run ends when you finish the level, die, or reach the time limit, and it is saved straight away. Dying and pressing E starts a fresh run.</p>
       </div>
       <section class="dm-boards" id="dm-boards" aria-label="Scoreboards"></section>
     </div></div>`;
@@ -147,10 +146,10 @@
       return;
     }
     $('dm-brief').innerHTML = `<h2>Your mission</h2><ul>
-      <li><b>Goal:</b> kill as many monsters as you can in ${esc(week.name || code(week))} (${esc(code(week))}) before you die or the ${mins}-minute clock runs out.</li>
+      <li><b>Goal:</b> kill as many monsters as you can in ${esc(week.name || code(week))} (${esc(code(week))}) before you die or the ${mins}-minute clock runs out. Saved when it ends.</li>
       <li><b>Score:</b> one point for every monster killed. Level on kills? The most health left at the end wins, and dead counts as zero. Reaching the exit ends your run, so only leave when you are done.</li>
       <li><b>Tip:</b> you start with every weapon and full ammo, chaingun in hand. Switch guns with 1 to 7.</li></ul>`;
-    $('dm-goal').innerHTML = `<b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out.`;
+    $('dm-goal').innerHTML = `<b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out. Saved when it ends.`;
   };
   // Back to the briefing for another go (the engine stays loaded behind it).
   const showBrief = () => {
@@ -284,7 +283,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217e');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217f');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();
