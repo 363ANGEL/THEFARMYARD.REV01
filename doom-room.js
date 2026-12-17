@@ -1,0 +1,314 @@
+/* Doom (RAY, 15 Dec). One Freedoom map a week, every weapon from the start, one fixed skill. A run ends three
+   ways (finish, die, time limit) and every ending is saved with its raw stats. The week's map, skill and limit
+   come from fy.doom_board (supabase/doom-scores.sql), worked out from the date, so nothing needs switching.
+   Objective (RAY, 16 Dec): kill the most monsters before dying or the clock running out. Score = kills. A tie goes to the run with the
+   most health left at the end (dead = 0), then the earlier post (the order is in fy._doom_places; the score is set in fy.record_doom_run).
+   The engine (arcade/doom/) is WebDOOM with the Farmyard changes: _FY_Stat(n), _FY_EndRun(), every weapon (chaingun in hand) at spawn. */
+(async function () {
+  const B = await Barn.open('doom'); if (!B) return;
+  const { main } = B;
+  const esc = FY.esc;
+  const ENGINE = 'arcade/doom/';
+  const SKILLS = ["I'm too young to die", 'Hey, not too rough', 'Hurt me plenty', 'Ultra-Violence', 'Nightmare'];
+  // Used only when the database script has not been run: the page still plays, nothing saves.
+  const FALLBACK = { episode: 4, map: 3, name: 'Central Computing', skill: 2, limit_secs: 300 };
+
+  // The keys the build answers to (checked against arcade/doom/source/src/m_controls.c and g_game.c); Space and the left mouse button fire through the page (see fireHold).
+  // The full table as a sketch of the keyboard: keys sit where they sit on a real keyboard (RAY, comment on the test link).
+  // cls: mv = movement, ac = action, sy = the rest. pos = grid row / column / row span / column span.
+  const cap = (glyph, label, cls, r, c, cs) => `<div class="kc ${cls}" style="grid-row:${r};grid-column:${c}${cs ? ' / span ' + cs : ''}"><kbd>${glyph}</kbd><small>${label}</small></div>`;
+  const keyboard = () => `<div class="dm-kbd">
+    <div class="dm-kbd-main" role="group" aria-label="Letter keys">
+      ${cap('Esc', 'Menu', 'sy', 1, 1)}${cap('1–7', 'Guns', 'sy', 1, 2, 3)}
+      ${cap('Tab', 'Map', 'sy', 2, 1)}${cap('Q', 'Fire', 'ac', 2, 2)}${cap('W', 'Forward', 'mv', 2, 3)}${cap('E', 'Use', 'ac', 2, 4)}
+      ${cap('A', 'Step left', 'mv', 3, 2)}${cap('S', 'Back', 'mv', 3, 3)}${cap('D', 'Step right', 'mv', 3, 4)}
+      ${cap('Shift', 'Run', 'sy', 4, 1, 2)}${cap('Space', 'Fire, or click', 'ac', 4, 3, 2)}
+    </div>
+    <div class="dm-kbd-arrows" role="group" aria-label="Arrow keys">
+      ${cap('↑', 'Forward', 'mv', 1, 2)}
+      ${cap('←', 'Turn left', 'mv', 2, 1)}${cap('↓', 'Back', 'mv', 2, 2)}${cap('→', 'Turn right', 'mv', 2, 3)}
+    </div>
+  </div>`;
+  let board = null, week = FALLBACK, M = null;
+
+  main.innerHTML = `
+    <div class="fy-page dm"><div class="dm-wrap">
+      <header class="dm-head">
+        <h1>Doom</h1>
+        <p class="dm-week" id="dm-week">Loading this week's map…</p>
+      </header>
+      <div class="dm-stage" id="dm-stage">
+        <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
+        <button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button>
+        <div class="dm-clock" id="dm-clock" hidden aria-hidden="true"><span class="t" id="dm-clock-t">0:00</span><small id="dm-clock-k"></small></div>
+        <div class="dm-cover" id="dm-cover">
+          <div class="dm-brief" id="dm-brief"></div>
+          <button type="button" class="dm-btn" id="dm-go" disabled>Play this week's map</button>
+          <p class="dm-fine" id="dm-fine">First load downloads about 30 MB. Keyboard, or the on-screen pad on a phone.</p>
+        </div>
+      </div>
+      <p class="dm-goal" id="dm-goal"></p>
+      <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
+      <p class="dm-status" id="dm-status" role="status"></p>
+      <p class="dm-live" id="dm-live" aria-live="off"></p>
+      <section class="dm-result" id="dm-result" hidden aria-live="polite"></section>
+      <div class="dm-keys">
+        <p class="dm-touchhelp">On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
+      </div>
+      <section class="dm-boards" id="dm-boards" aria-label="Scoreboards"></section>
+    </div></div>`;
+
+  const $ = id => document.getElementById(id);
+  const touch = window.FYDoomTouch && FYDoomTouch.mount($('dm-stage'));   // phones and tablets only; does nothing on a keyboard
+  // Sound on/off (music and effects together). Remembered between visits; the engine does the muting (_FY_SetMute).
+  let muted = false;
+  try { muted = localStorage.getItem('fy.doom.muted') === '1'; } catch (e) {}
+  const SPK = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/>';
+  const drawSound = () => {
+    const b = $('dm-snd');
+    b.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    b.setAttribute('aria-label', muted ? 'Sound is off. Turn sound on' : 'Sound is on. Turn sound off');
+    b.classList.toggle('off', muted);
+    b.innerHTML = SPK + (muted
+      ? '<path d="M15 9l6 6M21 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
+      : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>') +
+      '</svg><span>' + (muted ? 'Off' : 'On') + '</span>';
+  };
+  const applySound = () => { try { if (M && M._FY_SetMute) M._FY_SetMute(muted ? 1 : 0); } catch (e) {} };
+  $('dm-snd').addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('fy.doom.muted', muted ? '1' : '0'); } catch (e) {}
+    drawSound(); applySound();
+    $('canvas').focus({ preventScroll: true });   // keep the keyboard on the game
+  });
+  drawSound();
+  // Fire on Space and on the left mouse button as well as Q (RAY, 17 Dec). Done here by sending the same key events as Q,
+  // so the engine needs no change and the mouse never turns the player. Touch taps are ignored (the pad does its own).
+  const fireHold = (() => {
+    const src = new Set();
+    const send = t => document.dispatchEvent(new KeyboardEvent(t, { code: 'KeyQ', key: 'q', keyCode: 81, which: 81, bubbles: true }));
+    return {
+      on(k) { if (!src.size) send('keydown'); src.add(k); },
+      off(k) { if (src.delete(k) && !src.size) send('keyup'); },
+      clear() { if (src.size) { src.clear(); send('keyup'); } },
+    };
+  })();
+  const playing = () => !!(M && M._FY_Stat && M._FY_Stat(7) === 1 && $('dm-cover').hidden);
+  const canvasEl = $('canvas');
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || e.repeat) return;
+    if (e.target !== document.body && e.target !== canvasEl) return;   // Space on a focused button still presses that button
+    e.preventDefault();                                                  // and does not scroll the page
+    if (playing()) fireHold.on('space');
+  });
+  document.addEventListener('keyup', e => { if (e.code === 'Space') fireHold.off('space'); });
+  canvasEl.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    canvasEl.focus({ preventScroll: true });
+    if (playing()) { e.preventDefault(); fireHold.on('mouse'); }
+  });
+  window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) fireHold.off('mouse'); });
+  window.addEventListener('blur', () => fireHold.clear());
+  const status = t => { $('dm-status').textContent = t || ''; };
+  const mmss = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const mapName = w => w.name || code(w);   // players see the map's name; the E4M3 code is only for the engine
+  const code = w => 'E' + w.episode + 'M' + w.map;
+  const when = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  const month = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+
+  // ---- Boards ------------------------------------------------------------------
+  const medal = p => p === 1 ? '<i class="ph-fill ph-crown" aria-hidden="true"></i>' : '';
+  const who = r => `<span class="dm-pl"><span class="mk">${medal(r.pos)}</span><span aria-hidden="true">${FY.faceRing(r, 28)}</span><span class="nm">${esc(r.nickname)}${r.member_id === B.me.id ? ' (you)' : ''}</span></span>`;
+  const ENDED = { finish: 'Finished', death: 'Died', time: 'Out of time' };
+  const drawBoards = () => {
+    const el = $('dm-boards');
+    if (!board) { el.innerHTML = B.leader ? '<p class="dm-empty">Scoreboard not switched on yet: run supabase/doom-scores.sql. Runs are not saved until then.</p>' : ''; return; }
+    const wk = board.weekly || [], mo = board.monthly || [], ch = board.champions || [];
+    el.innerHTML = `
+      <div class="dm-card"><h2>This week · ${esc(mapName(week))}</h2>
+        ${wk.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th><th scope="col">Time</th></tr></thead><tbody>
+        ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
+        </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
+        <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>
+      <div class="dm-card"><h2>This month · week ${Number(week.in_month) || 1} of 4</h2>
+        ${mo.length ? `<table><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">Wins</th></tr></thead><tbody>
+        ${mo.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.points)}</b></td><td>${Number(r.wins)}</td></tr>`).join('')}
+        </tbody></table>` : '<p class="dm-empty">No points yet this month.</p>'}
+        <p class="dm-fine">Each week: 1st 10 points, 2nd 7, 3rd 5, 4th 3, 5th 2, anyone else who played 1. This week's points are live until it closes. Month ends ${esc(when(board.month_ends_at))}.</p></div>
+      ${ch.length ? `<div class="dm-card dm-roll"><h2>Champions</h2><ul>${ch.map(c => `<li><span>Month from ${esc(month(c.month_start))}</span><b>${esc((c.names || []).join(' & '))}</b></li>`).join('')}</ul></div>` : ''}`;
+  };
+  const drawWeek = () => {
+    const nx = week.next;
+    $('dm-week').innerHTML = `This week: <b>${esc(mapName(week))}</b> on ${esc(SKILLS[week.skill] || 'skill ' + week.skill)}, ${Math.round(week.limit_secs / 60)}-minute limit.`
+      + (week.ends_at ? ` Changes ${esc(when(week.ends_at))}.` : '')
+      + (nx && nx.map ? ` Next up: ${esc(mapName(nx))}.` : '');
+  };
+  // The briefing screen (shown before every run, dismissed with GO) and the one-line goal under the picture.
+  // fy.doom_map.briefing can hold this week's own text (plain; a blank line starts a new paragraph); without it, the standard one.
+  const drawBrief = () => {
+    const mins = Math.round(week.limit_secs / 60), custom = (week.briefing || '').trim();
+    if (custom) {
+      const paras = custom.split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
+      $('dm-brief').innerHTML = `<h2>Your mission</h2><div class="dm-brief-own">${paras.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
+      const first = paras[0] || '';
+      $('dm-goal').innerHTML = `<b>Goal:</b> ${esc(first.length > 170 ? first.slice(0, 167) + '…' : first)}`;
+      return;
+    }
+    $('dm-brief').innerHTML = `<h2>Your mission</h2><ul>
+      <li><b>Goal:</b> kill as many monsters as you can in ${esc(mapName(week))} before you die or the ${mins}-minute clock runs out. Saved when it ends.</li>
+      <li><b>Score:</b> one point for every monster killed. Level on kills? The most health left at the end wins, and dead counts as zero. Reaching the exit ends your run, so only leave when you are done.</li>
+      <li><b>Tip:</b> you start with every weapon and full ammo, chaingun in hand. Switch guns with 1 to 7.</li></ul>`;
+    $('dm-goal').innerHTML = `<b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out. Saved when it ends.`;
+  };
+  // Back to the briefing for another go (the engine stays loaded behind it).
+  const showBrief = () => {
+    $('dm-result').hidden = true;
+    $('dm-cover').hidden = false;
+    const go = $('dm-go'); go.disabled = false; go.textContent = 'Go';
+    $('dm-fine').hidden = true;
+    go.focus();
+  };
+  const load = async () => {
+    const d = await FY.rpc('doom_board');
+    if (!d || !d.week || !d.week.map) throw new Error('no board');
+    board = d; week = d.week;
+  };
+  try { await load(); } catch (e) { console.info('Doom board not available:', e.message); board = null; }
+  drawWeek(); drawBrief(); drawBoards();
+  $('dm-go').disabled = false;
+  // Live: the board refreshes after each of your runs and every 30 seconds while the page is open.
+  setInterval(async () => {
+    if (document.visibilityState !== 'visible' || !board) return;
+    const before = week.no;
+    try { await load(); drawBoards(); if (week.no !== before) { drawWeek(); drawBrief(); } } catch (e) { /* keep the last board */ }
+  }, 30000);
+
+  // ---- Runs --------------------------------------------------------------------
+  let cur = null, lastMap = '', runOpen = false;
+  const isWeek = () => !!cur && cur.skill === week.skill && cur.episode === week.episode && cur.map === week.map && lastMap.indexOf(code(week)) === 0;
+  document.addEventListener('G_InitNew', e => { cur = e.detail; });
+  document.addEventListener('G_DoLoadLevel', e => { lastMap = e.detail.mapname || ''; });
+
+  // The score is the kills. (fy.record_doom_run works it out again on the server, so this is for show.)
+  const score = d => d.killcount;
+  const snapshot = () => {
+    const f = M._FY_Stat;
+    return { killcount: f(0), itemcount: f(1), secretcount: f(2), leveltime: f(3) / 35, maxkills: f(4), maxitems: f(5), maxsecret: f(6), health: Math.max(0, f(8)) };
+  };
+
+  const closeRun = async (ended, d) => {
+    runOpen = false;
+    d.health = ended === 'death' ? 0 : Math.max(0, Math.min(200, Number(d.health != null ? d.health : M._FY_Stat(8)) || 0));   // read now: the engine moves on after this
+    const sc = score(d);
+    const title = ended === 'finish' ? 'You reached the exit' : ended === 'death' ? 'Run over: you died' : 'Run over: time limit reached';
+    const box = $('dm-result');
+    const line = (k, v) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`;
+    box.className = 'dm-result' + (ended === 'finish' ? '' : ' over');
+    box.innerHTML = `<h2>${esc(title)}</h2><table><tbody>
+      ${line('Time', mmss(d.leveltime))}${line('Health left', d.health + '%')}${line('Monsters left', String(Math.max(0, d.maxkills - d.killcount)))}
+      <tr class="total"><th scope="row">Kills</th><td>${sc}</td></tr></tbody></table>
+      <p class="dm-save" id="dm-save">${board ? 'Saving…' : 'Not saved: the scoreboard is not switched on yet.'}</p>
+      <button type="button" class="dm-btn" id="dm-again">Play again</button>`;
+    box.hidden = false;
+    $('dm-again').addEventListener('click', showBrief);
+    if (!board) return;
+    try {
+      await FY.rpc('record_doom_run', {
+        p_episode: week.episode, p_map: week.map, p_skill: week.skill, p_ended: ended, p_secs: Math.round(d.leveltime * 100) / 100,
+        p_kills: d.killcount, p_max_kills: d.maxkills, p_items: d.itemcount, p_max_items: d.maxitems,
+        p_secrets: d.secretcount, p_max_secrets: d.maxsecret, p_score: sc, p_health: d.health });
+      const best = board.mine && board.mine.best;
+      $('dm-save').textContent = best == null || sc > best ? 'Saved. Your best this week.' : 'Saved. Your best this week is still ' + best + '.';
+    } catch (e) {
+      $('dm-save').textContent = /^previewing/.test(e.message) ? 'Previewing another member, so nothing saves.' : 'Not saved: ' + e.message;
+      return;
+    }
+    try { await load(); drawBoards(); } catch (e) { FY.toast('Saved, but the board did not refresh. Reload the page.'); }
+  };
+
+  document.addEventListener('G_DoCompleted', e => {
+    if (!runOpen) return;
+    closeRun('finish', e.detail);
+  });
+
+  // Once a second: the live line, and the run closes on death or at the time limit.
+  setInterval(() => {
+    const live = $('dm-live');
+    if (!M || !M._FY_Stat || M._FY_Stat(7) !== 1) { live.textContent = ''; return; }
+    const d = snapshot(), dead = M._FY_Stat(9) === 1;
+    if (!runOpen && !dead && d.leveltime < 2) {
+      if (isWeek()) { runOpen = true; $('dm-result').hidden = true; }
+    }
+    if (runOpen) {
+      live.textContent = `Run ${mmss(d.leveltime)} of ${mmss(week.limit_secs)} · kills ${d.killcount}/${d.maxkills}`;
+      if (dead) closeRun('death', d);
+      else if (d.leveltime >= week.limit_secs) { closeRun('time', d); M._FY_EndRun(); }
+    } else if (!isWeek()) {
+      live.textContent = `Not scored: this week is ${mapName(week)} on ${SKILLS[week.skill]}. Press Play again to go back to it.`;
+    } else {
+      live.textContent = 'Run over. Press Play again, or die and press E, for a new run.';
+    }
+  }, 1000);
+
+  // The countdown over the picture: big, on phones too. It only shows while a run is open and the briefing is closed.
+  setInterval(() => {
+    const el = $('dm-clock');
+    if (!M || !M._FY_Stat || !runOpen || M._FY_Stat(7) !== 1 || !$('dm-cover').hidden) { el.hidden = true; return; }
+    const left = Math.max(0, Math.ceil(week.limit_secs - M._FY_Stat(3) / 35));
+    $('dm-clock-t').textContent = mmss(left);
+    $('dm-clock-k').textContent = 'KILLS ' + M._FY_Stat(0) + ' / ' + M._FY_Stat(4);
+    el.classList.toggle('low', left <= 60);
+    el.classList.toggle('last', left <= 10);
+    el.hidden = false;
+  }, 250);
+
+  // Straight into this week's map at this week's skill, skipping the game's own menus.
+  function newGame() {
+    if (!M) return;
+    $('dm-result').hidden = true;
+    M._G_InitNew(week.skill, week.episode, week.map);
+    $('canvas').focus();
+    if (touch && touch.isOn()) $('dm-stage').scrollIntoView({ block: 'start' });
+  }
+
+  const fetchWithProgress = async (url, label) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(label + ' failed to download (' + res.status + ')');
+    const total = +res.headers.get('Content-Length') || 0;
+    const reader = res.body.getReader(), chunks = []; let got = 0;
+    for (;;) {
+      const r = await reader.read(); if (r.done) break;
+      chunks.push(r.value); got += r.value.length;
+      status(label + ': ' + (total ? Math.round(got / total * 100) + '%' : Math.round(got / 1048576) + ' MB'));
+    }
+    const out = new Uint8Array(got); let off = 0;
+    chunks.forEach(c => { out.set(c, off); off += c.length; });
+    return out;
+  };
+  const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('the game engine did not load')); document.head.appendChild(s); });
+
+  $('dm-go').addEventListener('click', async function () {
+    if (M) { $('dm-cover').hidden = true; newGame(); return; }   // engine already loaded: GO on a later briefing
+    this.disabled = true;
+    try {
+      status('Loading the game engine…');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217i');
+      M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
+      window.M = M;
+      applySound();
+      const wad = await fetchWithProgress(ENGINE + 'freedoom1.wad', 'Downloading the levels');
+      M.FS.writeFile('/freedoom1.wad', wad);
+      $('dm-cover').hidden = true;
+      status('');
+      this.disabled = false;
+      this.textContent = 'Go';
+      $('dm-fine').hidden = true;
+      M._start();
+      // The engine needs a moment to reach its title screen before a new game can start.
+      setTimeout(newGame, 1200);
+    } catch (err) {
+      status('Could not start: ' + err.message);
+      this.disabled = false;
+    }
+  });
+})();

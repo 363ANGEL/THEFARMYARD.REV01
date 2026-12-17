@@ -1357,3 +1357,81 @@ begin
   select count(*) into n from fy.event; assert n = e0, 'no events written';
   raise notice 'WORMS SCORE CARD TESTS PASSED';
 end $$;
+
+-- ---- Doom room (doom-scores.sql) ----
+do $$
+declare w record; b jsonb; ray uuid;
+        u_ray constant uuid := '00000000-0000-0000-0000-000000000001';
+        u_sock constant uuid := '00000000-0000-0000-0000-000000000002';
+        u_pants constant uuid := '00000000-0000-0000-0000-000000000003';
+begin
+  perform pg_temp.as_owner();
+  select id into ray from fy.member where user_id = u_ray;
+  -- The rota: weeks run Monday to Monday, UK time, from 14 Dec 2026 on E4M3, and wrap after 24 maps.
+  select * into w from fy._doom_week('2026-12-14 00:30+00'); assert w.week_no = 0 and w.episode = 4 and w.map = 3, 'week 0 is E4M3';
+  select * into w from fy._doom_week('2026-12-13 23:59+00'); assert w.week_no = 0, 'before the epoch counts as week 0';
+  select * into w from fy._doom_week('2026-12-21 00:00+00'); assert w.week_no = 1 and w.episode = 1 and w.map = 2, 'week 1 is E1M2';
+  select * into w from fy._doom_week('2027-03-28 23:30+00'); assert w.week_no = 15, 'BST: Monday 00:30 UK is the new week';
+  select * into w from fy._doom_week(('2026-12-14'::date + 24 * 7)::timestamp at time zone 'Europe/London'); assert w.week_no = 24 and w.episode = 4 and w.map = 3, 'wraps after 24';
+
+  -- Closed tables; anon and non-members get nothing.
+  perform pg_temp.as_user(u_sock);
+  begin perform 1 from fy.doom_run; raise exception 'should have failed: direct read';
+  exception when insufficient_privilege then null; end;
+  begin insert into fy.doom_run (league_id, member_id, week_start, episode, map, skill, ended, secs, kills, max_kills, items, max_items, secrets, max_secrets, score)
+    values (fy._league(), ray, '2026-12-14', 4, 3, 2, 'finish', 1, 0, 0, 0, 0, 0, 0, 1); raise exception 'should have failed: direct write';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_anon();
+  begin perform fy.doom_board(); raise exception 'should have failed: anon board';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_user('00000000-0000-0000-0000-0000000000ff');
+  assert fy.doom_board() is null, 'a non-member reads nothing';
+  begin perform fy.record_doom_run(1, 1, 2, 'finish', 1, 1, 1, 1, 1, 1, 1, 1); raise exception 'should have failed: non-member save';
+  exception when insufficient_privilege then null; end;
+
+  -- Saving: only this week's map and skill; runs go under the caller's own name.
+  perform pg_temp.as_owner();
+  select * into w from fy._doom_week(now());
+  perform pg_temp.as_user(u_sock);
+  begin perform fy.record_doom_run(w.episode, w.map, 3, 'finish', 100, 1, 1, 1, 1, 1, 1, 10); raise exception 'should have failed: wrong skill';
+  exception when others then if sqlerrm not like 'not scored%' then raise; end if; end;
+  begin perform fy.record_doom_run(w.episode, w.map, 2, 'quit', 100, 1, 1, 1, 1, 1, 1, 10); raise exception 'should have failed: bad ending';
+  exception when check_violation then null; end;
+  -- Objective: most kills. Score = kills (the p_score sent is ignored). A tie goes to the most health left at the end (dead = 0).
+  perform fy.record_doom_run(w.episode, w.map, 2, 'time', 300, 100, 203, 10, 64, 3, 11, 7777, 80);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 100, 50, 203, 10, 64, 1, 11, 7777, 0);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 5, 1, 203, 10, 64, 0, 11, 0, 999);   -- health is kept within 0 to 200
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 6, 1, 203, 10, 64, 0, 11, 0, -5);
+  perform pg_temp.as_owner();
+  assert (select score from fy.doom_run where kills = 100 and secs = 300) = 100, 'score is the kills, whatever the page sent';
+  assert (select max(health) from fy.doom_run where secs = 5) = 200 and (select min(health) from fy.doom_run where secs = 6) = 0, 'health clamped';
+  perform pg_temp.as_user(u_pants);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'finish', 250, 100, 203, 10, 64, 0, 11, 0, 100);
+  perform pg_temp.as_user(u_ray);
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 200, 100, 203, 10, 64, 0, 11, 0, 0);
+
+  -- Same kills all round: most health left leads (100, then 80), the one who died is last (0).
+  b := fy.doom_board();
+  assert jsonb_array_length(b->'weekly') = 3, 'three on the week';
+  assert (b->'weekly'->0->>'member_id')::uuid = (select id from fy.member where user_id = u_pants) and (b->'weekly'->0->>'health')::int = 100, 'most health leads';
+  assert (b->'weekly'->1->>'runs')::int = 4 and (b->'weekly'->1->>'score')::int = 100 and (b->'weekly'->1->>'health')::int = 80, 'best run kept, runs counted';
+  assert (b->'weekly'->2->>'member_id')::uuid = ray, 'dead ranks last on equal kills';
+  assert (b->'monthly'->0->>'points')::int = 10 and (b->'monthly'->1->>'points')::int = 7 and (b->'monthly'->2->>'points')::int = 5, 'placement points';
+  assert (b->'mine'->>'runs')::int = 1 and (b->'mine'->>'best')::int = 100, 'my runs';
+
+  -- More kills beats everything, dead or alive.
+  perform fy.record_doom_run(w.episode, w.map, 2, 'death', 400, 101, 203, 10, 64, 0, 11, 0, 0);
+  b := fy.doom_board();
+  assert (b->'weekly'->0->>'member_id')::uuid = ray and (b->'weekly'->0->>'score')::int = 101, 'one more kill beats a survivor';
+
+  -- The briefing: null until someone writes one for the week's map, then it comes back with the board.
+  assert b->'week' ? 'briefing' and b->'week'->>'briefing' is null, 'no briefing by default';
+  perform pg_temp.as_owner();
+  update fy.doom_map set briefing = 'Find the exit.' where slot = 1;
+  perform pg_temp.as_user(u_ray);
+  b := fy.doom_board();
+  assert b->'week'->>'briefing' = 'Find the exit.', 'this week''s briefing comes back with the board';
+  perform pg_temp.as_owner();
+  update fy.doom_map set briefing = null where slot = 1;
+  raise notice 'DOOM TESTS PASSED';
+end $$;
