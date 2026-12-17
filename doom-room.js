@@ -284,7 +284,7 @@
     this.disabled = true;
     try {
       status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217g');
+      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217h');
       M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
       window.M = M;
       applySound();
