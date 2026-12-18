@@ -4,7 +4,7 @@
    Until that script has been run the button is hidden (admins get a note). */
 window.FYWager = (function () {
   const esc = s => FY.esc(s);
-  const RULES = 'IOU\u2019S are the sites digital currency. Your site wide score will total your standing and debits across all games. Scores can be settled by the revo link n your profile page.';
+  const RULES = 'IOU\u2019S are the sites digital currency. Your site wide score will total your standing and debits across all games. Scores can be settled by the revo link on your profile page.';
   const COIN = 'assets/iou.coin.pink.sm.png';
   const DAY = 86400000;
 
