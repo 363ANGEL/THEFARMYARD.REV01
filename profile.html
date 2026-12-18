@@ -131,7 +131,7 @@ const MCOLS ='id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,b
   }
   const LIVE = ['open', 'marked_paid', 'disputed'];
   const tkOf = i => i.amount * (i.event_id && events[i.event_id]?.type_key === 'poker' ? 5 : 1);
-  const roomOf = i => i.event_id ? (events[i.event_id]?.type_key || 'event') : 'correction';
+  const roomOf = i => i.event_id ? (events[i.event_id]?.type_key || 'event') : (i.room === 'doom' ? 'doom' : 'correction');   // doom = Doom wager debts (supabase/wall-of-doom-4.sql)
 
   // ---- Stats ----
   const pokerPos = (() => {
@@ -188,7 +188,7 @@ const MCOLS ='id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,b
         <span style="display:flex;gap:6px">${payBtn}<button type="button" class="rcv" data-paid="${p.other}" title="Tell ${esc(nick(p.other))} you have paid">Paid</button></span></div>`;
     }).join('');
     // Per-league strip: all-time tk and live owes/owed by room.
-    const leagues = [['poker', 'Poker', 'ph ph-club'], ['football', 'Football', 'ph ph-soccer-ball']].filter(([key]) => key !== 'football' || fbPublic).map(([key, label, icon]) => {
+    const leagues = [['poker', 'Poker', 'ph ph-club'], ['football', 'Football', 'ph ph-soccer-ball'], ['doom', 'Doom wagers', 'ph ph-skull']].filter(([key]) => (key !== 'football' || fbPublic) && (key !== 'doom' || D.ious.some(i => roomOf(i) === 'doom'))).map(([key, label, icon]) => {
       const tkAll = D.ious.filter(i => roomOf(i) === key && i.payee_id === subject.id).reduce((s, i) => s + tkOf(i), 0);
       const o = D.ious.filter(i => roomOf(i) === key && LIVE.includes(i.state) && i.payer_id === subject.id).reduce((s, i) => s + tkOf(i), 0);
       const d2 = D.ious.filter(i => roomOf(i) === key && LIVE.includes(i.state) && i.payee_id === subject.id).reduce((s, i) => s + tkOf(i), 0);

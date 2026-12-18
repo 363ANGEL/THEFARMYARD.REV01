@@ -50,6 +50,7 @@
         <div class="dm-result" id="dm-result" hidden role="dialog" aria-live="polite" aria-labelledby="dm-rt"></div>
       </div>
       <section class="dm-strip" id="dm-week" aria-label="This week"></section>
+      <div id="dm-wager"></div>
       <div class="dm-goalbox" id="dm-goal"></div>
       <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
       <p class="dm-status" id="dm-status" role="status"></p>
@@ -63,6 +64,7 @@
 
   const $ = id => document.getElementById(id);
   if (window.FYWall) FYWall.mount($('wl-root'), B);   // the Wall of Doom above the game (doom-wall.js)
+  if (window.FYWager) FYWager.mount($('dm-wager'), B);   // the wager button under the week boxes (doom-wager.js, supabase/wall-of-doom-4.sql)
   const touch = window.FYDoomTouch && FYDoomTouch.mount($('dm-stage'));   // phones and tablets only; does nothing on a keyboard
   // Sound on/off (music and effects together). Remembered between visits; the engine does the muting (_FY_SetMute).
   let muted = false;
