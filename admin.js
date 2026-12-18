@@ -770,8 +770,49 @@
     });
   }
 
+  // ---- Doom wagers (RAY, 18 Dec): change the stake or week of an open wager, cancel one, see the results. Supabase: supabase/wall-of-doom-4.sql ----
+  async function wagerCard() {
+    let list; try { list = await FY.rpc('admin_doom_wagers'); } catch (e) { list = null; }
+    if (!Array.isArray(list)) return { html: '<div class="acard"><span class="t-module">Doom wagers</span><span>Not switched on yet: run supabase/wall-of-doom-4.sql.</span></div>', bind() {} };
+    const DAY = 86400000, ms = d => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y, m - 1, dd); }, ymd = t => new Date(t).toISOString().slice(0, 10);
+    const wk = d => { const th = ms(d) + 3 * DAY, y = new Date(th).getUTCFullYear(), j = Date.UTC(y, 0, 4), jm = j - ((new Date(j).getUTCDay() + 6) % 7) * DAY; return { y, w: 1 + Math.round((ms(d) - jm) / DAY / 7) }; };
+    const fd = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const wtxt = d => { const k = wk(d); return `Week ${k.w}${k.y !== new Date().getUTCFullYear() ? ' (' + k.y + ')' : ''} · ${fd(ms(d))} to ${fd(ms(d) + 6 * DAY)}`; };
+    const today = Date.now(), mon0 = ms(ymd(today)) - ((new Date(today).getUTCDay() + 6) % 7) * DAY;
+    const weekOpts = sel => { const set = new Set([sel]); for (let i = -2; i <= 16; i++) set.add(ymd(mon0 + i * 7 * DAY)); return [...set].sort().map(d => `<option value="${d}" ${d === sel ? 'selected' : ''}>${esc(wtxt(d))}</option>`).join(''); };
+    const stakeOpts = sel => Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${i + 1 === sel ? 'selected' : ''}>${i + 1}</option>`).join('');
+    const when = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) : '';
+    const names = w => w.players.map(p => esc(p.nickname)).join(', ') || '—';
+    const stateTxt = { open: 'Open', cancelled: 'Cancelled', void: 'Never happened', settled: 'Settled' };
+    const rows = list.map(w => {
+      const open = w.state === 'open', pot = w.stake * w.players.length;
+      const res = w.state === 'settled' && w.result && Array.isArray(w.result.places) ? '<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">' + w.result.places.map(x => `${x.pos}. ${esc(x.nickname)} ${x.kills} kills, ${x.net > 0 ? '+' : ''}${x.net}`).join(' · ') + '</div>'
+        : w.state === 'void' && w.result ? `<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">${esc(w.result.why || '')}</div>` : '';
+      const log = (w.edits || []).length ? '<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">' + w.edits.map(e => `${esc(e.by)} changed ${esc(e.what)} ${esc(e.old || '')} → ${esc(e.new || '')} (${when(e.at)})`).join('<br>') + '</div>' : '';
+      return `<tr data-wg="${w.id}"><td>${open ? `<select class="input" data-wk style="min-height:34px">${weekOpts(w.week_start)}</select>` : esc(wtxt(w.week_start))}${res}${log}</td>
+        <td>${esc(w.opener)}<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">${w.players.length} in: ${names(w)}</div></td>
+        <td>${open ? `<select class="input" data-st style="min-height:34px">${stakeOpts(w.stake)}</select>` : w.stake}</td>
+        <td class="num">${pot}</td><td>${stateTxt[w.state] || esc(w.state)}${open ? `<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">closes ${esc(when(w.closes_at))}</div>` : ''}</td>
+        <td style="white-space:nowrap">${open ? `<button type="button" class="rowbtn" data-wsave="${w.id}">Save</button> <button type="button" class="rowbtn warn" data-wcancel="${w.id}">Cancel wager</button>` : ''}</td></tr>`;
+    }).join('');
+    const html = `<div class="acard"><span class="t-module">Doom wagers</span>
+      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. One wager per week. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
+      ${rows ? `<table><thead><tr><th>Week</th><th>Opened by</th><th>Stake</th><th>Pot</th><th>State</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<span>No wagers yet.</span>'}</div>`;
+    const bind = () => {
+      pane.addEventListener('click', ev => {
+        const sv = ev.target.closest('[data-wsave]'), cn = ev.target.closest('[data-wcancel]');
+        if (sv) { const tr = sv.closest('tr'); sv.disabled = true;
+          FY.rpc('admin_set_doom_wager', { p_id: sv.dataset.wsave, p_week: tr.querySelector('[data-wk]').value, p_stake: Number(tr.querySelector('[data-st]').value) })
+            .then(async () => { FY.toast('Saved. Logged.'); await draw(); }).catch(e => { FY.toast(String(e.message).replace(/^.*?:\s*/, '')); sv.disabled = false; }); }
+        if (cn) twoTapQuiet(cn, 'Tap again to cancel this wager for everyone', async () => { await FY.rpc('delete_doom_wager', { p_id: cn.dataset.wcancel }); FY.toast('Wager cancelled. Logged.'); await draw(); });
+      });
+    };
+    return { html, bind };
+  }
+
   // ---- Doom: the link type icons on the Wall of Doom (RAY, 17 Dec). Supabase: supabase/wall-of-doom-2.sql ----
   async function tabDoom() {
+    const WG = await wagerCard();
     const DT = [['video', 'Video', '#ff8a3d', 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 9l5 3-5 3z'], ['image', 'Image', '#7fb0cc', 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 9.5h.01M3 17l5-4 4 3 3-2 6 4'],
       ['podcast', 'Podcast', '#ff5a4a', 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6'], ['audiobook', 'Audiobook', '#b58cff', 'M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z'],
       ['article', 'Article', '#ffc45c', 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7'], ['website', 'Website', '#6fd0e8', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'],
@@ -780,7 +821,7 @@
     const BK = 'wall-icons';
     let icons;
     try { icons = await FY.rpc('wall_type_icons'); } catch (e) { icons = null; }
-    if (!icons) { pane.innerHTML = '<div class="acard"><span class="t-module">Doom</span><span>The wall icons are not switched on yet: run supabase/wall-of-doom-2.sql.</span></div>'; return; }
+    if (!icons) { pane.innerHTML = WG.html + '<div class="acard"><span class="t-module">Doom</span><span>The wall icons are not switched on yet: run supabase/wall-of-doom-2.sql.</span></div>'; WG.bind(); return; }
     const url = path => FY.sb.storage.from(BK).getPublicUrl(path).data.publicUrl;
     const card = ([k, label, c, d]) => `<div class="dm-ic" data-k="${k}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px solid rgba(95,211,207,.35);border-radius:10px">
       <span style="width:76px;height:76px;border-radius:20px;display:grid;place-items:center;background:rgba(0,0,0,.35);border:2px solid ${c};box-shadow:0 0 8px ${c};color:${c}">${icons[k] ? `<img src="${esc(url(icons[k]))}" alt="" style="width:62%;height:62%;object-fit:contain">` : `<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`}</span>
@@ -788,9 +829,10 @@
       <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">${icons[k] ? 'Custom image: ' + esc(icons[k]) : 'Default icon'}</span>
       <input type="file" accept="image/png,image/webp" data-up="${k}" aria-label="New icon for ${esc(label)}" style="display:none">
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn" data-pick="${k}">Upload new icon</button>${icons[k] ? `<button type="button" class="btn" data-reset="${k}">Reset</button>` : ''}</div></div>`;
-    pane.innerHTML = `<div class="acard"><span class="t-module">Link type icons</span>
+    pane.innerHTML = WG.html + `<div class="acard"><span class="t-module">Link type icons</span>
       <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Square PNG or WebP, at least 256 px, transparent background works best. The type colour ring stays; your image goes inside it. Shows on every member's wall.</span>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px">${DT.map(card).join('')}</div></div>`;
+    WG.bind();
     // Fit the picture inside a 256 px transparent square (nothing is cropped), as PNG.
     const squarePng = file => new Promise((res, rej) => {
       const u = URL.createObjectURL(file), img = new Image();

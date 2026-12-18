@@ -57,6 +57,8 @@
     const s = String(u || '').trim();
     let m = s.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|episode|show|album|playlist|audiobook)\/([A-Za-z0-9]+)/);
     if (m) return { src: 'https://open.spotify.com/embed/' + m[1] + '/' + m[2], name: 'Spotify', h: (m[1] === 'track' || m[1] === 'episode') ? 152 : 352 };
+    m = s.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    if (m) return { src: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0', name: 'YouTube', h: 'video' };
     m = s.match(/instagram\.com\/(p|reel|tv)\/([A-Za-z0-9_-]+)/);
     if (m) return { src: 'https://www.instagram.com/' + m[1] + '/' + m[2] + '/embed', name: 'Instagram', h: 500 };
     return null;
@@ -124,7 +126,7 @@
             <div class="wl-welcome"><h2>Welcome to the wall of Doom.</h2>
               <p>The location where you post what your watching , listening too or laughing at.</p>
               <p>Hell, take a picture of your Sunday morning shit and hang it up, the wall of doom is what you filthy animals make it....</p>
-              <p class="wl-wlast">And while your here, why not play some retro doom. Game embedded below</p></div></div>
+              <p class="wl-wlast">And while your here, why not play some retro doom (Game embedded below) ...If you got the salts place a wager on your end of week score.</p></div></div>
             <div class="wl-grid" id="wl-grid"></div>
             <div class="wl-arrows" id="wl-arrows" hidden>
               <div class="wl-pill" role="group" aria-label="Scroll the wall">
@@ -253,7 +255,7 @@
         const p = pop.p;
         b.setAttribute('aria-pressed', p.liked ? 'true' : 'false'); b.setAttribute('aria-label', (p.liked ? 'Unlike: ' : 'Like: ') + labelOf(p));
         b.innerHTML = heart(20, p.liked) + `<span>${p.likes | 0}</span>`;
-        const n = popRoot.querySelector('.wl-pcn'); if (n) n.textContent = (p.comments | 0) + ((p.comments | 0) === 1 ? ' comment' : ' comments');
+        const n = popRoot.querySelector('.wl-pcn'); if (n) { n.setAttribute('aria-label', (p.comments | 0) + ((p.comments | 0) === 1 ? ' comment' : ' comments')); n.querySelector('span').textContent = p.comments | 0; }
       };
       const drawComments = list => {
         const box = popRoot.querySelector('.wl-pcom'); if (!box || !pop) return;
@@ -280,18 +282,19 @@
           media = p.media_kind === 'video' ? `<video src="${esc(u.media)}" controls autoplay muted playsinline></video>`
             : p.media_kind === 'audio' ? `<audio src="${esc(u.media)}" controls autoplay></audio>` : `<img src="${esc(u.media)}" alt="Shared photo">`;
         } else if (emb) {
-          media = `<iframe src="${esc(emb.src)}" title="${esc(emb.name)} player" loading="lazy" allow="autoplay; encrypted-media; clipboard-write; fullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerpolicy="strict-origin-when-cross-origin" style="height:${emb.h}px"></iframe>
+          media = `<iframe src="${esc(emb.src)}" title="${esc(emb.name)} player" loading="lazy" allow="autoplay; encrypted-media; clipboard-write; fullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerpolicy="strict-origin-when-cross-origin"${emb.h === 'video' ? ' class="wl-vid"' : ` style="height:${emb.h}px"`}></iframe>
             <a class="wl-popopen" href="${esc(link)}" target="_blank" rel="noopener noreferrer">NOT SHOWING? OPEN ON ${esc(emb.name.toUpperCase())} ↗</a>`;
         } else {
           const pic = u.cover || safeImg(p.image_url);
           media = `<div class="wl-pthumb" style="${kvars(k)}">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<div class="wl-ring"><span class="wl-ico">${svg(T[1], 44, 1.6)}</span><span class="wl-iname">${esc(T[0].toUpperCase())}</span></div>`}</div>`;
         }
-        const buttons = link && link !== '#' ? `<div class="wl-pbtns"><a class="wl-pgo a" href="${esc(link)}" target="_blank" rel="noopener noreferrer nofollow">OPEN IN NEW WINDOW ↗</a><a class="wl-pgo b" href="${esc(link)}" target="_self" rel="noopener noreferrer nofollow">GO TO THE PAGE →</a></div>` : '';
-        const social = v3() ? `<div class="wl-prow"><button type="button" class="wl-lkb wl-plike" aria-pressed="false"></button><span class="wl-pcn"></span></div>
+        const plainLink = !p.media_path && !emb;   // a link with no player: one button, "open in a new tab" (mock-up 18 Dec)
+        const buttons = link && link !== '#' ? `<div class="wl-pbtns"><a class="wl-pgo a" href="${esc(link)}" target="_blank" rel="noopener noreferrer nofollow">${plainLink ? 'OPEN IN A NEW TAB' : 'OPEN IN NEW WINDOW'} ↗</a>${emb ? `<a class="wl-pgo b" href="${esc(link)}" target="_blank" rel="noopener noreferrer nofollow">GO TO THE PAGE ↗</a>` : ''}</div>` : '';
+        const social = v3() ? `<div class="wl-prow"><button type="button" class="wl-lkb wl-plike" aria-pressed="false"></button><span class="wl-lkb wl-pcn" role="img">${svg(CHAT, 20, 2)}<span></span></span></div>
           <div class="wl-pcom" aria-live="polite"><div class="wl-cnone">Loading comments…</div></div>
           <div class="wl-pform"><input type="text" id="wl-cin" maxlength="200" autocomplete="off" aria-label="Add a comment" placeholder="Add a comment"><button type="button" class="wl-cpost" id="wl-cpost">POST</button></div>` : '';
         popRoot.innerHTML = `<div class="wl-pop" role="dialog" aria-modal="true" aria-label="${esc(labelOf(p))}"><div class="wl-popbox wl-itembox" style="${kvars(k)}">
-          <div class="wl-phead"><div class="wl-ptitle"><div class="wl-pt">${esc(labelOf(p))}</div><div class="wl-ps">${esc([hostOf(p.url), 'posted by ' + p.nickname].filter(Boolean).join(' · '))}</div></div>
+          <div class="wl-phead"><div class="wl-ptitle"><div class="wl-pt">${esc(labelOf(p))}</div>${p.note ? `<div class="wl-pnote">\u201c${esc(p.note)}\u201d</div>` : ''}</div>
             <button type="button" class="wl-pfull" aria-pressed="false">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 18, 2)}<span>FULLSCREEN</span></button>
             <button type="button" class="wl-popx" aria-label="Close">×</button></div>
           <div class="wl-pbody">${media}${buttons}</div>${social}</div></div>`;
