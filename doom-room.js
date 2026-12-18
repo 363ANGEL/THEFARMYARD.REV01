@@ -47,13 +47,13 @@
             <span class="txt">PLAY NOW</span>
           </button>
         </div>
+        <div class="dm-result" id="dm-result" hidden role="dialog" aria-live="polite" aria-labelledby="dm-rt"></div>
       </div>
       <section class="dm-strip" id="dm-week" aria-label="This week"></section>
       <div class="dm-goalbox" id="dm-goal"></div>
       <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
       <p class="dm-status" id="dm-status" role="status"></p>
       <p class="dm-live" id="dm-live" aria-live="off"></p>
-      <section class="dm-result" id="dm-result" hidden aria-live="polite"></section>
       <div class="dm-keys">
         <p class="dm-touchhelp">On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
       </div>
@@ -296,17 +296,24 @@
     aim.release();
     d.health = ended === 'death' ? 0 : Math.max(0, Math.min(200, Number(d.health != null ? d.health : M._FY_Stat(8)) || 0));   // read now: the engine moves on after this
     const sc = score(d);
-    const title = ended === 'finish' ? 'You reached the exit' : ended === 'death' ? 'Run over: you died' : 'Run over: time limit reached';
+    const title = ended === 'finish' ? 'YOU REACHED THE EXIT' : ended === 'death' ? 'YOU DIED' : "TIME'S UP";
     const box = $('dm-result');
-    const line = (k, v) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`;
+    const left = Math.max(0, d.maxkills - d.killcount);
     box.className = 'dm-result' + (ended === 'finish' ? '' : ' over');
-    box.innerHTML = `<h2>${esc(title)}</h2><table><tbody>
-      ${line('Time', mmss(d.leveltime))}${line('Health left', d.health + '%')}${line('Monsters left', String(Math.max(0, d.maxkills - d.killcount)))}
-      <tr class="total"><th scope="row">Kills</th><td>${sc}</td></tr></tbody></table>
+    box.innerHTML = `<div class="dm-rbox">
+      <h2 class="dm-rt" id="dm-rt">${esc(title)}</h2>
+      <div class="dm-rstats"><div><b>${sc}</b><small>KILLS</small></div><div><b>${d.health}%</b><small>HEALTH</small></div><div><b>${mmss(d.leveltime)}</b><small>TIME</small></div></div>
+      <p class="dm-rleft">${left} monster${left === 1 ? '' : 's'} left standing</p>
       <p class="dm-save" id="dm-save">${board ? 'Saving…' : 'Not saved: the scoreboard is not switched on yet.'}</p>
-      <button type="button" class="dm-btn" id="dm-again">Play again</button>`;
+      <button type="button" class="dm-again" id="dm-again"><span class="ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span><span class="lb">PLAY AGAIN</span></button>
+      <button type="button" class="dm-toboard" id="dm-toboard">BACK TO THE BOARD</button></div>`;
     box.hidden = false;
-    $('dm-again').addEventListener('click', showBrief);
+    const shownAt = Date.now();   // a hand still mashing fire must not hit Play again by accident
+    $('dm-toboard').addEventListener('click', () => {
+      const go = () => { const h = $('dm-lb-h'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().then(go, go); else go();
+    });
+    $('dm-again').addEventListener('click', () => { if (Date.now() - shownAt > 700) showBrief(); });
     if (!board) return;
     try {
       await FY.rpc('record_doom_run', {

@@ -32,14 +32,6 @@
 .dm-status { margin: 8px 0 0; min-height: 1.4em; color: #c8f4f2; }
 .dm-live { margin: 2px 0 10px; min-height: 1.4em; font: 14px/1.5 ui-monospace, monospace; color: var(--neon-amber-text, #fd8); }
 
-.dm-result { margin: 0 0 16px; padding: 14px; border: 2px solid #4f8; border-radius: 12px; background: rgba(35,37,50,.75); }
-.dm-result.over { border-color: #f84; }
-.dm-result h2 { margin: 0 0 8px; font-size: max(16px, var(--fs-h3)); color: #4f8; }
-.dm-result.over h2 { color: #f84; }
-.dm-result table { border-collapse: collapse; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
-.dm-result th { padding: 2px 16px 2px 0; text-align: left; font-weight: 400; color: var(--fy-text-secondary); }
-.dm-result td { color: var(--fy-text); }
-.dm-result .total th, .dm-result .total td { padding-top: 6px; font-weight: 800; font-size: 1.15em; color: var(--fy-text); }
 .dm-save { margin: 0 0 10px; color: #c8f4f2; }
 
 .dm-keys { margin: 0 0 18px; color: var(--fy-text-secondary); }
