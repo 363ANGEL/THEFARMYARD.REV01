@@ -1435,3 +1435,59 @@ begin
   update fy.doom_map set briefing = null where slot = 1;
   raise notice 'DOOM TESTS PASSED';
 end $$;
+
+-- ---- Doom in the league (doom-league.sql) ----
+do $$
+declare w record; ray uuid; sock uuid; pants uuid; ev uuid; n int; o0 numeric; lg uuid; shut timestamptz;
+        u_sock constant uuid := '00000000-0000-0000-0000-000000000002';
+begin
+  perform pg_temp.as_owner();
+  lg := fy._league();
+  select id into ray from fy.member where user_id = '00000000-0000-0000-0000-000000000001';
+  select id into sock from fy.member where user_id = u_sock;
+  select id into pants from fy.member where user_id = '00000000-0000-0000-0000-000000000003';
+  assert exists (select 1 from fy.event_type where key = 'doom' and overall_weight = 0), 'doom event type, weight 0';
+  select coalesce(sum(points), 0) into o0 from fy.v_overall;
+  select * into w from fy._doom_week(now());   -- the Doom tests above left runs in this week: RAY 1st, Pants 2nd, Sock 3rd
+  shut := w.ends_at + make_interval(secs => (fy._doom_cfg()->>'limit_secs')::int + 600);
+
+  -- Not before the week is over, and not inside the late-run window.
+  assert fy._post_doom_weeks(lg, w.ends_at - interval '1 minute') = 0, 'week in play: nothing posted';
+  assert fy._post_doom_weeks(lg, shut - interval '1 second') = 0, 'late-run window open: nothing posted';
+  assert not exists (select 1 from fy.event where type_key = 'doom'), 'no doom event yet';
+
+  -- Window shut: one event, placement points as on the monthly board.
+  assert fy._post_doom_weeks(lg, shut) = 1, 'one week posted';
+  select event_id into ev from fy.doom_week_posted where league_id = lg and week_no = w.week_no;
+  assert ev is not null and (select type_key from fy.event where id = ev) = 'doom', 'event recorded';
+  assert (select points from fy.score_entry where event_id = ev and member_id = ray) = 10, 'RAY 10';
+  assert (select points from fy.score_entry where event_id = ev and member_id = pants) = 7, 'Pants 7';
+  assert (select points from fy.score_entry where event_id = ev and member_id = sock) = 5, 'Sock 5';
+  assert (select points from fy.v_standings where type_key = 'doom' and member_id = ray) = 10, 'standings show Doom';
+  assert (select coalesce(sum(points), 0) from fy.v_overall) = o0, 'overall untouched (weight 0)';
+  assert not exists (select 1 from fy.iou where event_id = ev), 'no IOUs';
+  assert (select count(*) from fy.doom_week_posted where league_id = lg) = w.week_no + 1, 'empty earlier weeks marked, not posted';
+
+  -- Never twice: again, much later, and after a void.
+  assert fy._post_doom_weeks(lg, shut + interval '1 day') = 0, 'second call posts nothing';
+  perform fy._void_event(ev, 'test');
+  assert fy._post_doom_weeks(lg, shut + interval '2 days') = 0, 'a voided week is not reposted';
+  assert (select points from fy.v_standings where type_key = 'doom' and member_id = ray) = 0, 'void takes the points back';
+  select count(*) into n from fy.event where type_key = 'doom'; assert n = 1, 'one doom event in all';
+
+  -- Closed table; only members may trigger posting.
+  perform pg_temp.as_user(u_sock);
+  begin perform 1 from fy.doom_week_posted; raise exception 'should have failed: direct read';
+  exception when insufficient_privilege then null; end;
+  begin perform fy._post_doom_weeks(lg, now() + interval '30 days'); raise exception 'should have failed: private function';
+  exception when insufficient_privilege then null; end;
+  perform fy.post_doom_weeks();
+  perform pg_temp.as_anon();
+  begin perform fy.post_doom_weeks(); raise exception 'should have failed: anon';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_user('00000000-0000-0000-0000-0000000000ff');
+  begin perform fy.post_doom_weeks(); raise exception 'should have failed: non-member';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.as_owner();
+  raise notice 'DOOM LEAGUE TESTS PASSED';
+end $$;

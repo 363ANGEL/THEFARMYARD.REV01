@@ -216,10 +216,11 @@ const MCOLS ='id,nickname,avatar,avatar_url,role,tagline,revolut_url,birth_day,b
   function actsHtml() {
     const rows = scores.filter(s => s.event_id && events[s.event_id] && !events[s.event_id].voided_at).slice(0, 12).map(s => {
       const e = events[s.event_id];
-      const icon = { poker: 'ph ph-club', football: 'ph ph-soccer-ball' }[e.type_key] || 'ph ph-spade';
+      const icon = { poker: 'ph ph-club', football: 'ph ph-soccer-ball', doom: 'ph ph-skull' }[e.type_key] || 'ph ph-spade';
       const d = new Date(e.played_at);
-      const what = e.type_key === 'poker' ? (s.reason === 'result' ? 'Poker night · won the pot' : 'Poker · correction') : e.type_key;
-      return { d, icon, what, note: e.note, res: (s.points > 0 ? '+' : '') + s.points + ' tk' };
+      const what = e.type_key === 'poker' ? (s.reason === 'result' ? 'Poker night · won the pot' : 'Poker · correction') : e.type_key === 'doom' ? 'Doom · weekly placing' : e.type_key;
+      // Doom points are league points, not tk: nobody pays or is paid for a Doom week (supabase/doom-league.sql).
+      return { d, icon, what, note: e.note, res: (s.points > 0 ? '+' : '') + s.points + (e.type_key === 'doom' ? ' pts' : ' tk') };
     });
     return `<span class="t-module" style="padding-bottom:6px">Recent actions</span>
       <div class="acthead" style="padding:0 0 6px;font-size:var(--fs-xs);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--fy-text-label)"><span></span><span>Date</span><span>Action</span><span>Result</span></div>

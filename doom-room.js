@@ -275,6 +275,8 @@
     board = d; week = d.week;
     try { yearBoard = await FY.rpc('doom_year_board'); } catch (e) { yearBoard = null; }   // the 12-month board and heat ladder (supabase/wall-of-doom.sql); the page works without it
   };
+  // Finished weeks go to the league table (supabase/doom-league.sql). Once per visit; the page works without it.
+  try { await FY.rpc('post_doom_weeks'); } catch (e) { console.info('Doom league posting not available:', e.message); }
   try { await load(); } catch (e) { console.info('Doom board not available:', e.message); board = null; }
   drawWeek(); drawBrief(); drawBoards();
   $('dm-go').disabled = false;
