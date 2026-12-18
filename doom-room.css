@@ -13,8 +13,8 @@
 
 .dm-stage { position: relative; background: #000; border: 1px solid var(--rule-teal); border-radius: 12px; overflow: hidden; }
 .dm-stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; image-rendering: pixelated; outline: none; }
-/* On a computer the picture is as wide as the page, but never taller than the window (less room for the heading), so all of it is in view. */
-.dm-stage:not(.dm-touch-on) { width: min(100%, max(480px, calc((100vh - 140px) * 1.6))); width: min(100%, max(480px, calc((100svh - 140px) * 1.6))); }
+/* On a computer the picture is as wide as the page, centred, with no height cap (RAY, 18 Dec night: it was cut down to fit the window height). */
+.dm-stage:not(.dm-touch-on) { width: 100%; margin-inline: auto; }
 /* Full screen (button top left): the stage fills the screen, the picture keeps its shape and sits in the middle. */
 .dm-stage.dm-fs { width: auto; max-width: none; margin: 0; border: 0; border-radius: 0; display: flex; flex-direction: column; justify-content: center; }
 .dm-stage.dm-fs canvas { flex: none; width: min(100%, calc(100vh * 1.6)); margin-inline: auto; }

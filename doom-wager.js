@@ -71,6 +71,8 @@ window.FYWager = (function () {
     const head = t => `<div class="wg-head"><div class="wg-title">${esc(t)}</div><button type="button" class="wg-x" data-act="close" aria-label="Close">×</button></div>`;
     const coin = (px, spin) => `<span class="wg-bob" style="width:${px}px;height:${px}px"><span class="${spin ? 'wg-spin' : ''}" style="display:inline-block;width:${px}px;height:${px}px"><img src="${COIN}" alt="IOU coin" width="${px}" height="${px}"></span></span>`;
     const arrows = (a, b, offA, offB, la, lb) => `<span class="wg-arrs"><button type="button" class="wg-arr" data-act="${a}" aria-label="${la}"${offA ? ' aria-disabled="true"' : ''}>${'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'}</button><button type="button" class="wg-arr" data-act="${b}" aria-label="${lb}"${offB ? ' aria-disabled="true"' : ''}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></span>`;
+    // The challenger's own picture in a ring, 144px, bobbing and spinning like the coin (mock-up 18 Dec night).
+    const bubble = (m, px) => `<span class="wg-bob" style="width:${px}px;height:${px}px"><span class="wg-spin wg-me" style="display:inline-block;width:${px}px;height:${px}px">${FY.faceRing(m, px, m.nickname || '')}</span></span>`;
     const wrap = (title, body) => `<div class="wg-box" role="dialog" aria-modal="true" aria-label="${esc(title)}">${head(title)}<div class="wg-body">${body}</div></div>`;
 
     const placeHtml = () => {
@@ -100,7 +102,7 @@ window.FYWager = (function () {
       const joinLbl = w.joined ? 'You are in. Good luck' : 'Join the wager: ' + w.stake + ' IOU';
       const mon = w.week_start;
       return wrap('Accept the wager', `
-        <div class="wg-who"><span>${esc(opener.nickname)} bets</span>${coin(144, true)}<span class="wg-stk">${tokens(w.stake)}</span><span>for week ${esc(weekLabel(mon, curYear()))} top scorer</span><span class="wg-sub2">(${esc(range(mon))})</span></div>
+        <div class="wg-who"><span>${esc(opener.nickname)} bets</span>${bubble(opener, 144)}<span class="wg-stk">${tokens(w.stake)}</span><span>for week ${esc(weekLabel(mon, curYear()))} top scorer</span><span class="wg-sub2">(${esc(range(mon))})</span></div>
         <div class="wg-pls">${slots.join('')}</div>
         <div class="wg-pot"><div><span class="wg-lab">Total pot</span><img src="${COIN}" alt="" width="72" height="72"><b>${tokens(w.pot)}</b></div>
           <div><span class="wg-lab">${w.joined ? 'Your stake' : 'Your stake to join'}</span><img src="${COIN}" alt="" width="72" height="72"><b>${tokens(w.stake)}</b></div></div>

@@ -181,10 +181,19 @@
 @media (max-width: 420px) { .dm-play { height: 88px; } .dm-play .txt { font-size: 34px; } .dm-play .tri { width: 30px; height: 30px; } }
 @media (orientation: landscape) and (max-height: 500px) { .dm-play { height: 78px; } .dm-play .txt { font-size: 30px; } .dm-play .tri { width: 26px; height: 26px; } .dm-play .rv { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .dm-play { animation: dm-playglow 5s ease-in-out infinite; } .dm-play .sheen { animation: dm-sheen 5s ease-in-out infinite; } .dm-play .tri { animation: dm-tri 5s ease-in-out infinite; }
+  .dm-play:not(:disabled) { animation: dm-breath 2.4s ease-in-out infinite; }
+  .dm-play:not(:disabled):hover { animation: dm-breathhot 1.4s ease-in-out infinite; }
+  .dm-play:not(:disabled):active { animation: dm-flash .4s ease-out; }
+  .dm-play .sheen { animation: dm-sheen 5s ease-in-out infinite; } .dm-play .tri { animation: dm-tri 5s ease-in-out infinite; }
 }
-@keyframes dm-playglow { 0%, 100%, 28% { box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 34px rgba(255,60,20,.75), 0 10px 0 #000; }
-  14% { box-shadow: inset 0 2px 0 rgba(255,220,170,.55), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #ff3a14, 0 0 0 2px #000, 0 0 64px rgba(255,100,20,1), 0 10px 0 #000; } }
+@media (prefers-reduced-motion: reduce) { .dm-play, .dm-play:hover, .dm-play:active { animation: none; } }
+.dm-play:not(:disabled):hover { filter: brightness(1.15); }
+@keyframes dm-breath { 0%, 100% { box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 12px rgba(255,60,20,.35), 0 10px 0 #000; }
+  50% { box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 48px rgba(255,90,30,.95), 0 10px 0 #000; } }
+@keyframes dm-breathhot { 0%, 100% { box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 36px rgba(255,60,20,.8), 0 10px 0 #000; }
+  50% { box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 78px rgba(255,90,30,1), 0 10px 0 #000; } }
+@keyframes dm-flash { 0% { filter: brightness(2.2); box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 90px rgba(255,230,160,1), 0 10px 0 #000; }
+  100% { filter: brightness(1); box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 34px rgba(255,60,20,.75), 0 10px 0 #000; } }
 @keyframes dm-sheen { 0%, 40% { transform: translateX(-150%) skewX(-18deg); } 70%, 100% { transform: translateX(520%) skewX(-18deg); } }
 @keyframes dm-tri { 0%, 100% { transform: scale(1); } 7% { transform: scale(1.2); } 14% { transform: scale(1); } }
 
@@ -384,11 +393,12 @@ html.wl-lock { overflow: hidden; }
 @media (max-width: 600px), (pointer: coarse) { .dm-snd { min-height: 50px; padding: 0 14px; font-size: 14px; } .dm-snd svg { width: 22px; height: 22px; } }
 .dm-stage:not(.dm-touch-on) .dm-tools { position: static; }
 .dm-stage:not(.dm-touch-on) .dm-snd:not(.dm-fsb) { position: absolute; top: 8px; left: 10px; z-index: 3; }
-.dm-stage:not(.dm-touch-on) .dm-fsb { position: absolute; right: 10px; bottom: 10px; z-index: 3; }
+.dm-stage:not(.dm-touch-on) .dm-fsb { position: absolute; left: 0; right: 0; top: 8px; margin: 0 auto; width: max-content; z-index: 3; }   /* top centre of the game screen (RAY, 18 Dec night) */
 .dm-clock small { font-size: 24px; }
 
 /* ---- The wager (RAY, 18 Dec): button under the week boxes and its two popups. Classes wg-; script doom-wager.js ---- */
 .wg-row { display: flex; justify-content: center; margin: 10px 0 0; }
+.wg-row .wg-btn { width: 75%; }
 .wg-note { margin: 10px 0 0; text-align: center; font-size: 13px; color: #e8b27a; }
 .wg-btn { box-sizing: border-box; width: min(440px, 100%); min-height: 62px; padding: 8px 12px; font-family: var(--doomfont, 'Black Ops One', Impact, 'Arial Black', sans-serif); font-weight: 400; font-size: clamp(15px, 2.4vw, 20px);
   letter-spacing: .1em; text-transform: uppercase; color: #ff8a3d; text-shadow: 0 1px 0 #5a2a10; border: 2px solid #ff8a3d; border-radius: 10px; background: rgba(35,37,50,.75); cursor: pointer;
@@ -416,7 +426,7 @@ html.wl-lock { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { .wg-bob.pa img { animation: wgPopA .45s ease-out; } .wg-bob.pb img { animation: wgPopB .45s ease-out; } }
 
 .wg-modal { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; padding: 12px; background: rgba(0,0,0,.66); overflow: auto; }
-.wg-box { box-sizing: border-box; width: min(560px, 100%); max-height: 94vh; overflow: auto; border: 3px solid #ff8a3d; border-radius: 14px; background: rgba(36,33,36,.94); box-shadow: 0 0 34px rgba(255,120,20,.55); }
+.wg-box { box-sizing: border-box; width: min(560px, 100%); max-height: 94vh; overflow: auto; border: 3px solid #ff8a3d; border-radius: 14px; background: rgba(36,33,36,.9); box-shadow: 0 0 34px rgba(255,120,20,.55); }
 .wg-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 8px 18px; }
 .wg-title { flex: 1; min-width: 0; font-family: var(--doomfont, 'Black Ops One', Impact, sans-serif); font-size: 24px; line-height: 1.1; letter-spacing: .05em; text-transform: uppercase; color: #ff8a3d; text-shadow: 0 2px 0 #5a2a10; }
 .wg-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #ff8a3d; background: #2e2520; color: #fff; font-size: 20px; font-weight: 900; cursor: pointer; }
@@ -454,3 +464,4 @@ html.wl-lock { overflow: hidden; }
 /* A video player (YouTube) in the item popup: 16:9, as wide as fits under the same height cap as photos and video files, centred. */
 .wl-itembox iframe.wl-vid { width: min(100%, calc(52vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; margin: 0 auto; }
 .wl-itembox.full iframe.wl-vid { width: min(100%, calc(66vh * 16 / 9)); }
+.dm-wrap > #dm-wager { max-width: none; }   /* the wager button is 75% of the whole page width (RAY, 18 Dec night) */
