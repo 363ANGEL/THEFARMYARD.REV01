@@ -34,20 +34,22 @@
 
   main.innerHTML = `
     <div class="fy-page dm"><div id="wl-root"></div><div class="dm-wrap">
-      ${window.FYWall ? FYWall.arcadeHTML() : '<h1>Doom</h1>'}
-      <div class="dm-strip" id="dm-week" aria-label="This week"></div>
       <div class="dm-stage" id="dm-stage">
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
         <div class="dm-tools"><button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button><button type="button" class="dm-snd dm-fsb" id="dm-fs" hidden></button></div>
         <div class="dm-aim" id="dm-aim" hidden aria-hidden="true">Click the game to turn with the mouse</div>
         <div class="dm-clock" id="dm-clock" hidden aria-hidden="true"><span class="t" id="dm-clock-t">0:00</span><small id="dm-clock-k"></small></div>
         <div class="dm-cover" id="dm-cover">
-          <div class="dm-brief" id="dm-brief"></div>
-          <button type="button" class="dm-btn" id="dm-go" disabled>Play this week's map</button>
-          <p class="dm-fine" id="dm-fine">First load downloads about 30 MB. Keyboard, or the on-screen pad on a phone.</p>
+          <button type="button" class="dm-play" id="dm-go" disabled aria-label="Play now: this week's map">
+            <span class="sheen" aria-hidden="true"></span><span class="haz t" aria-hidden="true"></span><span class="haz b" aria-hidden="true"></span>
+            <span class="rv a" aria-hidden="true"></span><span class="rv b" aria-hidden="true"></span><span class="rv c" aria-hidden="true"></span><span class="rv d" aria-hidden="true"></span>
+            <svg class="tri" viewBox="0 0 24 24" fill="#ff3a14" stroke="#1a0503" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+            <span class="txt">PLAY NOW</span>
+          </button>
         </div>
       </div>
-      <p class="dm-goal" id="dm-goal"></p>
+      <section class="dm-strip" id="dm-week" aria-label="This week"></section>
+      <div class="dm-goalbox" id="dm-goal"></div>
       <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
       <p class="dm-status" id="dm-status" role="status"></p>
       <p class="dm-live" id="dm-live" aria-live="off"></p>
@@ -55,7 +57,8 @@
       <div class="dm-keys">
         <p class="dm-touchhelp">On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
       </div>
-      <section class="dm-boards" id="dm-boards" aria-label="Scoreboards"></section>
+      <section class="dm-board" aria-labelledby="dm-lb-h"><div class="dm-eyebrow">THE BOARD</div><h2 class="dm-bh" id="dm-lb-h">Leaderboard</h2>
+        <div class="dm-boards" id="dm-boards" aria-label="Scoreboards"></div></section>
     </div></div>`;
 
   const $ = id => document.getElementById(id);
@@ -178,8 +181,9 @@
   const month = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
   // ---- Boards ------------------------------------------------------------------
-  const medal = p => p === 1 ? '<i class="ph-fill ph-crown" aria-hidden="true"></i>' : '';
-  const who = r => `<span class="dm-pl"><span class="mk">${medal(r.pos)}</span><span aria-hidden="true">${FY.faceRing(r, 28)}</span><span class="nm">${esc(r.nickname)}${r.member_id === B.me.id ? ' (you)' : ''}</span></span>`;
+  const CROWN = ['#ffc933', '#c9d1d9', '#cd7f32'];   // gold, silver, bronze for 1st, 2nd, 3rd (RAY, 17 Dec)
+  const crown = p => (p >= 1 && p <= 3 ? `<span class="dm-crown" aria-label="${['Leader', 'Second place', 'Third place'][p - 1]}"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:${CROWN[p - 1]}" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>` : '<span class="dm-crown"></span>');
+  const who = r => `<span class="dm-pl"><span aria-hidden="true">${FY.faceRing(r, 28)}</span><span class="dm-nm">${esc(r.nickname)}${r.member_id === B.me.id ? ' (you)' : ''}</span>${crown(Number(r.pos))}</span>`;
   const ENDED = { finish: 'Finished', death: 'Died', time: 'Out of time' };
   // The heat ladder's bands (kills in a member's best run of the last 12 months, hottest first). Edit the numbers here if scores turn out higher or lower than expected.
   const BANDS = [
@@ -187,74 +191,75 @@
     { name: 'FURNACE', lo: 40, hi: 49, c: '#ffc45c', g: 'rgba(255,196,92,.5)', r: '#ffb02e' },
     { name: 'MOLTEN', lo: 30, hi: 39, c: '#ff8a3d', g: 'rgba(255,138,61,.5)', r: '#ff6a1a' },
     { name: 'EMBERS', lo: 15, hi: 29, c: '#ff6b5a', g: 'rgba(255,107,90,.45)', r: '#e0451a' },
-    { name: 'COOLING', lo: 1, hi: 14, c: '#d98aa6', g: 'rgba(217,138,166,.35)', r: '#a03a52' },
+    { name: 'PATHETIC', lo: 1, hi: 14, c: '#d98aa6', g: 'rgba(217,138,166,.35)', r: '#a03a52' },
     { name: 'NOT BURNED YET', lo: 0, hi: 0, c: '#9aa0b8', g: 'rgba(154,160,184,.25)', r: '#4a4e66' }
   ];
+  // The generated fire behind the heat ladder (not traced from any poster): turbulence tongues, a glow and a few embers.
+  const FIRE = `<svg viewBox="0 0 600 400" preserveAspectRatio="none"><defs><linearGradient id="hmA" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"></stop><stop offset=".55" stop-color="#fff" stop-opacity=".8"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><linearGradient id="hmB" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"></stop><stop offset=".45" stop-color="#fff" stop-opacity=".55"></stop><stop offset=".75" stop-color="#fff" stop-opacity="0"></stop></linearGradient><mask id="hlmA"><rect width="600" height="400" fill="url(#hmA)"></rect></mask><mask id="hlmB"><rect width="600" height="400" fill="url(#hmB)"></rect></mask><radialGradient id="hlGlow" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"></stop><stop offset=".5" stop-color="#e0400f" stop-opacity=".45"></stop><stop offset="1" stop-color="#7a0f0a" stop-opacity="0"></stop></radialGradient><filter id="hlfA" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.014 0.03" numOctaves="4" seed="11"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 .95  0 0 0 0 .22  0 0 0 0 .04  3.4 0 0 0 -1.25"></feColorMatrix></filter><filter id="hlfB" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.045" numOctaves="3" seed="23"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .78  0 0 0 0 .3  4 0 0 0 -1.8"></feColorMatrix></filter></defs><rect width="600" height="400" fill="url(#hlGlow)"></rect><rect width="600" height="400" filter="url(#hlfA)" mask="url(#hlmA)"></rect><rect width="600" height="400" filter="url(#hlfB)" mask="url(#hlmB)"></rect><g fill="#ffb347"><circle cx="70" cy="250" r="1.6"></circle><circle cx="150" cy="190" r="1.2"></circle><circle cx="240" cy="270" r="1.8"></circle><circle cx="330" cy="210" r="1.3"></circle><circle cx="420" cy="260" r="1.7"></circle><circle cx="510" cy="180" r="1.2"></circle><circle cx="560" cy="290" r="1.5"></circle><circle cx="110" cy="320" r="1.4"></circle><circle cx="470" cy="330" r="1.4"></circle></g></svg>`;
   const shortDate = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+  const lg = (l, sh) => `<span class="lg">${l}</span><span class="sh">${sh}</span>`;
   const drawBoards = () => {
     const el = $('dm-boards');
     if (!board) { el.innerHTML = B.leader ? '<p class="dm-empty">Scoreboard not switched on yet: run supabase/doom-scores.sql. Runs are not saved until then.</p>' : ''; return; }
     const wk = board.weekly || [];
-    let h = `
-      <div class="dm-card"><h2>This week · ${esc(mapName(week))}</h2>
-        ${wk.length ? `<table class="dm-wk"><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Health</th><th scope="col">Time</th></tr></thead><tbody>
-        ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
-        <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>`;
-    if (!yearBoard) {
-      if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
-    } else {
-      const yr = (yearBoard.year || []).slice(0, 8), heat = yearBoard.heat || [];
-      h += `
-      <div class="dm-card"><h2>All time · last 12 months</h2>
-        ${yr.length ? `<table class="dm-yr"><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Map</th><th scope="col">When</th></tr></thead><tbody>
-        ${yr.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.kills)}</b></td><td>E${Number(r.episode)}M${Number(r.map)}</td><td>${esc(shortDate(r.at))}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="dm-empty">No runs in the last 12 months.</p>'}
-        <p class="dm-fine">Top 8 shown. Each player's single highest score from any week in the last 12 months. Level on kills, the most health left wins, then the earliest run.</p></div>
-      <div class="dm-card"><div class="dm-eyebrow">EVERYONE WHO HAS JOINED</div><h3>The heat ladder</h3>
-        <p class="dm-heatnote">Every member's highest score in the last 12 months, hottest at the top. Members who have not played yet sit at the bottom.</p>
+    const heatCard = () => {
+      const heat = yearBoard.heat || [];
+      return `<div class="dm-card dm-heatcard"><div class="dm-fire" aria-hidden="true">${FIRE}</div><h3 class="dm-ttl">The heat ladder</h3>
         <div class="dm-heat">${BANDS.map((b, bi) => {
           const mem = heat.filter(x => Number(x.kills) >= b.lo && Number(x.kills) <= b.hi);
           if (!mem.length) return '';
           const next = BANDS[bi + 1] ? BANDS[bi + 1].r : b.r;
           return `<div class="dm-band"><div class="dm-rail" aria-hidden="true" style="background:linear-gradient(180deg,${b.r},${next});box-shadow:0 0 10px ${b.g}"></div>
             <div class="dm-bandbody"><div class="dm-bandhead"><b style="color:${b.c};text-shadow:0 0 8px ${b.g}">${b.name}</b><span>${b.lo === 0 ? '0 kills' : b.hi >= 9999 ? b.lo + ' kills or more' : b.lo + ' to ' + b.hi + ' kills'} · ${mem.length} ${mem.length === 1 ? 'player' : 'players'}</span></div>
-            <div class="dm-chips">${mem.map(x => `<div class="dm-chip${x.member_id === B.me.id ? ' me' : ''}"><span aria-hidden="true">${FY.faceRing(x, 34)}</span><span class="nm">${esc(x.nickname)}${x.member_id === B.me.id ? ' (you)' : ''}</span><b style="color:${b.c}">${Number(x.kills)}</b></div>`).join('')}</div></div></div>`;
+            <div class="dm-chips">${mem.map(x => `<div class="dm-chip" style="--bc:${b.c};--bg:${b.g}"><span aria-hidden="true">${FY.faceRing(x, 34)}</span><span class="dm-cn">${esc(x.nickname)}${x.member_id === B.me.id ? ' (you)' : ''}</span><b style="color:${b.c}">${Number(x.kills)}</b></div>`).join('')}</div></div></div>`;
         }).join('')}</div></div>`;
+    };
+    let h = '';
+    if (yearBoard) h += heatCard();
+    else if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
+    h += '<div class="dm-lbrow">';
+    h += `
+      <div class="dm-card"><h2 class="dm-ttl">${lg('This week · ' + esc(mapName(week)), 'Week ' + code(week))}</h2>
+        ${wk.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
+        ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
+        </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
+        <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>`;
+    if (yearBoard) {
+      const yr = (yearBoard.year || []).slice(0, 8);
+      h += `
+      <div class="dm-card"><h2 class="dm-ttl">${lg('All time · last 12 months', 'All time')}</h2>
+        ${yr.length ? `<table class="dm-yr"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">Map</th><th scope="col">When</th></tr></thead><tbody>
+        ${yr.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.kills)}</b></td><td>E${Number(r.episode)}M${Number(r.map)}</td><td>${esc(shortDate(r.at))}</td></tr>`).join('')}
+        </tbody></table>` : '<p class="dm-empty">No runs in the last 12 months.</p>'}
+        <p class="dm-fine">Top 8 shown. Each player's single highest score from any week in the last 12 months. Level on kills, the most health left wins, then the earliest run.</p></div>`;
     }
+    h += '</div>';
     el.innerHTML = h;
   };
   const drawWeek = () => {
-    const nx = week.next, mins = Math.round(week.limit_secs / 60);
+    const mins = Math.round(week.limit_secs / 60);
     const chip = (k, v) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
-    $('dm-week').innerHTML = chip("This week's map", mapName(week)) + chip('Skill', SKILLS[week.skill] || 'skill ' + week.skill) + chip('Time limit', mins + (mins === 1 ? ' minute' : ' minutes'))
-      + (week.ends_at ? chip('Changes', new Date(week.ends_at).toLocaleDateString('en-GB', { weekday: 'long' })) : '')
-      + (nx && nx.map ? chip('Next up', mapName(nx)) : '');
-    const sub = $('dm-arcade-sub'); if (sub) sub.textContent = `ONE MAP A WEEK · ${mins} ${mins === 1 ? 'MINUTE' : 'MINUTES'} · MOST KILLS WINS`;
+    $('dm-week').innerHTML = chip("This week's map", mapName(week)) + chip('Wins by', 'Most kills') + chip('Time limit', mins + (mins === 1 ? ' minute' : ' minutes'))
+      + (week.ends_at ? chip('Changes', new Date(week.ends_at).toLocaleDateString('en-GB', { weekday: 'long' })) : '');
   };
-  // The briefing screen (shown before every run, dismissed with GO) and the one-line goal under the picture.
-  // fy.doom_map.briefing can hold this week's own text (plain; a blank line starts a new paragraph); without it, the standard one.
+  // Under the picture: Goal, Score and Good to know in one module. fy.doom_map.briefing can hold this week's own text (plain; a blank line starts a
+  // new paragraph); without it, the standard rules.
   const drawBrief = () => {
     const mins = Math.round(week.limit_secs / 60), custom = (week.briefing || '').trim();
     if (custom) {
       const paras = custom.split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
-      $('dm-brief').innerHTML = `<h2>Your mission</h2><div class="dm-brief-own">${paras.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
-      const first = paras[0] || '';
-      $('dm-goal').innerHTML = `<b>Goal:</b> ${esc(first.length > 170 ? first.slice(0, 167) + '…' : first)}`;
+      $('dm-goal').innerHTML = paras.map((t, i) => `<p>${i === 0 ? '<b>Goal:</b> ' : ''}${esc(t)}</p>`).join('');
       return;
     }
-    $('dm-brief').innerHTML = `<h2>Your mission</h2><ul>
-      <li><b>Goal:</b> kill as many monsters as you can in ${esc(mapName(week))} before you die or the ${mins}-minute clock runs out. Saved when it ends.</li>
-      <li><b>Score:</b> one point for every monster killed. Level on kills? The most health left at the end wins, and dead counts as zero. Reaching the exit ends your run, so only leave when you are done.</li>
-      <li><b>Tip:</b> you start with every weapon and full ammo, chaingun in hand. Switch guns with 1 to 7.</li></ul>`;
-    $('dm-goal').innerHTML = `<b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out. Saved when it ends.`;
+    $('dm-goal').innerHTML = `<p><b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out. Saved when it ends.</p>
+      <p><b>Score:</b> one point per kill. Level on kills? Most health left wins (dead counts as zero), then the earliest run. Reaching the exit ends your run, so only leave when you are done.</p>
+      <p><b>Good to know:</b> your best run of the week counts. Every weapon and full ammo from the start, switch guns with 1 to 7. The map changes every ${week.ends_at ? esc(new Date(week.ends_at).toLocaleDateString('en-GB', { weekday: 'long' })) : 'Monday'}.</p>`;
   };
-  // Back to the briefing for another go (the engine stays loaded behind it).
+  // Back to the PLAY NOW screen for another go (the engine stays loaded behind it).
   const showBrief = () => {
     $('dm-result').hidden = true;
     $('dm-cover').hidden = false;
-    const go = $('dm-go'); go.disabled = false; go.textContent = 'Go';
-    $('dm-fine').hidden = true;
+    const go = $('dm-go'); go.disabled = false;
     go.focus();
   };
   const load = async () => {
@@ -393,8 +398,6 @@
       $('dm-cover').hidden = true;
       status('');
       this.disabled = false;
-      this.textContent = 'Go';
-      $('dm-fine').hidden = true;
       M._start();
       // The engine needs a moment to reach its title screen before a new game can start.
       setTimeout(newGame, 1200);
