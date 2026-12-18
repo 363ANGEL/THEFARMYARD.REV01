@@ -164,29 +164,25 @@
 .dm-cover { background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.45) 60%, rgba(0,0,0,.7)), url(assets/wall-of-doom/gameplay.webp) center / cover no-repeat, #1a0707; image-rendering: pixelated;
   justify-content: center; }
 .dm-touch-on .dm-cover { background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.45) 60%, rgba(0,0,0,.7)), url(assets/wall-of-doom/gameplay.webp) center / cover no-repeat, #1a0707; }
-.dm-play { position: relative; overflow: hidden; flex: none; display: flex; align-items: center; flex-direction: column-reverse; justify-content: center; gap: 4px; width: min(340px, 84vw); height: 108px; padding: 0 22px; cursor: pointer; font: inherit;
-  border: 3px solid #1a0a07; border-radius: 6px; image-rendering: auto;
-  background: repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px), linear-gradient(180deg, #5b5047, #2c2520 45%, #17120f);
-  box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 34px rgba(255,60,20,.75), 0 10px 0 #000; }
+.dm-play { flex: none; width: min(176px, 60vw); aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; cursor: pointer; font: inherit; color: #ffb347;
+  background: rgba(14,6,4,.7); border: 4px solid #ff8a3d; border-radius: 12px; box-shadow: 0 0 0 2px #000, 0 0 28px rgba(255,90,20,.7); }
 .dm-play:disabled { opacity: .6; cursor: default; }
 .dm-play:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-.dm-play .haz { position: absolute; left: 0; right: 0; height: 9px; background: repeating-linear-gradient(135deg, #ffc21a 0 10px, #15100d 10px 20px); opacity: .95; }
-.dm-play .haz.t { top: 0; } .dm-play .haz.b { bottom: 0; }
-.dm-play .rv { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9c7ad, #5a4a3b 70%); box-shadow: 0 1px 0 #000; }
-.dm-play .rv.a { left: 8px; top: 16px; } .dm-play .rv.b { right: 8px; top: 16px; } .dm-play .rv.c { left: 8px; bottom: 16px; } .dm-play .rv.d { right: 8px; bottom: 16px; }
-.dm-play .sheen { position: absolute; top: 0; bottom: 0; left: 0; width: 26%; z-index: 2; pointer-events: none; transform: translateX(-150%) skewX(-18deg); background: linear-gradient(100deg, transparent, rgba(255,235,190,.55), transparent); }
-.dm-play .tri { flex: none; width: 38px; height: 38px; filter: drop-shadow(0 0 8px #ff5a1a) drop-shadow(2px 2px 0 #000); }
-.dm-play .txt { font-family: var(--doomfont); font-size: 44px; line-height: 1; letter-spacing: .05em; white-space: nowrap; background: linear-gradient(180deg, #fff2b0, #ffb020 45%, #e0300f); -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-text-stroke: 1.5px #1a0503; filter: drop-shadow(3px 3px 0 #000) drop-shadow(0 0 10px rgba(255,80,20,.8)); }
-@media (max-width: 420px) { .dm-play { height: 88px; } .dm-play .txt { font-size: 34px; } .dm-play .tri { width: 30px; height: 30px; } }
-@media (orientation: landscape) and (max-height: 500px) { .dm-play { height: 78px; } .dm-play .txt { font-size: 30px; } .dm-play .tri { width: 26px; height: 26px; } .dm-play .rv { display: none; } }
+.dm-play .tri { flex: none; width: 72px; height: 72px; fill: currentColor; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(255,120,30,.8)); }
+.dm-play .txt { font-family: var(--doomfont); font-size: 22px; line-height: 1; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: #ff8a3d; text-shadow: 0 2px 0 #5a2a10; }
+@media (max-width: 420px) { .dm-play { width: min(150px, 52vw); } .dm-play .tri { width: 60px; height: 60px; } .dm-play .txt { font-size: 19px; } }
+@media (orientation: landscape) and (max-height: 500px) { .dm-play { width: 110px; gap: 4px; } .dm-play .tri { width: 44px; height: 44px; } .dm-play .txt { font-size: 16px; } }
 @media (prefers-reduced-motion: no-preference) {
-  .dm-play { animation: dm-playglow 5s ease-in-out infinite; } .dm-play .sheen { animation: dm-sheen 5s ease-in-out infinite; } .dm-play .tri { animation: dm-tri 5s ease-in-out infinite; }
+  .dm-play:not(:disabled) { animation: dm-sqbob 1.8s ease-in-out infinite; }
+  .dm-play:not(:disabled):hover { animation: dm-sqhot 1s ease-in-out infinite; border-color: #ffb347; color: #fff1de; }
+  .dm-play:not(:disabled):hover .tri { animation: dm-sqicon .7s ease-in-out infinite; }
+  .dm-play:not(:disabled):active { animation: dm-sqclick .45s ease-out; }
 }
-@keyframes dm-playglow { 0%, 100%, 28% { box-shadow: inset 0 2px 0 rgba(255,220,170,.35), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #7a1208, 0 0 0 2px #000, 0 0 34px rgba(255,60,20,.75), 0 10px 0 #000; }
-  14% { box-shadow: inset 0 2px 0 rgba(255,220,170,.55), inset 0 -4px 0 rgba(0,0,0,.6), inset 0 0 0 3px #ff3a14, 0 0 0 2px #000, 0 0 64px rgba(255,100,20,1), 0 10px 0 #000; } }
-@keyframes dm-sheen { 0%, 40% { transform: translateX(-150%) skewX(-18deg); } 70%, 100% { transform: translateX(520%) skewX(-18deg); } }
-@keyframes dm-tri { 0%, 100% { transform: scale(1); } 7% { transform: scale(1.2); } 14% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .dm-play:not(:disabled):hover { transform: scale(1.05); } }
+@keyframes dm-sqbob { 0%, 100% { transform: translateY(0); box-shadow: 0 0 0 2px #000, 0 0 14px rgba(255,90,20,.4); } 50% { transform: translateY(-12px); box-shadow: 0 0 0 2px #000, 0 0 46px rgba(255,110,30,.95); } }
+@keyframes dm-sqhot { 0%, 100% { transform: translateY(0) scale(1.08); box-shadow: 0 0 0 2px #000, 0 0 40px rgba(255,120,30,.9); } 50% { transform: translateY(-8px) scale(1.12); box-shadow: 0 0 0 2px #000, 0 0 70px rgba(255,160,50,1); } }
+@keyframes dm-sqicon { 0%, 100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-8deg) scale(1.15); } 75% { transform: rotate(8deg) scale(1.15); } }
+@keyframes dm-sqclick { 0% { transform: scale(1.08); filter: brightness(1); } 30% { transform: scale(.86); filter: brightness(1.8); box-shadow: 0 0 0 2px #000, 0 0 90px rgba(255,230,160,1); } 65% { transform: scale(1.14); filter: brightness(1.4); } 100% { transform: scale(1); filter: brightness(1); } }
 
 /* The four week boxes, equal size, orange border, straight under the screen */
 .dm-strip { position: relative; z-index: 2; container-type: inline-size; display: flex; flex-wrap: nowrap; gap: clamp(4px, 1.2cqw, 10px); justify-content: center; margin: 14px auto 4px; max-width: none; }
@@ -384,11 +380,12 @@ html.wl-lock { overflow: hidden; }
 @media (max-width: 600px), (pointer: coarse) { .dm-snd { min-height: 50px; padding: 0 14px; font-size: 14px; } .dm-snd svg { width: 22px; height: 22px; } }
 .dm-stage:not(.dm-touch-on) .dm-tools { position: static; }
 .dm-stage:not(.dm-touch-on) .dm-snd:not(.dm-fsb) { position: absolute; top: 8px; left: 10px; z-index: 3; }
-.dm-stage:not(.dm-touch-on) .dm-fsb { position: absolute; right: 10px; bottom: 10px; z-index: 3; }
+.dm-stage:not(.dm-touch-on) .dm-fsb { position: absolute; left: 0; right: 0; top: 8px; margin: 0 auto; width: max-content; z-index: 3; }   /* top centre of the game screen (RAY, 18 Dec night) */
 .dm-clock small { font-size: 24px; }
 
 /* ---- The wager (RAY, 18 Dec): button under the week boxes and its two popups. Classes wg-; script doom-wager.js ---- */
 .wg-row { display: flex; justify-content: center; margin: 10px 0 0; }
+.wg-row .wg-btn { width: 75%; }
 .wg-note { margin: 10px 0 0; text-align: center; font-size: 13px; color: #e8b27a; }
 .wg-btn { box-sizing: border-box; width: min(440px, 100%); min-height: 62px; padding: 8px 12px; font-family: var(--doomfont, 'Black Ops One', Impact, 'Arial Black', sans-serif); font-weight: 400; font-size: clamp(15px, 2.4vw, 20px);
   letter-spacing: .1em; text-transform: uppercase; color: #ff8a3d; text-shadow: 0 1px 0 #5a2a10; border: 2px solid #ff8a3d; border-radius: 10px; background: rgba(35,37,50,.75); cursor: pointer;
@@ -416,7 +413,7 @@ html.wl-lock { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { .wg-bob.pa img { animation: wgPopA .45s ease-out; } .wg-bob.pb img { animation: wgPopB .45s ease-out; } }
 
 .wg-modal { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; padding: 12px; background: rgba(0,0,0,.66); overflow: auto; }
-.wg-box { box-sizing: border-box; width: min(560px, 100%); max-height: 94vh; overflow: auto; border: 3px solid #ff8a3d; border-radius: 14px; background: rgba(36,33,36,.94); box-shadow: 0 0 34px rgba(255,120,20,.55); }
+.wg-box { box-sizing: border-box; width: min(560px, 100%); max-height: 94vh; overflow: auto; border: 3px solid #ff8a3d; border-radius: 14px; background: rgba(36,33,36,.9); box-shadow: 0 0 34px rgba(255,120,20,.55); }
 .wg-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 8px 18px; }
 .wg-title { flex: 1; min-width: 0; font-family: var(--doomfont, 'Black Ops One', Impact, sans-serif); font-size: 24px; line-height: 1.1; letter-spacing: .05em; text-transform: uppercase; color: #ff8a3d; text-shadow: 0 2px 0 #5a2a10; }
 .wg-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #ff8a3d; background: #2e2520; color: #fff; font-size: 20px; font-weight: 900; cursor: pointer; }
@@ -454,3 +451,4 @@ html.wl-lock { overflow: hidden; }
 /* A video player (YouTube) in the item popup: 16:9, as wide as fits under the same height cap as photos and video files, centred. */
 .wl-itembox iframe.wl-vid { width: min(100%, calc(52vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; margin: 0 auto; }
 .wl-itembox.full iframe.wl-vid { width: min(100%, calc(66vh * 16 / 9)); }
+.dm-wrap > #dm-wager { max-width: none; }   /* the wager button is 75% of the whole page width (RAY, 18 Dec night) */
