@@ -112,15 +112,19 @@
     mount(root, B) {
       const me = B.me, leader = !!B.leader;
       const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
-      let posts = [], off = 0, cols = 4, on = false, v2 = false, autoOn = true, inView = true, sig = '', icons = {};
-      const f = { url: '', kind: 'other', title: '', note: '', pvTitle: '', pvPics: [], pick: 0, file: null, cover: null, busy: false, msg: '', open: true, pickedKind: false };
+      let posts = [], off = 0, cols = 4, on = false, v2 = false, autoOn = true, inView = true, sig = '', icons = {}, pop = null;
+      const f = { url: '', kind: 'other', title: '', note: '', pvTitle: '', pvPics: [], pick: 0, file: null, cover: null, busy: false, msg: '', open: false, pickedKind: false };
 
       root.innerHTML = `
         <div class="wl">
           <header class="wl-hdr"><h1><img src="${ART}header.webp" alt="Wall of Doom" width="2400" height="800" decoding="async"></h1>
             <button type="button" class="wl-auto" id="wl-auto" aria-pressed="true" hidden></button></header>
           <section class="wl-wall" id="wl-wall" aria-label="The wall">
-            <div class="wl-plain" role="img" aria-label="Wall of Doom artwork"></div>
+            <div class="wl-plainwrap"><div class="wl-plain" role="img" aria-label="Wall of Doom artwork"></div>
+            <div class="wl-welcome"><h2>Welcome to the wall of Doom.</h2>
+              <p>The location where you post what your watching , listening too or laughing at.</p>
+              <p>Hell, take a picture of your Sunday morning shit and hang it up, the wall of doom is what you filthy animals make it....</p>
+              <p class="wl-wlast">And while your here, why not play some retro doom. Game embedded below</p></div></div>
             <div class="wl-grid" id="wl-grid"></div>
             <div class="wl-arrows" id="wl-arrows" hidden>
               <div class="wl-pill" role="group" aria-label="Scroll the wall">
@@ -160,7 +164,7 @@
       const geom = () => {
         cols = colsFor(wall.clientWidth || 1000);
         const rows = cols === 4 ? 6 : 4, plainRows = cols === 4 ? 2 : 1, win = rows - plainRows;
-        const total = Math.max(win, Math.ceil(posts.length / cols)), maxOff = total - win;
+        const total = Math.max(win, Math.ceil((posts.length + 1) / cols)), maxOff = total - win;   // +1: the plus square is slot 0, always there
         off = Math.max(0, Math.min(maxOff, off));
         return { rows, plainRows, win, n: cols * win, total, maxOff };
       };
@@ -183,14 +187,18 @@
         wall.style.setProperty('--wl-cols', cols); wall.style.setProperty('--wl-plain', g.plainRows); wall.style.setProperty('--wl-rows', g.rows);
         let h = '';
         for (let i = 0; i < g.n; i++) {
-          const idx = off * cols + i, p = posts[idx], c = i % cols, r = g.plainRows + Math.floor(i / cols);
+          const idx = off * cols + i - 1, p = i === 0 ? null : posts[idx], c = i % cols, r = g.plainRows + Math.floor(i / cols);
           const pos = `--c:${c};--r:${r};--v:${VARIANTS[i % 3]};--d:${(0.7 + ((i * 7) % 5) * 0.1).toFixed(1)}s`;
+          if (i === 0 && on) {   // the fixed plus square: no flip, opens Add a post
+            h += `<div class="wl-t wl-plus${edge(i)}" style="${pos}"><div class="wl-in"><button type="button" class="wl-f wl-addbtn" aria-label="Add a post to the wall"${on ? '' : ' disabled'}><span class="wl-addring" aria-hidden="true">${svg('M12 4v16M4 12h16', 30, 3)}</span></button></div></div>`; continue;
+          }
           if (!p) { h += `<div class="wl-t empty${edge(i)}" style="${pos}"><div class="wl-in"><div class="wl-f"></div></div></div>`; continue; }
           const k = kindOf(p.kind), mine = p.member_id === me.id, label = p.title || hostOf(p.url) || TYPES[k][0];
           h += `<div class="wl-t${edge(i)}" data-i="${idx}" style="${pos}"><div class="wl-in">
             <button type="button" class="wl-f" aria-pressed="false" aria-label="${esc('Flip square: ' + label + ', posted by ' + p.nickname)}"></button>
             <div class="wl-b" style="${kvars(k)}" inert>
               <a class="wl-open" href="${esc(safeHref(p.url))}" target="_blank" rel="noopener noreferrer nofollow" aria-label="${esc('Open: ' + label + (p.url ? ' (' + hostOf(p.url) + ')' : ''))}">${back(p)}</a>
+              ${v3() ? lkHTML(p) : ''}
               <button type="button" class="wl-x wl-back" aria-label="Flip back to the artwork"><span>${svg('M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', 16, 2)}</span></button>
               ${mine || leader ? `<button type="button" class="wl-x wl-del" aria-label="Take this post off the wall"><span>${svg('M6 6l12 12M18 6L6 18', 16, 2)}</span></button>` : ''}
             </div></div></div>`;
@@ -201,6 +209,7 @@
       // The arrow pill over the wall's bottom edge: only once the wall is full; bright and glowing when that way is open, 20% and flat when not.
       const drawNav = g => {
         arrows.hidden = !(on && g.total > g.win);
+        arrows.querySelector('.wl-pill').classList.toggle('on', off < g.maxOff);   // glowing border while there is more below
         const up = arrows.querySelector('[data-d="-1"]'), dn = arrows.querySelector('[data-d="1"]');
         const hint = `Rows ${off + 1} to ${off + g.win} of ${g.total}`;
         up.setAttribute('aria-disabled', off === 0 ? 'true' : 'false'); dn.setAttribute('aria-disabled', off === g.maxOff ? 'true' : 'false');
@@ -214,29 +223,117 @@
         off = nx; drawGrid();
       };
 
-      // ---- the popup: shared photo, video, song, or a Spotify / Instagram player ----
-      const closePop = () => { popRoot.innerHTML = ''; if (popRoot._prev) { try { popRoot._prev.focus(); } catch (e) { /* gone */ } popRoot._prev = null; } };
-      const openPop = async spec => {
-        popRoot._prev = document.activeElement;
-        let inner = '';
-        if (spec.embed) {
-          const e = spec.embed;
-          inner = `<iframe src="${esc(e.src)}" title="${esc(e.name)} player" loading="lazy" allow="autoplay; encrypted-media; clipboard-write; fullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerpolicy="strict-origin-when-cross-origin" style="height:${e.h}px"></iframe>
-            <a class="wl-popopen" href="${esc(safeHref(spec.link))}" target="_blank" rel="noopener noreferrer">NOT SHOWING? OPEN ON ${esc(e.name.toUpperCase())} ↗</a>`;
-        } else {
-          await sign([spec.path]); const u = signed.get(spec.path);
-          if (!u) { FY.toast('Could not open that file.'); return; }
-          inner = spec.kind === 'video' ? `<video src="${esc(u)}" controls autoplay muted playsinline></video>`
-            : spec.kind === 'audio' ? `<audio src="${esc(u)}" controls autoplay></audio>` : `<img src="${esc(u)}" alt="Shared photo">`;
-        }
-        popRoot.innerHTML = `<div class="wl-pop" role="dialog" aria-modal="true" aria-label="${esc(spec.label || 'Shared post')}"><div class="wl-popbox"><button type="button" class="wl-popx" aria-label="Close">×</button>${inner}</div></div>`;
-        const x = popRoot.querySelector('.wl-popx'); if (x) x.focus();
+      // ---- likes and comments (supabase/wall-of-doom-3.sql). Until that is run the feed has no counts and these buttons stay away. ----
+      const HEART = 'M12 20.5s-7.5-4.7-9.4-9.6A5.3 5.3 0 0 1 12 6.4a5.3 5.3 0 0 1 9.4 4.5c-1.9 4.9-9.4 9.6-9.4 9.6z', CHAT = 'M4 5h16v11H10l-5 4v-4H4z';
+      const v3 = () => posts.length > 0 && posts[0].likes !== undefined;
+      const labelOf = p => p.title || hostOf(p.url) || TYPES[kindOf(p.kind)][0];
+      const heart = (px, on) => svg(HEART, px, 2).replace('fill="none"', on ? 'fill="currentColor"' : 'fill="none"');
+      const lkHTML = p => `<div class="wl-lk"><button type="button" class="wl-lkb wl-like" aria-pressed="${p.liked ? 'true' : 'false'}" aria-label="${esc((p.liked ? 'Unlike: ' : 'Like: ') + labelOf(p))}">${heart(19, p.liked)}<span>${p.likes | 0}</span></button><button type="button" class="wl-lkb wl-cmt" aria-label="${esc('Open comments: ' + labelOf(p))}">${svg(CHAT, 19, 2)}<span>${p.comments | 0}</span></button></div>`;
+      const ago = ts => {
+        const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000));
+        return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : day(ts);
       };
-      popRoot.addEventListener('click', e => { if (e.target.closest('.wl-popx') || e.target.classList.contains('wl-pop')) closePop(); });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && popRoot.firstChild) closePop(); });
+      const refreshLk = p => {   // new counts onto the tile back and the open popup
+        const i = posts.indexOf(p), t = i < 0 ? null : grid.querySelector(`.wl-t[data-i="${i}"]`), old = t && t.querySelector('.wl-lk');
+        if (old) old.outerHTML = lkHTML(p);
+        if (pop && pop.p === p) drawPopLike();
+      };
+      const toggleLike = async p => {
+        if (B.preview) { FY.toast('Previewing another member, so nothing saves.'); return; }
+        const was = !!p.liked, n = p.likes | 0;
+        p.liked = !was; p.likes = Math.max(0, n + (was ? -1 : 1)); refreshLk(p);   // at once; put back if the server says no
+        try { const c = await FY.rpc('set_wall_like', { p_post: p.id, p_on: !was }); if (Number.isFinite(c)) { p.likes = c; refreshLk(p); } }
+        catch (err) { p.liked = was; p.likes = n; refreshLk(p); FY.toast('Could not save that: ' + err.message); }
+      };
+
+      // ---- the item popup: the post itself (photo, video, song, player or its picture), open-the-page buttons, likes and comments ----
+      const popUrlFor = async p => { await sign([p.media_path, p.cover_path].filter(Boolean)); return { media: p.media_path ? signed.get(p.media_path) : '', cover: p.cover_path ? signed.get(p.cover_path) : '' }; };
+      const drawPopLike = () => {
+        const b = popRoot.querySelector('.wl-plike'); if (!b || !pop) return;
+        const p = pop.p;
+        b.setAttribute('aria-pressed', p.liked ? 'true' : 'false'); b.setAttribute('aria-label', (p.liked ? 'Unlike: ' : 'Like: ') + labelOf(p));
+        b.innerHTML = heart(20, p.liked) + `<span>${p.likes | 0}</span>`;
+        const n = popRoot.querySelector('.wl-pcn'); if (n) n.textContent = (p.comments | 0) + ((p.comments | 0) === 1 ? ' comment' : ' comments');
+      };
+      const drawComments = list => {
+        const box = popRoot.querySelector('.wl-pcom'); if (!box || !pop) return;
+        const p = pop.p;
+        box.innerHTML = list.length ? list.map(c => `<div class="wl-c"><span class="wl-cav"><img src="${esc(FY.face(c))}" alt=""></span><div><div class="wl-cwho">${esc(c.nickname)} <span>· ${esc(ago(c.created_at))}</span>${c.member_id === me.id || p.member_id === me.id || leader ? `<button type="button" class="wl-cdel" data-c="${esc(c.id)}" aria-label="Remove this comment">×</button>` : ''}</div><div class="wl-ctx">${esc(c.body)}</div></div></div>`).join('')
+          : '<div class="wl-cnone">No comments yet. Be the first.</div>';
+        box.scrollTop = box.scrollHeight;
+      };
+      const loadComments = async () => {
+        const p = pop && pop.p; if (!p) return;
+        try {
+          const list = await FY.rpc('wall_comments', { p_post: p.id });
+          if (!pop || pop.p !== p) return;
+          pop.list = Array.isArray(list) ? list : []; p.comments = pop.list.length; drawComments(pop.list); drawPopLike(); refreshLk(p);
+        } catch (e) { const box = popRoot.querySelector('.wl-pcom'); if (box) box.innerHTML = '<div class="wl-cnone">Comments are not switched on yet.</div>'; }
+      };
+      const closePop = () => { pop = null; popRoot.innerHTML = ''; if (popRoot._prev) { try { popRoot._prev.focus(); } catch (e) { /* gone */ } popRoot._prev = null; } };
+      const openPop = async (p, focusComment) => {
+        popRoot._prev = document.activeElement; pop = { p, full: false, list: [] };
+        const k = kindOf(p.kind), T = TYPES[k], u = await popUrlFor(p), emb = p.media_path ? null : (p.url ? embedFor(p.url) : null), link = p.url ? safeHref(p.url) : '';
+        let media = '';
+        if (p.media_path) {
+          if (!u.media) { pop = null; FY.toast('Could not open that file.'); return; }
+          media = p.media_kind === 'video' ? `<video src="${esc(u.media)}" controls autoplay muted playsinline></video>`
+            : p.media_kind === 'audio' ? `<audio src="${esc(u.media)}" controls autoplay></audio>` : `<img src="${esc(u.media)}" alt="Shared photo">`;
+        } else if (emb) {
+          media = `<iframe src="${esc(emb.src)}" title="${esc(emb.name)} player" loading="lazy" allow="autoplay; encrypted-media; clipboard-write; fullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerpolicy="strict-origin-when-cross-origin" style="height:${emb.h}px"></iframe>
+            <a class="wl-popopen" href="${esc(link)}" target="_blank" rel="noopener noreferrer">NOT SHOWING? OPEN ON ${esc(emb.name.toUpperCase())} ↗</a>`;
+        } else {
+          const pic = u.cover || safeImg(p.image_url);
+          media = `<div class="wl-pthumb" style="${kvars(k)}">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<div class="wl-ring"><span class="wl-ico">${svg(T[1], 44, 1.6)}</span><span class="wl-iname">${esc(T[0].toUpperCase())}</span></div>`}</div>`;
+        }
+        const buttons = link && link !== '#' ? `<div class="wl-pbtns"><a class="wl-pgo a" href="${esc(link)}" target="_blank" rel="noopener noreferrer nofollow">OPEN IN NEW WINDOW ↗</a><a class="wl-pgo b" href="${esc(link)}" target="_self" rel="noopener noreferrer nofollow">GO TO THE PAGE →</a></div>` : '';
+        const social = v3() ? `<div class="wl-prow"><button type="button" class="wl-lkb wl-plike" aria-pressed="false"></button><span class="wl-pcn"></span></div>
+          <div class="wl-pcom" aria-live="polite"><div class="wl-cnone">Loading comments…</div></div>
+          <div class="wl-pform"><input type="text" id="wl-cin" maxlength="200" autocomplete="off" aria-label="Add a comment" placeholder="Add a comment"><button type="button" class="wl-cpost" id="wl-cpost">POST</button></div>` : '';
+        popRoot.innerHTML = `<div class="wl-pop" role="dialog" aria-modal="true" aria-label="${esc(labelOf(p))}"><div class="wl-popbox wl-itembox" style="${kvars(k)}">
+          <div class="wl-phead"><div class="wl-ptitle"><div class="wl-pt">${esc(labelOf(p))}</div><div class="wl-ps">${esc([hostOf(p.url), 'posted by ' + p.nickname].filter(Boolean).join(' · '))}</div></div>
+            <button type="button" class="wl-pfull" aria-pressed="false">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 18, 2)}<span>FULLSCREEN</span></button>
+            <button type="button" class="wl-popx" aria-label="Close">×</button></div>
+          <div class="wl-pbody">${media}${buttons}</div>${social}</div></div>`;
+        drawPopLike();
+        if (v3()) loadComments();
+        const x = popRoot.querySelector(focusComment ? '#wl-cin' : '.wl-popx'); if (x) x.focus();
+      };
+      popRoot.addEventListener('click', async e => {
+        if (e.target.closest('.wl-popx') || e.target.classList.contains('wl-pop')) { closePop(); return; }
+        if (!pop) return;
+        if (e.target.closest('.wl-pfull')) {
+          pop.full = !pop.full; const bx = popRoot.querySelector('.wl-popbox'), b = e.target.closest('.wl-pfull');
+          bx.classList.toggle('full', pop.full); b.setAttribute('aria-pressed', pop.full ? 'true' : 'false'); b.querySelector('span').textContent = pop.full ? 'EXIT FULLSCREEN' : 'FULLSCREEN'; return;
+        }
+        if (e.target.closest('.wl-plike')) { toggleLike(pop.p); return; }
+        const d = e.target.closest('.wl-cdel');
+        if (d) {
+          if (B.preview) { FY.toast('Previewing another member, so nothing saves.'); return; }
+          try { await FY.rpc('delete_wall_comment', { p_id: d.dataset.c }); await loadComments(); } catch (err) { FY.toast('Could not remove it: ' + err.message); }
+          return;
+        }
+        if (e.target.closest('#wl-cpost')) postComment();
+      });
+      const postComment = async () => {
+        const inp = popRoot.querySelector('#wl-cin'), btn = popRoot.querySelector('#wl-cpost'); if (!inp || !pop) return;
+        const text = inp.value.trim(); if (!text || btn.disabled) return;
+        if (B.preview) { FY.toast('Previewing another member, so nothing saves.'); return; }
+        btn.disabled = true;
+        try { await FY.rpc('create_wall_comment', { p_post: pop.p.id, p_body: text }); inp.value = ''; await loadComments(); }
+        catch (err) { FY.toast('Could not post that: ' + err.message); }
+        btn.disabled = false; inp.focus();
+      };
+      popRoot.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wl-cin') { e.preventDefault(); postComment(); } });
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (popRoot.firstChild) { if (pop && pop.full) { pop.full = false; const bx = popRoot.querySelector('.wl-popbox'), b = popRoot.querySelector('.wl-pfull'); bx.classList.remove('full'); b.setAttribute('aria-pressed', 'false'); b.querySelector('span').textContent = 'FULLSCREEN'; } else closePop(); }
+        else if (f.open) closeForm();
+      });
 
       // Flipping. Hover (mouse only), tap, and now and then one by itself. A tile you tapped open stays open until you flip it back.
       grid.addEventListener('click', async e => {
+        if (e.target.closest('.wl-addbtn')) { openForm(); return; }
         const t = e.target.closest('.wl-t'); if (!t || !t.dataset.i) return;
         const p = posts[+t.dataset.i];
         if (e.target.closest('.wl-del')) {
@@ -250,12 +347,9 @@
           return;
         }
         if (e.target.closest('.wl-back')) { t.dataset.manual = ''; t.dataset.sup = '1'; setOn(t, false); return; }
-        if (e.target.closest('.wl-open') && p) {
-          const emb = p.media_path ? null : embedFor(p.url);
-          if (p.media_path) { e.preventDefault(); openPop({ path: p.media_path, kind: p.media_kind, label: p.title }); }
-          else if (emb) { e.preventDefault(); openPop({ embed: emb, link: p.url, label: p.title }); }
-          return;
-        }
+        if (e.target.closest('.wl-like') && p) { toggleLike(p); return; }
+        if (e.target.closest('.wl-cmt') && p) { openPop(p, true); return; }
+        if (e.target.closest('.wl-open') && p) { e.preventDefault(); openPop(p, false); return; }
         if (e.target.closest('.wl-f')) { t.dataset.manual = '1'; setOn(t, true); }
       });
       const hover = (t, v) => {
@@ -347,19 +441,33 @@
           : `${svg('M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 16V9M9 12l3-3 3 3', 40, 1.6)}<span class="wl-dropt">DROP A COVER IMAGE HERE</span><span class="wl-drops">PNG or JPEG, or tap to choose one</span>`;
         const m = after.querySelector('#wl-covmsg'); m.textContent = c && c.bad ? 'Covers must be a PNG or JPEG image.' : c && c.url ? c.name + ': your cover, shrunk to a small picture before it uploads' : ''; m.style.color = c && c.bad ? '#ff7a5a' : '#8fe0a0';
       };
+      let formFrom = null;
+      const openForm = () => {
+        if (!on) return;
+        const m = after.querySelector('#wl-modal'); if (!m) return;
+        formFrom = document.activeElement; f.open = true; m.hidden = false; document.documentElement.classList.add('wl-lock');
+        const u = after.querySelector('#wl-url'); if (u) u.focus({ preventScroll: true });
+      };
+      const closeForm = () => {
+        f.open = false; const m = after.querySelector('#wl-modal'); if (m) m.hidden = true;
+        document.documentElement.classList.remove('wl-lock');
+        if (formFrom) { try { formFrom.focus({ preventScroll: true }); } catch (e) { /* gone */ } formFrom = null; }
+      };
       const drawAfter = () => {
         if (!on) {
           after.innerHTML = leader ? '<p class="wl-adminnote">The wall is not switched on yet: run supabase/wall-of-doom.sql, then supabase/wall-of-doom-2.sql. Until then it shows the poster only, and members see no Add a post.</p>' : '';
           return;
         }
         after.innerHTML = `
-          ${leader && !v2 ? '<p class="wl-adminnote">Round 2 of the wall is not switched on yet: run supabase/wall-of-doom-2.sql (new types, comments, covers, shared files). Pinning a link may fail until then.</p>' : ''}
-          <section class="wl-plate" aria-labelledby="wl-add-h">
+          ${leader && v2 && posts.length && !v3() ? '<p class="wl-adminnote">Likes and comments are not switched on yet: run supabase/wall-of-doom-3.sql.</p>' : ''}
+          ${leader && !v2 ? '<p class="wl-adminnote">Round 2 of the wall is not switched on yet: run supabase/wall-of-doom-2.sql (new types, covers, shared files). Pinning a link may fail until then.</p>' : ''}
+          <div class="wl-modal" id="wl-modal"${f.open ? '' : ' hidden'}><div class="wl-modalin" role="dialog" aria-modal="true" aria-labelledby="wl-add-h">
+          <section class="wl-plate">
             <div class="wl-haz" aria-hidden="true"></div>
             <div class="wl-plin">
               <div class="wl-addhead"><h2 id="wl-add-h">Add a post</h2>
-                <button type="button" class="wl-big" id="wl-toggle" aria-expanded="${f.open}" aria-controls="wl-form">${f.open ? '× CLOSE' : '+ ADD POST'}</button></div>
-              <div class="wl-form" id="wl-form"${f.open ? '' : ' hidden'}>
+                <button type="button" class="wl-big" id="wl-toggle">× CLOSE</button></div>
+              <div class="wl-form" id="wl-form">
                 <div class="wl-fields">
                   <label>LINK<input id="wl-url" type="url" inputmode="url" autocomplete="off" placeholder="Paste a link: video, podcast, article, music…" value="${esc(f.url)}"></label>
                   <div class="wl-share"><span class="wl-lbl">OR SHARE FROM YOUR PHONE</span>
@@ -379,10 +487,11 @@
               </div>
             </div>
             <div class="wl-haz" aria-hidden="true"></div>
-          </section>`;
+          </section></div></div>`;
         const kn = () => { after.querySelector('#wl-kindnote').textContent = f.pickedKind ? '(your choice)' : parse(f.url) ? '(guessed from the link, change it if wrong)' : '(guessed once you paste a link)'; };
         kn(); drawCover(); drawPreview();
-        after.querySelector('#wl-toggle').addEventListener('click', () => { f.open = !f.open; after.querySelector('#wl-form').hidden = !f.open; const t = after.querySelector('#wl-toggle'); t.textContent = f.open ? '× CLOSE' : '+ ADD POST'; t.setAttribute('aria-expanded', f.open); });
+        after.querySelector('#wl-toggle').addEventListener('click', () => closeForm());
+        after.querySelector('#wl-modal').addEventListener('mousedown', e => { if (e.target.id === 'wl-modal') closeForm(); });
         let timer = 0, seq = 0;
         after.querySelector('#wl-url').addEventListener('input', e => {
           f.url = e.target.value; f.msg = ''; f.pvTitle = ''; f.pvPics = []; f.pick = 0;
@@ -461,9 +570,9 @@
             await FY.rpc('create_wall_post', args);
             if (f.file && f.file.url) URL.revokeObjectURL(f.file.url);
             if (f.cover && f.cover.url) URL.revokeObjectURL(f.cover.url);
-            Object.assign(f, { url: '', kind: 'other', title: '', note: '', pvTitle: '', pvPics: [], pick: 0, file: null, cover: null, pickedKind: false, busy: false, msg: 'Pinned. It is the first square on the wall.' });
+            Object.assign(f, { url: '', kind: 'other', title: '', note: '', pvTitle: '', pvPics: [], pick: 0, file: null, cover: null, pickedKind: false, busy: false, msg: '' });
             ['#wl-url', '#wl-title', '#wl-note'].forEach(s => { after.querySelector(s).value = ''; }); after.querySelector('#wl-kind').value = 'other';
-            kn(); drawCover(); off = 0; await loadFeed(true);
+            kn(); drawCover(); off = 0; await loadFeed(true); closeForm(); FY.toast('Pinned. It is the square next to the plus.');
             const t = grid.querySelector('.wl-t[data-i="0"]'); if (t) { t.dataset.manual = '1'; setOn(t, true); }
             drawPreview();
           } catch (err) {
@@ -477,7 +586,7 @@
       const loadFeed = async force => {
         const d = await FY.rpc('wall_feed', { p_limit: 400 });
         if (!Array.isArray(d)) throw new Error('no feed');
-        const s = d.map(x => x.id).join(',');
+        const s = d.map(x => x.id + ':' + (x.likes | 0) + ':' + (x.comments | 0) + ':' + (x.liked ? 1 : 0)).join(',');
         if (!force && s === sig) return;
         sig = s; posts = d; drawGrid();
       };

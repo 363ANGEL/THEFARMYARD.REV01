@@ -76,7 +76,7 @@
     b.innerHTML = SPK + (muted
       ? '<path d="M15 9l6 6M21 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
       : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>') +
-      '</svg><span>' + (muted ? 'Off' : 'On') + '</span>';
+      '</svg><span>' + (muted ? 'Sound off' : 'Sound on') + '</span>';
   };
   const applySound = () => { try { if (M && M._FY_SetMute) M._FY_SetMute(muted ? 1 : 0); } catch (e) {} };
   $('dm-snd').addEventListener('click', () => {
@@ -176,6 +176,13 @@
   const status = t => { $('dm-status').textContent = t || ''; };
   const mmss = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const mapName = w => w.name || code(w);   // players see the map's name; the E4M3 code is only for the engine
+  // The week number in the year (ISO), from the Monday the week starts.
+  const wkNo = () => {
+    const base = week.starts_at ? new Date(new Date(week.starts_at).getTime() + 12 * 3600e3) : new Date();
+    const t = new Date(Date.UTC(base.getFullYear(), base.getMonth(), base.getDate())), dow = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - dow);
+    return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+  };
   const code = w => 'E' + w.episode + 'M' + w.map;
   const when = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
   const month = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -219,7 +226,7 @@
     else if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
     h += '<div class="dm-lbrow">';
     h += `
-      <div class="dm-card"><h2 class="dm-ttl">${lg('This week · ' + esc(mapName(week)), 'Week ' + code(week))}</h2>
+      <div class="dm-card"><h2 class="dm-ttl">${lg('This week · Week ' + wkNo() + ' · ' + code(week), 'Wk ' + wkNo() + ' ' + code(week))}</h2>
         ${wk.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
         ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
@@ -298,15 +305,14 @@
     const sc = score(d);
     const title = ended === 'finish' ? 'YOU REACHED THE EXIT' : ended === 'death' ? 'YOU DIED' : "TIME'S UP";
     const box = $('dm-result');
-    const left = Math.max(0, d.maxkills - d.killcount);
     box.className = 'dm-result' + (ended === 'finish' ? '' : ' over');
     box.innerHTML = `<div class="dm-rbox">
       <h2 class="dm-rt" id="dm-rt">${esc(title)}</h2>
-      <div class="dm-rstats"><div><b>${sc}</b><small>KILLS</small></div><div><b>${d.health}%</b><small>HEALTH</small></div><div><b>${mmss(d.leveltime)}</b><small>TIME</small></div></div>
-      <p class="dm-rleft">${left} monster${left === 1 ? '' : 's'} left standing</p>
-      <p class="dm-save" id="dm-save">${board ? 'Saving…' : 'Not saved: the scoreboard is not switched on yet.'}</p>
-      <button type="button" class="dm-again" id="dm-again"><span class="ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span><span class="lb">PLAY AGAIN</span></button>
-      <button type="button" class="dm-toboard" id="dm-toboard">BACK TO THE BOARD</button></div>`;
+      <p class="dm-rstat">${sc} kill${sc === 1 ? '' : 's'} · ${d.health}% health · ${mmss(d.leveltime)}</p>
+      <button type="button" class="dm-again" id="dm-again" aria-label="Play again"><svg viewBox="0 0 24 24" width="58" height="58" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v5h5"/></svg></button>
+      <div class="dm-againlb">PLAY AGAIN</div>
+      <button type="button" class="dm-toboard" id="dm-toboard">BACK TO THE BOARD</button>
+      <p class="dm-save" id="dm-save">${board ? 'Saving…' : 'Not saved: the scoreboard is not switched on yet.'}</p></div>`;
     box.hidden = false;
     const shownAt = Date.now();   // a hand still mashing fire must not hit Play again by accident
     $('dm-toboard').addEventListener('click', () => {
