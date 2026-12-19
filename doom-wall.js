@@ -165,7 +165,7 @@
       const colsFor = w => (w >= 860 ? 4 : 3);   // below tablet width: always 3 squares a row, everything scales
       const geom = () => {
         cols = colsFor(wall.clientWidth || 1000);
-        const rows = cols === 4 ? 6 : 4, plainRows = cols === 4 ? 2 : 1, win = rows - plainRows;
+        const rows = cols === 4 ? 6 : 5, plainRows = 2, win = rows - plainRows;   // the poster strip is two rows at every width so the welcome box sits on the same part of the art (RAY, 19 Dec)
         const total = Math.max(win, Math.ceil((posts.length + 1) / cols)), maxOff = total - win;   // +1: the plus square is slot 0, always there
         off = Math.max(0, Math.min(maxOff, off));
         return { rows, plainRows, win, n: cols * win, total, maxOff };

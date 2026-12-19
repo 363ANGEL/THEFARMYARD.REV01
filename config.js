@@ -13,5 +13,9 @@ window.FY_CONFIG = {
   FACEBOOK_LINK: false,
   // Email-code sign-in (RAY, 11 Dec): no password, a 6-digit code sent to the member's email. Leave false until custom SMTP
   // is set up in Supabase and the Magic Link and Confirm signup templates show {{ .Token }}. Every email-code button obeys it.
-  EMAIL_CODE: false
+  EMAIL_CODE: false,
+  // The shared door (RAY, 19 Dec): one password for the whole crew, then tap your own face; Discord becomes a small
+  // "instead" link under it. True only once the `door` edge function is deployed with its two passwords set and
+  // supabase/door.sql has been run (supabase/functions/door/README.md). False puts the Discord door back.
+  SHARED_DOOR: true
 };

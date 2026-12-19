@@ -22,7 +22,7 @@
 <body>
 <div id="app"><main class="door"><p class="muted">Loading…</p></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261211v"></script><script src="app.js?v=20261211w"></script><script src="barn.js?v=20261217n"></script>
+<script src="config.js?v=20261219a"></script><script src="app.js?v=20261211w"></script><script src="barn.js?v=20261219b"></script>
 <script>
 /* Sign-in page preview (RAY, 11 Dec): the logged-out door exactly as a stranger sees it, for the admin,
    without signing out. Its buttons start no sign-in. Anyone else is sent home: a signed-out visitor
@@ -39,7 +39,7 @@
   const leader = !Barn.previewing() && (me.role === 'leader' || !!me.is_admin || await FY.rpc('is_leader').then(Boolean).catch(() => false));
   if (!leader) return home();
 
-  Barn.door(root);   // the same door a stranger sees: Gmail / Facebook show only once GOOGLE_LINK / FACEBOOK_LINK are on (RAY, 11 Dec)
+  Barn.door(root, { discord: true });   // the Discord door, never the live shared one: typing the passwords here would swap this login for another member's (19 Dec). The same door a stranger sees: Gmail / Facebook show only once GOOGLE_LINK / FACEBOOK_LINK are on (RAY, 11 Dec)
   // Same buttons, no sign-in: swap each for a copy without its listener.
   ['#barn-in', '#barn-in-g', '#barn-in-f', '#barn-in-e'].forEach(s => {   // -e: the email card must never send a real code from here
     const b = root.querySelector(s); if (!b) return;
