@@ -774,6 +774,7 @@
   async function wagerCard() {
     let list; try { list = await FY.rpc('admin_doom_wagers'); } catch (e) { list = null; }
     if (!Array.isArray(list)) return { html: '<div class="acard"><span class="t-module">Doom wagers</span><span>Not switched on yet: run supabase/wall-of-doom-4.sql.</span></div>', bind() {} };
+    if (!A.members.length) { try { await loadMembers(); } catch (e) {} }
     const DAY = 86400000, ms = d => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y, m - 1, dd); }, ymd = t => new Date(t).toISOString().slice(0, 10);
     const wk = d => { const th = ms(d) + 3 * DAY, y = new Date(th).getUTCFullYear(), j = Date.UTC(y, 0, 4), jm = j - ((new Date(j).getUTCDay() + 6) % 7) * DAY; return { y, w: 1 + Math.round((ms(d) - jm) / DAY / 7) }; };
     const fd = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -784,22 +785,35 @@
     const when = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) : '';
     const names = w => w.players.map(p => esc(p.nickname)).join(', ') || '—';
     const stateTxt = { open: 'Open', cancelled: 'Cancelled', void: 'Never happened', settled: 'Settled' };
+    const playersEdit = w => {
+      const inIds = new Set(w.players.map(p => p.id)), cand = A.members.filter(m => m.user_id && !inIds.has(m.id));
+      const rm = w.players.filter(p => p.nickname !== w.opener);
+      return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center">
+        ${w.players.length < 10 && cand.length ? `<select class="input" data-wadd-m style="min-height:34px"><option value="">Add a player…</option>${cand.map(m => `<option value="${m.id}">${esc(m.nickname)}</option>`).join('')}</select><button type="button" class="rowbtn" data-wadd="${w.id}">Add</button>` : ''}
+        ${rm.length ? `<select class="input" data-wrm-m style="min-height:34px"><option value="">Take out…</option>${rm.map(p => `<option value="${p.id}">${esc(p.nickname)}</option>`).join('')}</select><button type="button" class="rowbtn warn" data-wrm="${w.id}">Take out</button>` : ''}</div>`;
+    };
     const rows = list.map(w => {
       const open = w.state === 'open', pot = w.stake * w.players.length;
       const res = w.state === 'settled' && w.result && Array.isArray(w.result.places) ? '<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">' + w.result.places.map(x => `${x.pos}. ${esc(x.nickname)} ${x.kills} kills, ${x.net > 0 ? '+' : ''}${x.net}`).join(' · ') + '</div>'
         : w.state === 'void' && w.result ? `<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">${esc(w.result.why || '')}</div>` : '';
-      const log = (w.edits || []).length ? '<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">' + w.edits.map(e => `${esc(e.by)} changed ${esc(e.what)} ${esc(e.old || '')} → ${esc(e.new || '')} (${when(e.at)})`).join('<br>') + '</div>' : '';
+      const log = (w.edits || []).length ? '<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">' + w.edits.map(e => e.what === 'player added' ? `${esc(e.by)} added ${esc(e.new || '')} (${when(e.at)})` : e.what === 'player removed' ? `${esc(e.by)} took out ${esc(e.old || '')} (${when(e.at)})` : `${esc(e.by)} changed ${esc(e.what)} ${esc(e.old || '')} → ${esc(e.new || '')} (${when(e.at)})`).join('<br>') + '</div>' : '';
       return `<tr data-wg="${w.id}"><td>${open ? `<select class="input" data-wk style="min-height:34px">${weekOpts(w.week_start)}</select>` : esc(wtxt(w.week_start))}${res}${log}</td>
-        <td>${esc(w.opener)}<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">${w.players.length} in: ${names(w)}</div></td>
+        <td>${esc(w.opener)}<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">${w.players.length} in: ${names(w)}</div>${open ? playersEdit(w) : ''}</td>
         <td>${open ? `<select class="input" data-st style="min-height:34px">${stakeOpts(w.stake)}</select>` : w.stake}</td>
         <td class="num">${pot}</td><td>${stateTxt[w.state] || esc(w.state)}${open ? `<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">closes ${esc(when(w.closes_at))}</div>` : ''}</td>
         <td style="white-space:nowrap">${open ? `<button type="button" class="rowbtn" data-wsave="${w.id}">Save</button> <button type="button" class="rowbtn warn" data-wcancel="${w.id}">Cancel wager</button>` : ''}</td></tr>`;
     }).join('');
     const html = `<div class="acard"><span class="t-module">Doom wagers</span>
-      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. One wager per week. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
+      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. One wager per week. You can add a member to an open wager at any time, even after joining has closed (up to 10), or take one out. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
       ${rows ? `<table><thead><tr><th>Week</th><th>Opened by</th><th>Stake</th><th>Pot</th><th>State</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<span>No wagers yet.</span>'}</div>`;
     const bind = () => {
       pane.addEventListener('click', ev => {
+        const ad = ev.target.closest('[data-wadd]'), rmb = ev.target.closest('[data-wrm]');
+        if (ad) { const v = ad.closest('td').querySelector('[data-wadd-m]').value; if (!v) { FY.toast('Pick a member first'); return; } ad.disabled = true;
+          FY.rpc('admin_add_doom_wager_player', { p_id: ad.dataset.wadd, p_member: v })
+            .then(async () => { FY.toast('Player added. Logged.'); await draw(); }).catch(e => { FY.toast(String(e.message).replace(/^.*?:\s*/, '')); ad.disabled = false; }); return; }
+        if (rmb) { const v = rmb.closest('td').querySelector('[data-wrm-m]').value; if (!v) { FY.toast('Pick a player first'); return; }
+          twoTapQuiet(rmb, 'Tap again to take them out', async () => { await FY.rpc('admin_remove_doom_wager_player', { p_id: rmb.dataset.wrm, p_member: v }); FY.toast('Player taken out. Logged.'); await draw(); }); return; }
         const sv = ev.target.closest('[data-wsave]'), cn = ev.target.closest('[data-wcancel]');
         if (sv) { const tr = sv.closest('tr'); sv.disabled = true;
           FY.rpc('admin_set_doom_wager', { p_id: sv.dataset.wsave, p_week: tr.querySelector('[data-wk]').value, p_stake: Number(tr.querySelector('[data-st]').value) })
