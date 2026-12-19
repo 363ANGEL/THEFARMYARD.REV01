@@ -41,15 +41,14 @@
         <div class="dm-clock" id="dm-clock" hidden aria-hidden="true"><span class="t" id="dm-clock-t">0:00</span><small id="dm-clock-k"></small></div>
         <div class="dm-cover" id="dm-cover">
           <button type="button" class="dm-play" id="dm-go" disabled aria-label="Play now: this week's map">
-            <span class="sheen" aria-hidden="true"></span><span class="haz t" aria-hidden="true"></span><span class="haz b" aria-hidden="true"></span>
-            <span class="rv a" aria-hidden="true"></span><span class="rv b" aria-hidden="true"></span><span class="rv c" aria-hidden="true"></span><span class="rv d" aria-hidden="true"></span>
-            <svg class="tri" viewBox="0 0 24 24" fill="#ff3a14" stroke="#1a0503" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-            <span class="txt">PLAY NOW</span>
+            <svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+            <span class="txt">Play now</span>
           </button>
         </div>
         <div class="dm-result" id="dm-result" hidden role="dialog" aria-live="polite" aria-labelledby="dm-rt"></div>
       </div>
       <section class="dm-strip" id="dm-week" aria-label="This week"></section>
+      <div id="dm-wager"></div>
       <div class="dm-goalbox" id="dm-goal"></div>
       <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
       <p class="dm-status" id="dm-status" role="status"></p>
@@ -63,6 +62,7 @@
 
   const $ = id => document.getElementById(id);
   if (window.FYWall) FYWall.mount($('wl-root'), B);   // the Wall of Doom above the game (doom-wall.js)
+  if (window.FYWager) FYWager.mount($('dm-wager'), B);   // the wager button under the week boxes (doom-wager.js, supabase/wall-of-doom-4.sql)
   const touch = window.FYDoomTouch && FYDoomTouch.mount($('dm-stage'));   // phones and tablets only; does nothing on a keyboard
   // Sound on/off (music and effects together). Remembered between visits; the engine does the muting (_FY_SetMute).
   let muted = false;

@@ -109,6 +109,9 @@
 
     /* Logged-out door (1.0 / 2.0 / 3.0 designs, loggedOut state). opts.gmail / opts.facebook: the admin preview (door.html) shows those buttons even before GOOGLE_LINK / FACEBOOK_LINK are on. */
     door(root, opts) {
+      // Back from Discord with a refusal: stay on the Discord door, which says why.
+      const bounced = /[?&#]error_description=/.test(location.search + location.hash);
+      if ((window.FY_CONFIG || {}).SHARED_DOOR && !bounced && !(opts && (opts.discord || opts.gmail || opts.facebook))) return Barn.sharedDoor(root);
       const g = FY.google() || !!(opts && opts.gmail);
       const fb = FY.facebook() || !!(opts && opts.facebook);
       const ec = FY.emailCode();   // no preview override: the email button shows only once EMAIL_CODE is on
@@ -133,6 +136,109 @@
       // The sign-up gate refused this account (no invite, no linked member): say what to do instead (11 Dec).
       const refused = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
       if (refused) { const r = root.querySelector('.barn-refused'); r.hidden = false; r.textContent = Barn.refusedText(); }
+    },
+    /* The shared door (RAY, 19 Dec): one password for the whole crew, then tap your own face. Nothing leaves the
+       page, so it works in any browser or in-app browser. The `door` edge function checks the password, lists the
+       faces and hands back a one-use token for the chosen member; an admin's face also needs the admin password.
+       The password is held only while this screen is open. Shown when FY_CONFIG.SHARED_DOOR is true. */
+    sharedDoor(root) {
+      const BTN = 'min-height:max(44px,2.75rem);width:100%;font-size:max(14px,var(--fs-body))';
+      const LBL = 'display:flex;flex-direction:column;gap:6px;font-size:max(12px,var(--fs-sm));color:var(--fy-text-label)';
+      const INP = 'min-height:44px;font-size:max(16px,var(--fs-body))';
+      const MSG = '<span class="fy-door-msg" role="alert" style="font-size:max(12px,var(--fs-sm));line-height:1.4;color:var(--neon-pink-text)" hidden></span>';
+      const C = window.FY_CONFIG || {};
+      const u = new URL(location.href.split('#')[0]); ['error', 'error_code', 'error_description'].forEach(k => u.searchParams.delete(k));
+      const back = u.toString();
+      let password = '', members = [];
+      root.innerHTML = `<main class="door">
+        <img class="hank" src="assets/hank-oink.png" alt="Hank">
+        <div class="centre"><h1>The Farmyard.</h1><p class="fy-door-sub">Members only. Hank checks the door.</p></div>
+        <div class="card thin"></div>
+        <button type="button" class="fy-door-discord" style="background:none;border:0;padding:13px 8px;min-height:44px;color:var(--neon-teal);text-decoration:underline;font:inherit;font-size:max(12px,var(--fs-sm));cursor:pointer">Sign in with Discord instead</button>
+      </main>`;
+      const card = root.querySelector('.card'), sub = root.querySelector('.fy-door-sub');
+      root.querySelector('.fy-door-discord').addEventListener('click', () => Barn.door(root, { discord: true }));
+      const say = t => { const m = card.querySelector('.fy-door-msg'); if (m) { m.hidden = !t; m.textContent = t || ''; } };
+      const ask = async body => {
+        try {
+          const r = await fetch(C.SUPABASE_URL + '/functions/v1/door', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY },
+            body: JSON.stringify(body)
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok) return d;
+          if (r.status === 404 && !d.error) return { error: 'The door isn\'t set up yet. Use Discord below.' };
+          return { error: d.error || 'That didn\'t work. Try again.', admin: !!d.admin };
+        } catch (e) { return { error: 'That didn\'t work. Check your connection and try again.' }; }
+      };
+      // Trade the one-use token for a login, then load the page they were after.
+      const enter = async tokenHash => {
+        let { error } = await FY.sb.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
+        if (error) ({ error } = await FY.sb.auth.verifyOtp({ token_hash: tokenHash, type: 'email' }));
+        if (error) return 'The door is stuck. Try again, or use Discord below.';
+        location.replace(back);
+        return '';
+      };
+      const stepPassword = () => {
+        sub.textContent = 'Members only. Hank checks the door.';
+        card.innerHTML = `<form novalidate style="display:flex;flex-direction:column;gap:12px;width:100%">
+          <input type="text" name="username" autocomplete="username" value="The Farmyard" hidden>
+          <label style="${LBL}">Password<input class="input" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200" style="${INP}"></label>
+          <button type="submit" class="btn btn-primary" style="${BTN}"><i class="ph ph-door-open" style="font-size:1.25rem"></i>Open the door</button>
+          ${MSG}
+        </form>`;
+        const f = card.querySelector('form');
+        f.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const p = f.password.value;
+          if (!p) return say('Type the password first.');
+          const b = f.querySelector('[type=submit]'); b.disabled = true; say('');
+          const d = await ask({ password: p });
+          if (d.error) { b.disabled = false; return say(d.error); }
+          password = p; members = d.members || [];
+          stepFaces();
+        });
+      };
+      const stepFaces = () => {
+        sub.textContent = 'Who are you? Tap your face.';
+        card.innerHTML = `<div class="fy-door-faces" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px 8px;width:100%">${members.map(m =>
+          `<button type="button" data-id="${esc(m.id)}" style="display:flex;flex-direction:column;align-items:center;gap:8px;min-height:44px;padding:8px 4px;background:none;border:0;border-radius:10px;color:var(--fy-text);font:inherit;font-size:max(13px,var(--fs-sm));cursor:pointer">
+            ${FY.faceRing(m, 64, '')}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.nickname)}</span>${m.admin ? '<span style="font-size:max(11px,var(--fs-xs));letter-spacing:.08em;text-transform:uppercase;color:var(--neon-pink-text);margin-top:-6px">admin</span>' : ''}</button>`).join('')}</div>
+          ${members.length ? '' : '<p class="small">Nobody is on the wall yet. Ask the admin.</p>'}${MSG}`;
+        card.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', async () => {
+          const m = members.find(x => x.id === b.dataset.id);
+          if (!m) return;
+          if (m.admin) return stepAdmin(m);
+          card.querySelectorAll('button[data-id]').forEach(x => { x.disabled = true; }); say('');
+          const d = await ask({ password, member_id: m.id });
+          const err = d.error || await enter(d.token_hash);
+          if (err) { card.querySelectorAll('button[data-id]').forEach(x => { x.disabled = false; }); say(err); }
+        }));
+      };
+      const stepAdmin = m => {
+        sub.textContent = `${m.nickname} is the admin.`;
+        card.innerHTML = `<form novalidate style="display:flex;flex-direction:column;gap:12px;width:100%">
+          <input type="text" name="username" autocomplete="username" value="The Farmyard admin" hidden>
+          <label style="${LBL}">Admin password<input class="input" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200" style="${INP}"></label>
+          <button type="submit" class="btn btn-primary" style="${BTN}">Go in as ${esc(m.nickname)}</button>
+          ${MSG}
+          <button type="button" class="btn btn-ghost fy-door-back" style="${BTN}">Back to the faces</button>
+        </form>`;
+        const f = card.querySelector('form');
+        card.querySelector('.fy-door-back').addEventListener('click', stepFaces);
+        f.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const p = f.password.value;
+          if (!p) return say('Type the admin password first.');
+          const b = f.querySelector('[type=submit]'); b.disabled = true; say('');
+          const d = await ask({ password, member_id: m.id, admin_password: p });
+          const err = d.error || await enter(d.token_hash);
+          if (err) { b.disabled = false; say(err); }
+        });
+        f.password.focus();
+      };
+      stepPassword();
     },
     /* "Forgotten your Discord login?" under every Discord button: Discord's own help pages, new tab (RAY, 11 Dec).
        Discord signs in by email, so a forgotten "username" is a forgotten email. */
