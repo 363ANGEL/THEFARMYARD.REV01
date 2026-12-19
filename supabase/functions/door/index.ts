@@ -13,6 +13,7 @@ const SITE = "https://the-farmyard.com";
 const ORIGINS = [SITE, "http://localhost:8000", "http://localhost:8001"];
 const MAX_FAILS = 8;          // wrong passwords allowed per caller ...
 const WINDOW_MIN = 15;        // ... in this many minutes
+const MAX_ALL = 30;           // wrong passwords allowed from everyone together in that time
 
 const cors = (req: Request) => {
   const o = req.headers.get("origin") || "";
@@ -45,18 +46,28 @@ Deno.serve(async (req) => {
   if (DOOR.length < 4 || ADMIN.length < 4) return reply(503, { error: "The door passwords are not set yet." });
 
   let body: Record<string, unknown> = {};
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { const j = await req.json(); if (j && typeof j === "object" && !Array.isArray(j)) body = j; } catch { /* empty body */ }
   const password = String(body.password ?? "").slice(0, 200);
   const adminPassword = String(body.admin_password ?? "").slice(0, 200);
   const memberId = String(body.member_id ?? "");
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim().slice(0, 64) || "unknown";
 
   const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1 });
+  let tryId: number | null = null, missed = false;
   try {
-    const [{ n }] = await sql`select count(*)::int n from fy.door_attempt where ip = ${ip} and at > now() - make_interval(mins => ${WINDOW_MIN})`;
-    if (n >= MAX_FAILS) return reply(429, { error: "Too many tries. Wait a few minutes, then try again." });
+    // Two limits: per caller, and for everyone together. The caller's address comes from a header a caller can fake,
+    // so the shared limit is the one that stops a guessing run; its price is that a flood of wrong guesses shuts the
+    // door on everybody for a few minutes.
+    // Every call books its try first and is counted with it, so a burst of guesses cannot all slip under the limit.
+    // A call that turns out right (or is turned away as over the limit) takes its booking back.
+    [{ id: tryId }] = await sql`insert into fy.door_attempt (ip, what) values (${ip}, 'try') returning id`;
+    const [{ mine, everyone }] = await sql`
+      select count(*) filter (where ip = ${ip})::int mine, count(*)::int everyone
+      from fy.door_attempt where at > now() - make_interval(mins => ${WINDOW_MIN})`;
+    if (mine > MAX_FAILS || everyone > MAX_ALL) return reply(429, { error: "Too many tries. Wait a few minutes, then try again." });
     const fail = async (what: string) => {
-      await sql`insert into fy.door_attempt (ip, what) values (${ip}, ${what})`;
+      missed = true;
+      await sql`update fy.door_attempt set what = ${what} where id = ${tryId}`;
       await sql`delete from fy.door_attempt where at < now() - interval '1 day'`;
     };
 
@@ -68,7 +79,7 @@ Deno.serve(async (req) => {
         from fy.member where user_id is not null order by lower(nickname)`;
       return reply(200, { members });
     }
-    if (!/^[0-9a-f-]{36}$/i.test(memberId)) return reply(400, { error: "Which member?" });
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(memberId)) return reply(400, { error: "Which member?" });
 
     const [m] = await sql`select id, nickname, user_id, role from fy.member where id = ${memberId}`;
     if (!m || !m.user_id) return reply(404, { error: "No such member." });
@@ -88,8 +99,10 @@ Deno.serve(async (req) => {
     if (le || !tokenHash) return reply(502, { error: le?.message || "The door is stuck. Try again." });
     return reply(200, { token_hash: tokenHash, nickname: m.nickname });
   } catch (e) {
-    return reply(500, { error: (e as Error).message });
+    console.error("door:", (e as Error).message);
+    return reply(500, { error: "The door is stuck. Try again." });
   } finally {
+    if (tryId != null && !missed) await sql`delete from fy.door_attempt where id = ${tryId}`.catch(() => {});
     await sql.end({ timeout: 2 });
   }
 });

@@ -168,7 +168,7 @@
           });
           const d = await r.json().catch(() => ({}));
           if (r.ok) return d;
-          if (r.status === 404) return { error: 'The door isn\'t set up yet. Use Discord below.' };
+          if (r.status === 404 && !d.error) return { error: 'The door isn\'t set up yet. Use Discord below.' };
           return { error: d.error || 'That didn\'t work. Try again.', admin: !!d.admin };
         } catch (e) { return { error: 'That didn\'t work. Check your connection and try again.' }; }
       };
