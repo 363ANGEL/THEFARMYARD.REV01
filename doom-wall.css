@@ -298,11 +298,12 @@
 .wl-plainwrap { position: relative; }
 /* The welcome box scales with the wall as one piece (RAY, 19 Dec): every size is a share of the wall's width (cqw), capped at the
    full-page size, so a narrow window shows the same box, smaller, in the same place on the poster
-   (sizes are the full page's at a 1147px wall; the poster strip is two rows at every width, see doom-wall.js geom). No floor: on a phone the text gets small. */
-.wl-welcome { position: absolute; left: 4.5%; top: 31.4cqw; transform: translateY(-50%); width: min(516px, 45cqw); max-height: 92%; overflow: hidden; z-index: 2;
-  padding: min(22px, 1.92cqw) min(30px, 2.62cqw); text-align: left; color: #fff1de; background: linear-gradient(180deg, rgba(14,6,4,.66), rgba(14,6,4,.8));
+   (sizes are the full page's at a 1147px wall; the poster strip is two rows at every width, see doom-wall.js geom).
+   19 Dec (RAY): sits 100px above the poster's bottom edge at full width (8.7cqw), and 10% bigger than the 18 Dec size. No floor: on a phone the text gets small. */
+.wl-welcome { position: absolute; left: 4.5%; top: auto; bottom: 8.7cqw; transform: none; width: min(568px, 49.5cqw); max-height: 92%; overflow: hidden; z-index: 2;
+  padding: min(24px, 2.11cqw) min(33px, 2.88cqw); text-align: left; color: #fff1de; background: linear-gradient(180deg, rgba(14,6,4,.66), rgba(14,6,4,.8));
   border: 2px solid #ff8a3d; border-radius: 6px; box-shadow: 0 0 0 2px #000, 0 0 26px rgba(255,90,20,.45), inset 0 0 22px rgba(0,0,0,.55);
-  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); font-size: min(14.25px, 1.242cqw); line-height: 1.45; text-shadow: 0 1px 2px #000; }
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); font-size: min(15.7px, 1.366cqw); line-height: 1.45; text-shadow: 0 1px 2px #000; }
 .wl-welcome h2 { margin: 0 0 .5em; font-family: var(--doomfont); font-weight: 400; font-size: 1.45em; line-height: 1.15; letter-spacing: .05em; text-transform: uppercase; color: #ffb347; text-shadow: 0 3px 0 #5a2a10, 0 0 14px rgba(255,120,20,.6); }
 .wl-welcome p { margin: 0 0 .6em; }
 .wl-welcome .wl-wlast { margin: 0; font-weight: 700; font-style: italic; color: #ffd9a8; }
