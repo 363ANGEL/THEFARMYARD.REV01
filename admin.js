@@ -789,7 +789,7 @@
       const inIds = new Set(w.players.map(p => p.id)), cand = A.members.filter(m => m.user_id && !inIds.has(m.id));
       const rm = w.players.filter(p => p.nickname !== w.opener);
       return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center">
-        ${w.players.length < 10 && cand.length ? `<select class="input" data-wadd-m style="min-height:34px"><option value="">Add a player…</option>${cand.map(m => `<option value="${m.id}">${esc(m.nickname)}</option>`).join('')}</select><button type="button" class="rowbtn" data-wadd="${w.id}">Add</button>` : ''}
+        ${w.players.length < 10 && cand.length && Date.parse(w.closes_at) > Date.now() ? `<select class="input" data-wadd-m style="min-height:34px"><option value="">Add a player…</option>${cand.map(m => `<option value="${m.id}">${esc(m.nickname)}</option>`).join('')}</select><button type="button" class="rowbtn" data-wadd="${w.id}">Add</button>` : ''}
         ${rm.length ? `<select class="input" data-wrm-m style="min-height:34px"><option value="">Take out…</option>${rm.map(p => `<option value="${p.id}">${esc(p.nickname)}</option>`).join('')}</select><button type="button" class="rowbtn warn" data-wrm="${w.id}">Take out</button>` : ''}</div>`;
     };
     const rows = list.map(w => {
@@ -804,7 +804,7 @@
         <td style="white-space:nowrap">${open ? `<button type="button" class="rowbtn" data-wsave="${w.id}">Save</button> <button type="button" class="rowbtn warn" data-wcancel="${w.id}">Cancel wager</button>` : ''}</td></tr>`;
     }).join('');
     const html = `<div class="acard"><span class="t-module">Doom wagers</span>
-      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. One wager per week. You can add a member to an open wager at any time, even after joining has closed (up to 10), or take one out. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
+      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. One wager per week. You can add a member to an open wager while joining is open (up to 10), or take one out. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
       ${rows ? `<table><thead><tr><th>Week</th><th>Opened by</th><th>Stake</th><th>Pot</th><th>State</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<span>No wagers yet.</span>'}</div>`;
     const bind = () => {
       pane.addEventListener('click', ev => {
