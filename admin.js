@@ -794,7 +794,7 @@
       const ins = new Set(w.players.map(p => p.id)), xs = w.players.map(p => p.nickname === w.opener ? esc(p.nickname)
         : `${esc(p.nickname)}<button type="button" class="rowbtn" data-wrm="${w.id}" data-m="${esc(p.id)}" data-n="${esc(p.nickname)}" title="Take ${esc(p.nickname)} out" aria-label="Take ${esc(p.nickname)} out" style="min-height:0;padding:0 6px;margin-left:3px">×</button>`).join(', ');
       const addOpts = A.members.filter(m => !ins.has(m.id) && (m.user_id || m.claimed)).map(m => `<option value="${esc(m.id)}">${esc(m.nickname)}</option>`).join('');
-      const adder = open && w.players.length < 10 && addOpts ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select class="input" data-wadd-m style="min-height:34px" aria-label="Member to add"><option value="">Add player…</option>${addOpts}</select><button type="button" class="rowbtn" data-wadd="${w.id}">Add</button></div>` : '';
+      const adder = open && w.players.length < 10 && addOpts && Date.parse(w.closes_at) > Date.now() ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select class="input" data-wadd-m style="min-height:34px" aria-label="Member to add"><option value="">Add player…</option>${addOpts}</select><button type="button" class="rowbtn" data-wadd="${w.id}">Add</button></div>` : '';
       return `<tr data-wg="${w.id}"><td>${open ? `<select class="input" data-wk style="min-height:34px">${weekOpts(w.week_start)}</select>` : esc(wtxt(w.week_start))}${res}${log}</td>
         <td>${esc(w.opener)}<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">${w.players.length} in: ${open ? xs : names(w)}</div>${adder}</td>
         <td>${open ? `<select class="input" data-st style="min-height:34px">${stakeOpts(w.stake)}</select>` : w.stake}</td>
@@ -802,7 +802,7 @@
         <td style="white-space:nowrap">${open ? `<button type="button" class="rowbtn" data-wsave="${w.id}">Save</button> <button type="button" class="rowbtn warn" data-wcancel="${w.id}">Cancel wager</button>` : ''}</td></tr>`;
     }).join('');
     const html = `<div class="acard"><span class="t-module">Doom wagers</span>
-      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. You can add a member to an open wager (or take one out with ×) until its week ends; they aren't asked, so tell them. One wager per week. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
+      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. You can add a member to an open wager while joining is open (or take one out with ×, until its week ends); they aren't asked, so tell them. One wager per week. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
       ${rows ? `<table><thead><tr><th>Week</th><th>Opened by</th><th>Stake</th><th>Pot</th><th>State</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<span>No wagers yet.</span>'}</div>`;
     const bind = () => {
       pane.addEventListener('click', ev => {
