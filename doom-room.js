@@ -224,8 +224,8 @@
     let h = '';
     if (yearBoard) h += heatCard();
     else if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
-    h += '<div class="dm-lbrow">';
     if (wagerNow) {
+      h += '<div class="dm-lbrow dm-one">';
       const ids = new Set((wagerNow.players || []).map(x => x.id)), wrows = wk.filter(r => ids.has(r.member_id)).map((r, i) => Object.assign({}, r, { pos: i + 1 })), np = (wagerNow.players || []).length;
       h += `
       <div class="dm-card"><h2 class="dm-ttl">${lg('This week\'s wager board · Week ' + wkNo() + ' · ' + code(week), 'Wager Wk ' + wkNo())}</h2>
@@ -233,18 +233,8 @@
         ${wrows.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
         ${wrows.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No runs yet from the players in this wager. The first one takes the top spot.</p>'}
-        <p class="dm-fine">Only the players in this week's wager are listed. Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>`;
+        <p class="dm-fine">Only the players in this week's wager are listed. Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div></div>`;
     }
-    if (yearBoard) {
-      const yr = (yearBoard.year || []).slice(0, 8);
-      h += `
-      <div class="dm-card"><h2 class="dm-ttl">${lg('All time · last 12 months', 'All time')}</h2>
-        ${yr.length ? `<table class="dm-yr"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">Map</th><th scope="col">When</th></tr></thead><tbody>
-        ${yr.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.kills)}</b></td><td>E${Number(r.episode)}M${Number(r.map)}</td><td>${esc(shortDate(r.at))}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="dm-empty">No runs in the last 12 months.</p>'}
-        <p class="dm-fine">Top 8 shown. Each player's single highest score from any week in the last 12 months. Level on kills, the most health left wins, then the earliest run.</p></div>`;
-    }
-    h += '</div>';
     el.innerHTML = h;
   };
   const drawWeek = () => {
