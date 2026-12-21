@@ -366,12 +366,16 @@
       const dropPic = e => { const el = e.target; if ((el.tagName === 'IMG' || el.tagName === 'VIDEO') && el.closest('.wl-th') && !el.classList.contains('wl-cico') && !el.classList.contains('wl-cwm')) { const th = el.closest('.wl-th'); el.remove(); if (!th.querySelector('img:not(.wl-cico):not(.wl-cwm),video')) th.classList.remove('pic'); } };
       root.addEventListener('error', dropPic, true);
 
+      let autoCur = -1;
       const autoTimer = setInterval(() => {
         if (!autoOn || !inView || (reduced && reduced.matches) || document.visibilityState !== 'visible') return;
         const open = grid.querySelectorAll('.wl-t.on');
         if (open.length >= 4) return;
-        const real = [...grid.querySelectorAll('.wl-t[data-i]:not(.on)')]; if (!real.length) return;
-        const t = real[Math.floor(Math.random() * real.length)];
+        // RAY 21 Dec: flip in order, top left to right, then row by row (not at random)
+        const all = [...grid.querySelectorAll('.wl-t[data-i]')]; if (!all.length) return;
+        let t = null;
+        for (let k = 1; k <= all.length && !t; k++) { const c = all[(autoCur + k) % all.length]; if (!c.classList.contains('on')) { t = c; autoCur = (autoCur + k) % all.length; } }
+        if (!t) return;
         t.dataset.auto = '1'; setOn(t, true);
         setTimeout(() => { t.dataset.auto = ''; if (!t.dataset.manual && !t.matches(':hover')) setOn(t, false); }, 3600 + Math.random() * 1800);
       }, 1500);
