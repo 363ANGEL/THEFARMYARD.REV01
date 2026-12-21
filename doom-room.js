@@ -34,6 +34,7 @@
 
   main.innerHTML = `
     <div class="fy-page dm"><div id="wl-root"></div><div class="dm-wrap">
+      <section class="dm-strip" id="dm-week" aria-label="This week"></section>
       <div class="dm-stage" id="dm-stage">
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
         <div class="dm-tools"><button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button><button type="button" class="dm-snd dm-fsb" id="dm-fs" hidden></button></div>
@@ -47,7 +48,6 @@
         </div>
         <div class="dm-result" id="dm-result" hidden role="dialog" aria-live="polite" aria-labelledby="dm-rt"></div>
       </div>
-      <section class="dm-strip" id="dm-week" aria-label="This week"></section>
       <div id="dm-wager"></div>
       <div class="dm-goalbox" id="dm-goal"></div>
       <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
