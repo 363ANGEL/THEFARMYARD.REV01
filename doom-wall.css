@@ -40,6 +40,10 @@
   background-image: var(--fl), var(--fr), url(assets/wall-of-doom/lower.webp); background-repeat: no-repeat; background-size: 100% 100%, 100% 100%, 100cqw var(--wl-bgh);
   background-position: 0 0, 0 0, calc(-1 * var(--c) * var(--wl-step)) calc(-1 * var(--r) * var(--wl-step) - 1.6cqw); }
 .wl-t.empty .wl-f { cursor: default; }
+/* Linked tiles: the logo and the icon sit over the front picture too (mock-up, RAY 21 Dec). */
+.wl-fico { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; background: rgba(0,0,0,.25); color: #fff1de; }
+.wl-fico .wl-cico { width: 44px; height: 44px; }
+.wl-fname { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-shadow: 0 1px 3px #000; }
 .wl-f:focus-visible { outline: 2px solid var(--neon-teal); outline-offset: -2px; }
 .wl-b { transform: var(--v); container-type: inline-size; border: 1px solid rgba(255,138,61,.55); background: #161826; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .wl-in { transition-duration: .01s; } }
