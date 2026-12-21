@@ -486,3 +486,9 @@ html.wl-lock { overflow: hidden; }
 @keyframes dmFsGlow { 0%, 100% { box-shadow: 0 0 6px rgba(255,255,255,.35); } 50% { box-shadow: 0 0 26px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.8); } }
 @keyframes dmFsBeat { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
 @keyframes dmFsFlash { 0% { filter: brightness(1); } 30% { filter: brightness(2.2); box-shadow: 0 0 40px #fff; } 100% { filter: brightness(1); } }
+
+/* PLAY NOW flashes until clicked (RAY, 21 Dec). The pressed state keeps its own flash. */
+@media (prefers-reduced-motion: no-preference) {
+  .dm-play:not(:disabled) { animation: dm-sqbob 1.8s ease-in-out infinite, dmPlayFlash 1.2s ease-in-out infinite; }
+}
+@keyframes dmPlayFlash { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.9); } }
