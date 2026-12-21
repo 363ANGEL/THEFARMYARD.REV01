@@ -197,7 +197,7 @@
           if (!p) { h += `<div class="wl-t empty${edge(i)}" style="${pos}"><div class="wl-in"><div class="wl-f"></div></div></div>`; continue; }
           const k = kindOf(p.kind), mine = p.member_id === me.id, label = p.title || hostOf(p.url) || TYPES[k][0];
           h += `<div class="wl-t${edge(i)}" data-i="${idx}" style="${pos}"><div class="wl-in">
-            <button type="button" class="wl-f" aria-pressed="false" aria-label="${esc('Flip square: ' + label + ', posted by ' + p.nickname)}">${p.url && i > 1 ? `<span class="wl-fico" aria-hidden="true">${icons[k] ? `<img class="wl-cico" src="${esc(iconUrl(icons[k]))}" alt="">` : svg(TYPES[k][1], 44, 1.6)}<span class="wl-fname">${esc(TYPES[k][0].toUpperCase())}</span></span>` : ''}</button>
+            <button type="button" class="wl-f" aria-pressed="false" aria-label="${esc('Flip square: ' + label + ', posted by ' + p.nickname)}">${p.url ? `<span class="wl-fico" aria-hidden="true">${icons[k] ? `<img class="wl-cico" src="${esc(iconUrl(icons[k]))}" alt="">` : svg(TYPES[k][1], 44, 1.6)}<span class="wl-fname">${esc(TYPES[k][0].toUpperCase())}</span></span>` : ''}</button>
             <div class="wl-b" style="${kvars(k)}" inert>
               <a class="wl-open" href="${esc(safeHref(p.url))}" target="_blank" rel="noopener noreferrer nofollow" aria-label="${esc('Open: ' + label + (p.url ? ' (' + hostOf(p.url) + ')' : ''))}">${back(p)}</a>
               ${v3() ? lkHTML(p) : ''}

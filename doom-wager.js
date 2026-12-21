@@ -53,7 +53,7 @@ window.FYWager = (function () {
       const w = mine();
       let label = 'Place a wager', cls = 'wg-btn';
       if (w && w.joined) { label = 'Your wager: week ' + weekLabel(w.week_start, curYear()); cls += ' wg-green'; }
-      else if (w) { label = 'Accept the wager'; cls += ' wg-green'; }
+      else if (w) { label = w.week_start === st.current_week ? "Join current wk's wager" : 'Accept the wager'; cls += ' wg-green'; }   // RAY 21 Dec
       el.innerHTML = `<div class="wg-row"><button type="button" class="${cls}" id="wg-open">${esc(label)}</button></div>`;
       el.querySelector('#wg-open').addEventListener('click', () => { pop = mine() ? 'accept' : 'place'; pops = 0; render(); });
     };
