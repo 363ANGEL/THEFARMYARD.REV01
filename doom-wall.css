@@ -456,3 +456,6 @@ html.wl-lock { overflow: hidden; }
 .wl-itembox iframe.wl-vid { width: min(100%, calc(52vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; margin: 0 auto; }
 .wl-itembox.full iframe.wl-vid { width: min(100%, calc(66vh * 16 / 9)); }
 .dm-wrap > #dm-wager { max-width: none; }   /* the wager button is 75% of the whole page width (RAY, 18 Dec night) */
+
+/* ---- 21 Dec: the weekly board is the week's wager board ---- */
+.dm-card .dm-wgline { margin: 0 0 8px; text-align: center; font-size: 13px; color: #ffb347; }
