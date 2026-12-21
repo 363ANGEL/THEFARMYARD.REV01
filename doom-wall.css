@@ -306,6 +306,8 @@
 .wl-welcome h2 { margin: 0 0 .5em; font-family: var(--doomfont); font-weight: 400; font-size: 1.45em; line-height: 1.15; letter-spacing: .05em; text-transform: uppercase; color: #ffb347; text-shadow: 0 3px 0 #5a2a10, 0 0 14px rgba(255,120,20,.6); }
 .wl-welcome p { margin: 0 0 .6em; }
 .wl-welcome .wl-wlast { margin: 0; font-weight: 700; font-style: italic; color: #ffd9a8; }
+/* Phones and narrow windows (RAY, 21 Dec: "full size on phones"): the box leaves the poster and sits under it at normal reading size. Computers keep the 50% box over the art. */
+@media (max-width: 859px) { .wl-welcome { position: static; transform: none; width: auto; max-height: none; margin: 6px calc(var(--wl-bleed, 0px) + 8px) 0; padding: 14px 16px; font-size: 14px; text-align: center; } }
 
 .wl-plus .wl-f { cursor: pointer; }
 .wl-addring { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; color: #ffb347;
