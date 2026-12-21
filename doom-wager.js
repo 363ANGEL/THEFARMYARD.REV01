@@ -106,6 +106,7 @@ window.FYWager = (function () {
         <div class="wg-pls">${slots.join('')}</div>
         <div class="wg-pot"><div><span class="wg-lab">Total pot</span><img src="${COIN}" alt="" width="72" height="72"><b>${tokens(w.pot)}</b></div>
           <div><span class="wg-lab">${w.joined ? 'Your stake' : 'Your stake to join'}</span><img src="${COIN}" alt="" width="72" height="72"><b>${tokens(w.stake)}</b></div></div>
+        <div class="wg-close">Payout: 2 players, the winner takes the pot. 3 or more, first gets 70% (rounded up) and second the rest.</div>
         <div class="wg-close">Joining closes ${esc(closesTxt(w.closes_at))}. ${n < 2 ? 'It needs at least 2 players to count.' : ''}</div>
         <div class="wg-rules">${esc(RULES)}</div>
         <button type="button" class="wg-btn wg-green wg-wide" data-act="join"${w.joined || !w.can_join || busy ? ' disabled' : ''}>${esc(joinLbl)}</button>
