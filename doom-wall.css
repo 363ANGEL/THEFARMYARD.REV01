@@ -253,6 +253,15 @@
   .dm-lbrow .dm-card table.dm-wk th:first-child, .dm-lbrow .dm-card table.dm-yr th:first-child { width: 24px; }
   .dm-lbrow .dm-card table.dm-wk thead th:nth-child(n+3), .dm-lbrow .dm-card table.dm-yr thead th:nth-child(n+3) { width: auto; }
   .dm-lbrow .dm-card table.dm-yr td:nth-child(n+4) { font-size: 11px; white-space: nowrap; }
+  /* One card on its own (the wager board): normal names, crowns and notes, not the icon-only pair layout */
+  .dm-lbrow.dm-one > .dm-card { flex: 1 1 100%; padding: 14px 10px 10px; }
+  .dm-lbrow.dm-one .dm-card h2.dm-ttl { font-size: 16px; letter-spacing: .06em; }
+  .dm-lbrow.dm-one .dm-card .lg { display: inline; } .dm-lbrow.dm-one .dm-card .sh { display: none; }
+  .dm-lbrow.dm-one .dm-fine { display: block; }
+  .dm-lbrow.dm-one .dm-pl > .dm-nm { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .dm-lbrow.dm-one .dm-pl { justify-content: flex-start; }
+  .dm-lbrow.dm-one .dm-pl > span[aria-hidden] > * { width: 22px !important; height: 22px !important; }
+  .dm-lbrow.dm-one .dm-pl { gap: 4px; } .dm-lbrow.dm-one .dm-card table { font-size: 11px; } .dm-lbrow.dm-one .dm-card th:first-child, .dm-lbrow.dm-one .dm-card td.pos { width: 18px; } .dm-lbrow.dm-one .dm-card table thead th:nth-child(n+3), .dm-lbrow.dm-one .dm-card table td:nth-child(n+3) { width: 14%; }
   .dm-bh { font-size: 30px; }
 }
 
@@ -306,6 +315,8 @@
 .wl-welcome h2 { margin: 0 0 .5em; font-family: var(--doomfont); font-weight: 400; font-size: 1.45em; line-height: 1.15; letter-spacing: .05em; text-transform: uppercase; color: #ffb347; text-shadow: 0 3px 0 #5a2a10, 0 0 14px rgba(255,120,20,.6); }
 .wl-welcome p { margin: 0 0 .6em; }
 .wl-welcome .wl-wlast { margin: 0; font-weight: 700; font-style: italic; color: #ffd9a8; }
+/* Phones and narrow windows (RAY, 21 Dec: "full size on phones"): the box leaves the poster and sits under it at normal reading size. Computers keep the 50% box over the art. */
+@media (max-width: 859px) { .wl-welcome { position: static; transform: none; width: auto; max-height: none; margin: 6px calc(var(--wl-bleed, 0px) + 8px) 0; padding: 14px 16px; font-size: 14px; text-align: center; } }
 
 .wl-plus .wl-f { cursor: pointer; }
 .wl-addring { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; color: #ffb347;
@@ -454,3 +465,6 @@ html.wl-lock { overflow: hidden; }
 .wl-itembox iframe.wl-vid { width: min(100%, calc(52vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; margin: 0 auto; }
 .wl-itembox.full iframe.wl-vid { width: min(100%, calc(66vh * 16 / 9)); }
 .dm-wrap > #dm-wager { max-width: none; }   /* the wager button is 75% of the whole page width (RAY, 18 Dec night) */
+
+/* ---- 21 Dec: the weekly board is the week's wager board ---- */
+.dm-card .dm-wgline { margin: 0 0 8px; text-align: center; font-size: 13px; color: #ffb347; }

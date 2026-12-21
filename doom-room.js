@@ -30,7 +30,7 @@
       ${cap('Mouse', 'Turn · click fires · Esc frees it', 'ac', 3, 1, 3)}
     </div>
   </div>`;
-  let board = null, yearBoard = null, week = FALLBACK, M = null;
+  let board = null, yearBoard = null, week = FALLBACK, M = null, wagerNow = null;
 
   main.innerHTML = `
     <div class="fy-page dm"><div id="wl-root"></div><div class="dm-wrap">
@@ -224,23 +224,17 @@
     let h = '';
     if (yearBoard) h += heatCard();
     else if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
-    h += '<div class="dm-lbrow">';
-    h += `
-      <div class="dm-card"><h2 class="dm-ttl">${lg('This week · Week ' + wkNo() + ' · ' + code(week), 'Wk ' + wkNo() + ' ' + code(week))}</h2>
-        ${wk.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
-        ${wk.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="dm-empty">No runs yet this week. The first one takes the top spot.</p>'}
-        <p class="dm-fine">Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div>`;
-    if (yearBoard) {
-      const yr = (yearBoard.year || []).slice(0, 8);
+    if (wagerNow) {
+      h += '<div class="dm-lbrow dm-one">';
+      const ids = new Set((wagerNow.players || []).map(x => x.id)), wrows = wk.filter(r => ids.has(r.member_id)).map((r, i) => Object.assign({}, r, { pos: i + 1 })), np = (wagerNow.players || []).length;
       h += `
-      <div class="dm-card"><h2 class="dm-ttl">${lg('All time · last 12 months', 'All time')}</h2>
-        ${yr.length ? `<table class="dm-yr"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">Map</th><th scope="col">When</th></tr></thead><tbody>
-        ${yr.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.kills)}</b></td><td>E${Number(r.episode)}M${Number(r.map)}</td><td>${esc(shortDate(r.at))}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="dm-empty">No runs in the last 12 months.</p>'}
-        <p class="dm-fine">Top 8 shown. Each player's single highest score from any week in the last 12 months. Level on kills, the most health left wins, then the earliest run.</p></div>`;
+      <div class="dm-card"><h2 class="dm-ttl">${lg('This week\'s wager board · Week ' + wkNo() + ' · ' + code(week), 'Wager Wk ' + wkNo())}</h2>
+        <p class="dm-wgline">${np} ${np === 1 ? 'player' : 'players'} · ${Number(wagerNow.stake)} IOU ${Number(wagerNow.stake) === 1 ? 'token' : 'tokens'} each · pot ${Number(wagerNow.pot)}</p>
+        ${wrows.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
+        ${wrows.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
+        </tbody></table>` : '<p class="dm-empty">No runs yet from the players in this wager. The first one takes the top spot.</p>'}
+        <p class="dm-fine">Only the players in this week's wager are listed. Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div></div>`;
     }
-    h += '</div>';
     el.innerHTML = h;
   };
   const drawWeek = () => {
@@ -273,6 +267,10 @@
     const d = await FY.rpc('doom_board');
     if (!d || !d.week || !d.week.map) throw new Error('no board');
     board = d; week = d.week;
+    // The weekly board belongs to the week's wager (RAY, 21 Dec): it shows only while a wager is live for this week, and lists its players.
+    try { const st = await FY.rpc('doom_wager'); const cur = st && st.current_week, now = Date.now();
+      wagerNow = (st && Array.isArray(st.wagers) ? st.wagers : []).find(w => w.week_start === cur && (now < Date.parse(w.closes_at) || (w.players || []).length >= 2)) || null;
+    } catch (e) { wagerNow = null; }
     try { yearBoard = await FY.rpc('doom_year_board'); } catch (e) { yearBoard = null; }   // the 12-month board and heat ladder (supabase/wall-of-doom.sql); the page works without it
   };
   // Finished weeks go to the league table (supabase/doom-league.sql). Once per visit; the page works without it.
