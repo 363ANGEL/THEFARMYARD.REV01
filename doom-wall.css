@@ -491,4 +491,4 @@ html.wl-lock { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .dm-play:not(:disabled) { animation: dm-sqbob 1.8s ease-in-out infinite, dmPlayFlash 1.2s ease-in-out infinite; }
 }
-@keyframes dmPlayFlash { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.9); } }
+@keyframes dmPlayFlash { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.3) saturate(1.2); } }
