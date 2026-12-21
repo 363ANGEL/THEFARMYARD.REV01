@@ -476,3 +476,13 @@ html.wl-lock { overflow: hidden; }
 
 /* ---- 21 Dec: the weekly board is the week's wager board ---- */
 .dm-card .dm-wgline { margin: 0 0 8px; text-align: center; font-size: 13px; color: #ffb347; }
+
+/* FULLSCREEN button (RAY, 21 Dec): white border and text, glows and scales up and down until clicked, flashes when clicked. */
+.dm-fsb { border-color: #fff; color: #fff; text-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .dm-fsb { animation: dmFsGlow 1.6s ease-in-out infinite, dmFsBeat 1.6s ease-in-out infinite; }
+  .dm-fsb:active { animation: dmFsFlash .45s ease-out; }
+}
+@keyframes dmFsGlow { 0%, 100% { box-shadow: 0 0 6px rgba(255,255,255,.35); } 50% { box-shadow: 0 0 26px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.8); } }
+@keyframes dmFsBeat { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
+@keyframes dmFsFlash { 0% { filter: brightness(1); } 30% { filter: brightness(2.2); box-shadow: 0 0 40px #fff; } 100% { filter: brightness(1); } }
