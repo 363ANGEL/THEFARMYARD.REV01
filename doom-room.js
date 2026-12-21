@@ -222,8 +222,6 @@
         }).join('')}</div></div>`;
     };
     let h = '';
-    if (yearBoard) h += heatCard();
-    else if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
     if (wagerNow) {
       h += '<div class="dm-lbrow dm-one">';
       const ids = new Set((wagerNow.players || []).map(x => x.id)), wrows = wk.filter(r => ids.has(r.member_id)).map((r, i) => Object.assign({}, r, { pos: i + 1 })), np = (wagerNow.players || []).length;
@@ -235,6 +233,9 @@
         </tbody></table>` : '<p class="dm-empty">No runs yet from the players in this wager. The first one takes the top spot.</p>'}
         <p class="dm-fine">Only the players in this week's wager are listed. Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div></div>`;
     }
+    // RAY 21 Dec: the wager board goes above the heat ladder
+    if (yearBoard) h += heatCard();
+    else if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
     el.innerHTML = h;
   };
   const drawWeek = () => {
