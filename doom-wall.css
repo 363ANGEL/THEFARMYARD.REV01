@@ -390,9 +390,9 @@ html.wl-lock { overflow: hidden; }
 .wl-cpost:disabled { opacity: .6; }
 
 /* SOUND and FULLSCREEN: Doom font, orange, 1.5x (mock-up 18 Dec). Full screen sits bottom right on a computer. */
-.dm-snd { gap: 9px; font-family: var(--doomfont); font-weight: 400; letter-spacing: .08em; color: #ff8a3d; text-shadow: 0 1px 0 #5a2a10; border-color: #ff8a3d; }
+.dm-snd { gap: 9px; font-family: var(--doomfont); font-weight: 400; letter-spacing: .08em; color: #7dffa8; text-shadow: 0 1px 0 #0a3a1a; border-color: #5fe08a; }   /* RAY 21 Dec: green when sound is on */
 .dm-snd svg { width: 27px; height: 27px; }
-.dm-snd.off { color: #ff9fb4; border-color: var(--neon-pink-text, #e0157f); text-shadow: none; }
+.dm-snd.off { color: #ff6a5a; border-color: #ff3b30; text-shadow: none; }   /* red when sound is off */
 @media (min-width: 601px) { .dm-stage:not(.dm-touch-on) .dm-snd { min-width: 66px; min-height: 66px; padding: 0 18px; font-size: 18px; } .dm-cover { padding-top: 84px; } }
 @media (max-width: 600px), (pointer: coarse) { .dm-snd { min-height: 50px; padding: 0 14px; font-size: 14px; } .dm-snd svg { width: 22px; height: 22px; } }
 .dm-stage:not(.dm-touch-on) .dm-tools { position: static; }
