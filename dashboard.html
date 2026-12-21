@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Farmyard · The Yard</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Black+Ops+One&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="app.css?v=20261125t">
 <link rel="stylesheet" href="farmyard.css?v=20261211f">
 <link rel="stylesheet" href="barn.css?v=20261211p">
+<link rel="stylesheet" href="doom-room.css?v=20261218g">
+<link rel="stylesheet" href="doom-wall.css?v=20261221n">
 <script src="fy-clucks.js?v=20261119b"></script>
 <style>
 /* Yard neon sign: a dim unlit-tube base with each region's lit tubes stacked on top (lighten).
@@ -114,6 +116,7 @@
       <div class="fy-pagehead"><h2 class="t-title-b">Welcome</h2><span class="t-tagline yard-tag">Home of The Horseplay Ledger</span></div>
     </div>
     <div id="wall-box" ${B.leader || Barn.vis('wall', rooms.find(r => r.id === 'wall')) === 'members' ? '' : 'hidden'} style="flex:none; display:flex; flex-direction:column; border:1px solid var(--neon-teal); border-radius:10px; box-shadow:var(--glow-teal); background:var(--fy-bg); overflow:hidden;"></div>
+    <div id="doom-wg" class="dm" hidden style="flex:none"></div>
     <div id="stand-box" class="ystandbox" style="flex:none; display:flex; flex-direction:column; border:1px solid var(--neon-teal); border-radius:10px; box-shadow:var(--glow-teal); background:var(--fy-bg); overflow:hidden;">
       <div style="display:flex; align-items:center; gap:8px; padding:8px 12px; flex-wrap:wrap;"><span class="t-module" style="font-size:var(--fs-sm); letter-spacing:.14em;">Farmyard current standings</span></div>
       <div class="ystand"></div>
@@ -155,6 +158,35 @@
     host.innerHTML = `<table>
       <thead><tr><th>Member</th><th><span class="hwrap"><img class="coinhdr" src="assets/iou.coin.cyan.sm.png" alt="">IOU</span></th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Recent change</span></th>${leagues.map(l => `<th><span class="hwrap"><i class="${esc(lIcon(l))}" aria-hidden="true"></i>${esc(lName(l))}</span></th>`).join('')}</tr></thead>
       <tbody>${mem.map(row).join('')}</tbody></table>`;
+  })();
+
+  // Doom wager league (RAY, 21 Dec): a copy of the Doom page's wager board. Only while a wager is live for this week, and only
+  // for people who can open the Doom page. Same markup and stylesheets as doom-room.js drawBoards, so the two cannot drift in look.
+  (async () => {
+    const box = main.querySelector('#doom-wg'), room = rooms.find(r => r.id === 'doom');
+    if (!room || !(B.leader || Barn.vis('doom', room) === 'members')) return;
+    let st, bd;
+    try { [st, bd] = await Promise.all([FY.rpc('doom_wager'), FY.rpc('doom_board')]); } catch (e) { return; }
+    const cur = st && st.current_week, now = Date.now();
+    const w = (st && Array.isArray(st.wagers) ? st.wagers : []).find(x => x.week_start === cur && (now < Date.parse(x.closes_at) || (x.players || []).length >= 2));
+    if (!w || !bd || !bd.week) return;
+    const base = bd.week.starts_at ? new Date(new Date(bd.week.starts_at).getTime() + 12 * 3600e3) : new Date();
+    const t = new Date(Date.UTC(base.getFullYear(), base.getMonth(), base.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+    const wk = Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+    const lg = (l, sh) => `<span class="lg">${l}</span><span class="sh">${sh}</span>`;
+    const mmss = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const ENDED = { finish: 'Finished', death: 'Died', time: 'Out of time' }, CROWN = ['#ffc933', '#c9d1d9', '#cd7f32'];
+    const crown = p => (p >= 1 && p <= 3 ? `<span class="dm-crown" aria-label="${['Leader', 'Second place', 'Third place'][p - 1]}"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:${CROWN[p - 1]}" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>` : '<span class="dm-crown"></span>');
+    const stake = Number(w.stake), np = (w.players || []).length, ids = new Set((w.players || []).map(x => x.id));
+    const rows = (bd.weekly || []).filter(r => ids.has(r.member_id)).map((r, i) => Object.assign({}, r, { pos: i + 1 }));
+    box.innerHTML = `<div class="dm-lbrow dm-one"><div class="dm-card"><h2 class="dm-ttl">${lg('Week ' + wk + '<span class="dm-lc">\'s</span> current wager league', 'Wk ' + wk + ' wager league')}</h2>
+      <p class="dm-wgline">${np} ${np === 1 ? 'player' : 'players'} · ${stake} IOU ${stake === 1 ? 'token' : 'tokens'} each · pot ${Number(w.pot)}</p>
+      ${rows.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Tokens bet', 'Bet')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
+      ${rows.map(r => `<tr${r.member_id === me.id ? ' class="me"' : ''}><td class="pos">${r.pos}</td><th scope="row"><span class="dm-pl"><span aria-hidden="true">${FY.faceRing(r, 28)}</span><span class="dm-nm">${esc(r.nickname)}${r.member_id === me.id ? ' (you)' : ''}</span>${crown(r.pos)}</span></th><td class="dm-stake">${stake} ${lg(stake === 1 ? 'token' : 'tokens', 'tk')}</td><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
+      </tbody></table>` : '<p class="dm-empty">No runs yet from the players in this wager. The first one takes the top spot.</p>'}
+      <div class="wg-row" style="margin:14px 0 2px"><a class="wg-btn wg-green" href="${esc(room.path || 'doom.html')}" style="width:100%;display:grid;place-items:center;text-align:center;text-decoration:none">${!w.joined && w.can_join ? "Join current wk's wager" : "Play this week's map"}</a></div>
+    </div></div>`;
+    box.hidden = false;
   })();
 
   // Needs you: leaders only (never in member preview). Unclaimed invites and payments awaiting Received.
