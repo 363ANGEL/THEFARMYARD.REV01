@@ -192,7 +192,7 @@
           const idx = off * cols + i - 1, p = i === 0 ? null : posts[idx], c = i % cols, r = g.plainRows + Math.floor(i / cols);
           const pos = `--c:${c};--r:${r};--v:${VARIANTS[i % 3]};--d:${(0.7 + ((i * 7) % 5) * 0.1).toFixed(1)}s`;
           if (i === 0 && on) {   // the fixed plus square: no flip, opens Add a post
-            h += `<div class="wl-t wl-plus${edge(i)}" style="${pos}"><div class="wl-in"><button type="button" class="wl-f wl-addbtn" aria-label="Add a post to the wall"${on ? '' : ' disabled'}><span class="wl-addring" aria-hidden="true">${svg('M12 4v16M4 12h16', 30, 3)}</span></button></div></div>`; continue;
+            h += `<div class="wl-t wl-plus${edge(i)}" style="${pos}"><div class="wl-in"><button type="button" class="wl-f wl-addbtn" aria-label="Add a post to the wall"${on ? '' : ' disabled'}><span class="wl-addring" aria-hidden="true"></span></button></div></div>`; continue;
           }
           if (!p) { h += `<div class="wl-t empty${edge(i)}" style="${pos}"><div class="wl-in"><div class="wl-f"></div></div></div>`; continue; }
           const k = kindOf(p.kind), mine = p.member_id === me.id, label = p.title || hostOf(p.url) || TYPES[k][0];
