@@ -165,7 +165,7 @@
       const colsFor = w => (w >= 860 ? 4 : 3);   // below tablet width: always 3 squares a row, everything scales
       const geom = () => {
         cols = colsFor(wall.clientWidth || 1000);
-        const rows = cols === 4 ? 6 : 5, plainRows = 2, win = rows - plainRows;   // the poster strip is two rows at every width so the welcome box sits on the same part of the art (RAY, 19 Dec)
+        const plainRows = 2, win = 2, rows = plainRows + win;   // RAY 21 Dec: only the first two tile rows show before someone uses the scroller   // the poster strip is two rows at every width so the welcome box sits on the same part of the art (RAY, 19 Dec)
         const total = Math.max(win, Math.ceil((posts.length + 1) / cols)), maxOff = total - win;   // +1: the plus square is slot 0, always there
         off = Math.max(0, Math.min(maxOff, off));
         return { rows, plainRows, win, n: cols * win, total, maxOff };
@@ -197,7 +197,7 @@
           if (!p) { h += `<div class="wl-t empty${edge(i)}" style="${pos}"><div class="wl-in"><div class="wl-f"></div></div></div>`; continue; }
           const k = kindOf(p.kind), mine = p.member_id === me.id, label = p.title || hostOf(p.url) || TYPES[k][0];
           h += `<div class="wl-t${edge(i)}" data-i="${idx}" style="${pos}"><div class="wl-in">
-            <button type="button" class="wl-f" aria-pressed="false" aria-label="${esc('Flip square: ' + label + ', posted by ' + p.nickname)}"></button>
+            <button type="button" class="wl-f" aria-pressed="false" aria-label="${esc('Flip square: ' + label + ', posted by ' + p.nickname)}">${p.url ? `<span class="wl-fico" aria-hidden="true">${icons[k] ? `<img class="wl-cico" src="${esc(iconUrl(icons[k]))}" alt="">` : svg(TYPES[k][1], 44, 1.6)}<span class="wl-fname">${esc(TYPES[k][0].toUpperCase())}</span></span>` : ''}</button>
             <div class="wl-b" style="${kvars(k)}" inert>
               <a class="wl-open" href="${esc(safeHref(p.url))}" target="_blank" rel="noopener noreferrer nofollow" aria-label="${esc('Open: ' + label + (p.url ? ' (' + hostOf(p.url) + ')' : ''))}">${back(p)}</a>
               ${v3() ? lkHTML(p) : ''}
@@ -366,12 +366,16 @@
       const dropPic = e => { const el = e.target; if ((el.tagName === 'IMG' || el.tagName === 'VIDEO') && el.closest('.wl-th') && !el.classList.contains('wl-cico') && !el.classList.contains('wl-cwm')) { const th = el.closest('.wl-th'); el.remove(); if (!th.querySelector('img:not(.wl-cico):not(.wl-cwm),video')) th.classList.remove('pic'); } };
       root.addEventListener('error', dropPic, true);
 
+      let autoCur = -1;
       const autoTimer = setInterval(() => {
         if (!autoOn || !inView || (reduced && reduced.matches) || document.visibilityState !== 'visible') return;
         const open = grid.querySelectorAll('.wl-t.on');
         if (open.length >= 4) return;
-        const real = [...grid.querySelectorAll('.wl-t[data-i]:not(.on)')]; if (!real.length) return;
-        const t = real[Math.floor(Math.random() * real.length)];
+        // RAY 21 Dec: flip in order, top left to right, then row by row (not at random)
+        const all = [...grid.querySelectorAll('.wl-t[data-i]')]; if (!all.length) return;
+        let t = null;
+        for (let k = 1; k <= all.length && !t; k++) { const c = all[(autoCur + k) % all.length]; if (!c.classList.contains('on')) { t = c; autoCur = (autoCur + k) % all.length; } }
+        if (!t) return;
         t.dataset.auto = '1'; setOn(t, true);
         setTimeout(() => { t.dataset.auto = ''; if (!t.dataset.manual && !t.matches(':hover')) setOn(t, false); }, 3600 + Math.random() * 1800);
       }, 1500);

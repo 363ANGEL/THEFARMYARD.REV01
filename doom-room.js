@@ -34,6 +34,8 @@
 
   main.innerHTML = `
     <div class="fy-page dm"><div id="wl-root"></div><div class="dm-wrap">
+      <div class="dm-divider" aria-hidden="true"></div>
+      <section class="dm-strip" id="dm-week" aria-label="This week"></section>
       <div class="dm-stage" id="dm-stage">
         <canvas id="canvas" width="640" height="400" tabindex="0" aria-label="Doom game screen"></canvas>
         <div class="dm-tools"><button type="button" class="dm-snd" id="dm-snd" aria-pressed="false"></button><button type="button" class="dm-snd dm-fsb" id="dm-fs" hidden></button></div>
@@ -47,8 +49,6 @@
         </div>
         <div class="dm-result" id="dm-result" hidden role="dialog" aria-live="polite" aria-labelledby="dm-rt"></div>
       </div>
-      <section class="dm-strip" id="dm-week" aria-label="This week"></section>
-      <div id="dm-wager"></div>
       <div class="dm-goalbox" id="dm-goal"></div>
       <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
       <p class="dm-status" id="dm-status" role="status"></p>
@@ -56,7 +56,8 @@
       <div class="dm-keys">
         <p class="dm-touchhelp">On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
       </div>
-      <section class="dm-board" aria-labelledby="dm-lb-h"><div class="dm-eyebrow">THE BOARD</div><h2 class="dm-bh" id="dm-lb-h">Leaderboard</h2>
+      <section class="dm-board" aria-label="Leaderboard">
+        <div id="dm-wager"></div>
         <div class="dm-boards" id="dm-boards" aria-label="Scoreboards"></div></section>
     </div></div>`;
 
@@ -205,8 +206,13 @@
   const FIRE = `<svg viewBox="0 0 600 400" preserveAspectRatio="none"><defs><linearGradient id="hmA" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"></stop><stop offset=".55" stop-color="#fff" stop-opacity=".8"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><linearGradient id="hmB" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"></stop><stop offset=".45" stop-color="#fff" stop-opacity=".55"></stop><stop offset=".75" stop-color="#fff" stop-opacity="0"></stop></linearGradient><mask id="hlmA"><rect width="600" height="400" fill="url(#hmA)"></rect></mask><mask id="hlmB"><rect width="600" height="400" fill="url(#hmB)"></rect></mask><radialGradient id="hlGlow" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"></stop><stop offset=".5" stop-color="#e0400f" stop-opacity=".45"></stop><stop offset="1" stop-color="#7a0f0a" stop-opacity="0"></stop></radialGradient><filter id="hlfA" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.014 0.03" numOctaves="4" seed="11"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 .95  0 0 0 0 .22  0 0 0 0 .04  3.4 0 0 0 -1.25"></feColorMatrix></filter><filter id="hlfB" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.045" numOctaves="3" seed="23"></feTurbulence><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .78  0 0 0 0 .3  4 0 0 0 -1.8"></feColorMatrix></filter></defs><rect width="600" height="400" fill="url(#hlGlow)"></rect><rect width="600" height="400" filter="url(#hlfA)" mask="url(#hlmA)"></rect><rect width="600" height="400" filter="url(#hlfB)" mask="url(#hlmB)"></rect><g fill="#ffb347"><circle cx="70" cy="250" r="1.6"></circle><circle cx="150" cy="190" r="1.2"></circle><circle cx="240" cy="270" r="1.8"></circle><circle cx="330" cy="210" r="1.3"></circle><circle cx="420" cy="260" r="1.7"></circle><circle cx="510" cy="180" r="1.2"></circle><circle cx="560" cy="290" r="1.5"></circle><circle cx="110" cy="320" r="1.4"></circle><circle cx="470" cy="330" r="1.4"></circle></g></svg>`;
   const shortDate = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
   const lg = (l, sh) => `<span class="lg">${l}</span><span class="sh">${sh}</span>`;
+  // RAY 21 Dec: the wager button lives with the boards. With a wager on this week it sits at the foot of the wager league card,
+  // otherwise just above the heat ladder. The node is kept and moved, so doom-wager.js keeps drawing into it.
+  let wgEl = null;
   const drawBoards = () => {
     const el = $('dm-boards');
+    wgEl = wgEl || $('dm-wager');
+    if (wgEl) { el.before(wgEl); wgEl.classList.remove('dm-wg-in'); }
     if (!board) { el.innerHTML = B.leader ? '<p class="dm-empty">Scoreboard not switched on yet: run supabase/doom-scores.sql. Runs are not saved until then.</p>' : ''; return; }
     const wk = board.weekly || [];
     const heatCard = () => {
@@ -222,20 +228,23 @@
         }).join('')}</div></div>`;
     };
     let h = '';
-    if (yearBoard) h += heatCard();
-    else if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
     if (wagerNow) {
       h += '<div class="dm-lbrow dm-one">';
       const ids = new Set((wagerNow.players || []).map(x => x.id)), wrows = wk.filter(r => ids.has(r.member_id)).map((r, i) => Object.assign({}, r, { pos: i + 1 })), np = (wagerNow.players || []).length;
       h += `
-      <div class="dm-card"><h2 class="dm-ttl">${lg('This week\'s wager board · Week ' + wkNo() + ' · ' + code(week), 'Wager Wk ' + wkNo())}</h2>
+      <div class="dm-card"><h2 class="dm-ttl">${lg('Week ' + wkNo() + '<span class="dm-lc">\'s</span> current wager league', 'Wk ' + wkNo() + ' wager league')}</h2>
         <p class="dm-wgline">${np} ${np === 1 ? 'player' : 'players'} · ${Number(wagerNow.stake)} IOU ${Number(wagerNow.stake) === 1 ? 'token' : 'tokens'} each · pot ${Number(wagerNow.pot)}</p>
-        ${wrows.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
-        ${wrows.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
+        ${wrows.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Tokens bet', 'Bet')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
+        ${wrows.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td class="dm-stake">${Number(wagerNow.stake)} ${lg(Number(wagerNow.stake) === 1 ? 'token' : 'tokens', 'tk')}</td><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
         </tbody></table>` : '<p class="dm-empty">No runs yet from the players in this wager. The first one takes the top spot.</p>'}
-        <p class="dm-fine">Only the players in this week's wager are listed. Most kills wins. Level on kills, the most health left at the end wins (dead counts as zero). Your best run counts. Closes at midnight at the end of ${esc(when(new Date(Date.parse(week.ends_at) - 60000)))}.</p></div></div>`;
+        <div id="dm-wager-slot"></div></div></div>`;
     }
+    // RAY 21 Dec: the wager board goes above the heat ladder
+    if (yearBoard) h += heatCard();
+    else if (B.leader) h += '<p class="dm-empty">The last-12-months board and the heat ladder are not switched on yet: run supabase/wall-of-doom.sql.</p>';
     el.innerHTML = h;
+    const slot = $('dm-wager-slot');
+    if (slot && wgEl) { slot.replaceWith(wgEl); wgEl.classList.add('dm-wg-in'); }
   };
   const drawWeek = () => {
     const mins = Math.round(week.limit_secs / 60);
@@ -252,9 +261,7 @@
       $('dm-goal').innerHTML = paras.map((t, i) => `<p>${i === 0 ? '<b>Goal:</b> ' : ''}${esc(t)}</p>`).join('');
       return;
     }
-    $('dm-goal').innerHTML = `<p><b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out. Saved when it ends.</p>
-      <p><b>Score:</b> one point per kill. Level on kills? Most health left wins (dead counts as zero), then the earliest run. Reaching the exit ends your run, so only leave when you are done.</p>
-      <p><b>Good to know:</b> your best run of the week counts. Every weapon and full ammo from the start, switch guns with 1 to 7. The map changes every ${week.ends_at ? esc(new Date(week.ends_at).toLocaleDateString('en-GB', { weekday: 'long' })) : 'Monday'}.</p>`;
+    $('dm-goal').innerHTML = `<p><b>Goal:</b> kill as many monsters as you can before you die or the ${mins}-minute clock runs out.</p>`;   // RAY 21 Dec: Score and Good to know removed, Goal at double size
   };
   // Back to the PLAY NOW screen for another go (the engine stays loaded behind it).
   const showBrief = () => {
