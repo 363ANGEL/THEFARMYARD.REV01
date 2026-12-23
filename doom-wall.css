@@ -530,11 +530,3 @@ html.wl-lock { overflow: hidden; }
 @keyframes dmPlayHot { 0%, 100% { scale: 1.25; rotate: -3deg; box-shadow: 0 0 0 2px #000, 0 0 50px #fff, 0 0 20px #fff, inset 0 0 18px rgba(255,255,255,.35); }
   50% { scale: 1.4; rotate: 3deg; box-shadow: 0 0 0 2px #000, 0 0 130px #fff, 0 0 60px #fff, 0 0 24px #fff, inset 0 0 34px rgba(255,255,255,.6); } }
 @keyframes dmPlayTri { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
-
-/* PLAY NOW while the game loads (RAY, 23 Dec): the triangle becomes a spinner and the text counts up. */
-.dm-play .spin { display: none; flex: none; width: 64px; height: 64px; }
-.dm-play.loading .tri { display: none; }
-.dm-play.loading .spin { display: block; animation: dmPlaySpin .9s linear infinite; }
-.dm-play.loading:disabled { opacity: 1; cursor: progress; animation: none; }
-.dm-play.loading .txt { font-size: 17px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
-@keyframes dmPlaySpin { to { transform: rotate(360deg); } }
