@@ -512,3 +512,10 @@ html.wl-lock { overflow: hidden; }
 #dm-wager.dm-wg-in .wg-row { margin: 14px 0 2px; }
 #dm-wager.dm-wg-in .wg-row .wg-btn { width: 100%; }
 .dm-goalbox p:first-child { font-size: clamp(20px, 2.4vw, 28px); line-height: 1.3; text-align: center; }
+
+/* The current wager's board is green (RAY, 23 Dec): the card, its title and its rules. Used on the Doom page and its copy on the home page. */
+.dm-card.dm-wgcard { border-color: rgba(95,224,138,.6); background: rgba(10,50,28,.72); box-shadow: 0 0 14px rgba(80,255,140,.25); }
+.dm-card.dm-wgcard h2.dm-ttl { color: #7dffa8; text-shadow: 0 3px 0 #0a3a1a, 0 0 14px rgba(80,255,140,.5); }
+.dm-card.dm-wgcard .dm-wgline { color: #b9ffd0; }
+.dm-card.dm-wgcard thead th { border-block-color: rgba(95,224,138,.6); }
+.dm-card.dm-wgcard tbody tr { border-bottom-color: rgba(95,224,138,.3); }
