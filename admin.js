@@ -794,7 +794,11 @@
       const ins = new Set(w.players.map(p => p.id)), xs = w.players.map(p => p.nickname === w.opener ? esc(p.nickname)
         : `${esc(p.nickname)}<button type="button" class="rowbtn" data-wrm="${w.id}" data-m="${esc(p.id)}" data-n="${esc(p.nickname)}" title="Take ${esc(p.nickname)} out" aria-label="Take ${esc(p.nickname)} out" style="min-height:0;padding:0 6px;margin-left:3px">×</button>`).join(', ');
       const addOpts = A.members.filter(m => !ins.has(m.id) && (m.user_id || m.claimed)).map(m => `<option value="${esc(m.id)}">${esc(m.nickname)}</option>`).join('');
-      const adder = open && w.players.length < 10 && addOpts && Date.parse(w.closes_at) > Date.now() ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select class="input" data-wadd-m style="min-height:34px" aria-label="Member to add"><option value="">Add player…</option>${addOpts}</select><button type="button" class="rowbtn" data-wadd="${w.id}">Add</button></div>` : '';
+      // The admin can add until the wager's week ends, also after joining has closed for members (wall-of-doom-7.sql).
+      // The last add's result stays on the row (A.wagerMsg) so a save, or a refusal, cannot be missed.
+      const running = Date.now() < ms(w.week_start) + 7 * DAY, late = Date.parse(w.closes_at) <= Date.now();
+      const msg = A.wagerMsg && A.wagerMsg.id === w.id ? `<div role="status" style="margin-top:6px;font-size:var(--fs-xs);font-weight:700;color:${A.wagerMsg.ok ? '#7dffa8' : '#ff6a5a'}">${esc(A.wagerMsg.text)}</div>` : '';
+      const adder = (open && running && w.players.length < 10 && addOpts ? `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select class="input" data-wadd-m style="min-height:34px" aria-label="Member to add"><option value="">Add player…</option>${addOpts}</select><button type="button" class="rowbtn" data-wadd="${w.id}">Add</button></div>${late ? '<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">Joining has closed for members. You can still add until the week ends.</div>' : ''}` : '') + msg;
       return `<tr data-wg="${w.id}"><td>${open ? `<select class="input" data-wk style="min-height:34px">${weekOpts(w.week_start)}</select>` : esc(wtxt(w.week_start))}${res}${log}</td>
         <td>${esc(w.opener)}<div style="font-size:var(--fs-xs);color:var(--fy-text-label)">${w.players.length} in: ${open ? xs : names(w)}</div>${adder}</td>
         <td>${open ? `<select class="input" data-st style="min-height:34px">${stakeOpts(w.stake)}</select>` : w.stake}</td>
@@ -802,7 +806,7 @@
         <td style="white-space:nowrap">${open ? `<button type="button" class="rowbtn" data-wsave="${w.id}">Save</button> <button type="button" class="rowbtn warn" data-wcancel="${w.id}">Cancel wager</button>` : ''}</td></tr>`;
     }).join('');
     const html = `<div class="acard"><span class="t-module">Doom wagers</span>
-      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. You can add a member to an open wager while joining is open (or take one out with ×, until its week ends); they aren't asked, so tell them. One wager per week. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
+      <span style="font-size:var(--fs-xs);color:var(--fy-text-label)">Stake 1 to 10 IOU tokens. Changing an open wager's stake changes it for everyone who joined. You can add a member to an open wager, or take one out with ×, until its week ends, the running week included; they aren't asked, so tell them. One wager per week. When the week is over the site writes the IOU debts by itself; a settled wager is fixed, so correct its IOUs under Tokens &amp; IOUs. Every change here is logged.</span>
       ${rows ? `<table><thead><tr><th>Week</th><th>Opened by</th><th>Stake</th><th>Pot</th><th>State</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<span>No wagers yet.</span>'}</div>`;
     const bind = () => {
       pane.addEventListener('click', ev => {
@@ -810,7 +814,12 @@
         const err = (e, b) => { FY.toast(String(e.message).replace(/^.*?:\s*/, '')); if (b) b.disabled = false; };
         if (ad) { const m = ad.closest('tr').querySelector('[data-wadd-m]').value; if (!m) { FY.toast('Pick a member first.'); return; }
           ad.disabled = true;
-          FY.rpc('admin_add_doom_wager_player', { p_id: ad.dataset.wadd, p_member: m }).then(async () => { FY.toast('Added at the wager\'s stake. Logged. Tell them they\'re in.'); await draw(); }).catch(e => err(e, ad)); }
+          const sel = ad.closest('tr').querySelector('[data-wadd-m]'), nick = sel.options[sel.selectedIndex].text, wid = ad.dataset.wadd;
+          FY.rpc('admin_add_doom_wager_player', { p_id: wid, p_member: m })
+            .then(async () => { A.wagerMsg = { id: wid, ok: true, text: 'Saved: ' + nick + ' is in at the wager\'s stake. Tell them.' }; FY.toast('Added. Logged.'); await draw(); })
+            .catch(async e => { const t = String(e.message).replace(/^.*?:\s*/, '');
+              A.wagerMsg = { id: wid, ok: false, text: 'Not saved: ' + t + (/joining has closed|could not find|does not exist/i.test(e.message) ? '. The database needs supabase/wall-of-doom-7.sql.' : '') };
+              FY.toast('Not saved: ' + t); await draw(); }); }
         if (rm) twoTapQuiet(rm, 'Tap again to take ' + rm.dataset.n + ' out', async () => {
           try { await FY.rpc('admin_remove_doom_wager_player', { p_id: rm.dataset.wrm, p_member: rm.dataset.m }); FY.toast('Taken out. Logged.'); await draw(); } catch (e) { err(e); } });
         if (sv) { const tr = sv.closest('tr'); sv.disabled = true;
