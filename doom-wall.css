@@ -512,3 +512,21 @@ html.wl-lock { overflow: hidden; }
 #dm-wager.dm-wg-in .wg-row { margin: 14px 0 2px; }
 #dm-wager.dm-wg-in .wg-row .wg-btn { width: 100%; }
 .dm-goalbox p:first-child { font-size: clamp(20px, 2.4vw, 28px); line-height: 1.3; text-align: center; }
+
+/* The current wager's board is green (RAY, 23 Dec): the card, its title and its rules. Used on the Doom page and its copy on the home page. */
+.dm-card.dm-wgcard { border-color: rgba(95,224,138,.6); background: rgba(10,50,28,.72); box-shadow: 0 0 14px rgba(80,255,140,.25); }
+.dm-card.dm-wgcard h2.dm-ttl { color: #7dffa8; text-shadow: 0 3px 0 #0a3a1a, 0 0 14px rgba(80,255,140,.5); }
+.dm-card.dm-wgcard .dm-wgline { color: #b9ffd0; }
+.dm-card.dm-wgcard thead th { border-block-color: rgba(95,224,138,.6); }
+.dm-card.dm-wgcard tbody tr { border-bottom-color: rgba(95,224,138,.3); }
+
+/* PLAY NOW mouse-over (RAY, 23 Dec): a big one. Grows, rocks side to side and floods white; the triangle pulses. */
+@media (prefers-reduced-motion: no-preference) {
+  .dm-play:not(:disabled) { transition: scale .2s ease, rotate .2s ease; }
+  .dm-play:not(:disabled):hover { animation: dmPlayHot .7s ease-in-out infinite; background: rgba(255,255,255,.28); z-index: 5; }
+  .dm-play:not(:disabled):hover .tri { animation: dmPlayTri .35s ease-in-out infinite; }
+  .dm-play:not(:disabled):active { animation: dmPlayClick .45s ease-out; }
+}
+@keyframes dmPlayHot { 0%, 100% { scale: 1.25; rotate: -3deg; box-shadow: 0 0 0 2px #000, 0 0 50px #fff, 0 0 20px #fff, inset 0 0 18px rgba(255,255,255,.35); }
+  50% { scale: 1.4; rotate: 3deg; box-shadow: 0 0 0 2px #000, 0 0 130px #fff, 0 0 60px #fff, 0 0 24px #fff, inset 0 0 34px rgba(255,255,255,.6); } }
+@keyframes dmPlayTri { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
