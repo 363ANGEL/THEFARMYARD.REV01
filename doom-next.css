@@ -1,0 +1,7 @@
+/* TEST PAGE ONLY (doom-test.html): PLAY NOW while the game loads. Moves into doom-wall.css when the new start goes live. */
+.dm-play .spin { display: none; flex: none; width: 64px; height: 64px; }
+.dm-play.loading .tri { display: none; }
+.dm-play.loading .spin { display: block; animation: dmPlaySpin .9s linear infinite; }
+.dm-play.loading:disabled { opacity: 1; cursor: progress; animation: none; }
+.dm-play.loading .txt { font-size: 17px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+@keyframes dmPlaySpin { to { transform: rotate(360deg); } }
