@@ -44,7 +44,8 @@
         <div class="dm-cover" id="dm-cover">
           <button type="button" class="dm-play" id="dm-go" disabled aria-label="Play now: this week's map">
             <svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-            <span class="txt">Play now</span>
+            <svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            <span class="txt" id="dm-go-txt">Play now</span>
           </button>
         </div>
         <div class="dm-result" id="dm-result" hidden role="dialog" aria-live="polite" aria-labelledby="dm-rt"></div>
@@ -52,6 +53,7 @@
       <div class="dm-goalbox" id="dm-goal"></div>
       <section class="dm-keytable" aria-labelledby="dm-keys-h"><h2 id="dm-keys-h">Keys</h2>${keyboard()}</section>
       <p class="dm-status" id="dm-status" role="status"></p>
+      <pre id="dm-steps" hidden style="margin:8px 0 0;padding:10px 12px;border:1px solid #5fe08a;border-radius:8px;background:#06140c;color:#b9ffd0;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;text-align:left"></pre>
       <p class="dm-live" id="dm-live" aria-live="off"></p>
       <div class="dm-keys">
         <p class="dm-touchhelp">On a phone or tablet: drag on the left to move and turn, FIRE and USE on the right, 1 to 7 along the top (each shows its gun). No sidestep on the pad.</p>
@@ -62,6 +64,16 @@
     </div></div>`;
 
   const $ = id => document.getElementById(id);
+  // With ?debug=1 in the address every start step is timed and listed on screen, so one screenshot shows where a wait is.
+  const DEBUG = /[?&]debug=1\b/.test(location.search);
+  const T = { t0: 0, rows: [] };
+  const step = (name, extra) => {
+    const now = performance.now(); if (!T.t0) T.t0 = now;
+    T.rows.push([name, Math.round(now - T.t0), extra || '']);
+    const el = $('dm-steps'); if (!el || !DEBUG) return;
+    el.hidden = false;
+    el.textContent = 'START STEPS\n' + T.rows.map((r, i) => String(r[1] / 1000).padStart(7) + ' s  ' + r[0] + (r[2] ? '  [' + r[2] + ']' : '')).join('\n') + '\n' + navigator.userAgent.replace(/^.*?(Chrome\/[\d.]+|Firefox\/[\d.]+|Version\/[\d.]+ Safari).*$/, '$1') + ' · ' + (navigator.hardwareConcurrency || '?') + ' cores';
+  };
   if (window.FYWall) FYWall.mount($('wl-root'), B);   // the Wall of Doom above the game (doom-wall.js)
   if (window.FYWager) FYWager.mount($('dm-wager'), B);   // the wager button under the week boxes (doom-wager.js, supabase/wall-of-doom-4.sql)
   const touch = window.FYDoomTouch && FYDoomTouch.mount($('dm-stage'));   // phones and tablets only; does nothing on a keyboard
@@ -123,7 +135,10 @@
       clear() { if (src.size) { src.clear(); send('keyup'); } },
     };
   })();
-  const playing = () => !!(M && M._FY_Stat && M._FY_Stat(7) === 1 && $('dm-cover').hidden);
+  // `gameOn` goes true once the first game has been started. Before that the engine is still starting up and must not be called into
+  // (the mouse is now taken on the PLAY NOW click, so the turning loop runs during start-up; calling the engine then froze the page).
+  let gameOn = false;
+  const playing = () => !!(gameOn && M && M._FY_Stat && M._FY_Stat(7) === 1 && $('dm-cover').hidden);
   const canvasEl = $('canvas');
   document.addEventListener('keydown', e => {
     if (e.code !== 'Space' || e.repeat) return;
@@ -168,6 +183,11 @@
     return {
       lock() {
         if (!canLock || touchOn() || isLocked() || !playing() || !$('dm-result').hidden) return;
+        try { const r = canvasEl.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+      },
+      // PLAY NOW is the one click (RAY, 23 Dec): take the mouse there and then, while the browser still counts the click, so no second click on the game is needed.
+      grab() {
+        if (!canLock || touchOn() || isLocked()) return;
         try { const r = canvasEl.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
       },
       release() { if (isLocked()) { try { document.exitPointerLock(); } catch (e) {} } },
@@ -350,7 +370,7 @@
   // Once a second: the live line, and the run closes on death or at the time limit.
   setInterval(() => {
     const live = $('dm-live');
-    if (!M || !M._FY_Stat || M._FY_Stat(7) !== 1) { live.textContent = ''; return; }
+    if (!gameOn || !M || !M._FY_Stat || M._FY_Stat(7) !== 1) { live.textContent = ''; return; }
     const d = snapshot(), dead = M._FY_Stat(9) === 1;
     if (!runOpen && !dead && d.leveltime < 2) {
       if (isWeek()) { runOpen = true; $('dm-result').hidden = true; }
@@ -370,7 +390,7 @@
   setInterval(() => {
     aim.hint();
     const el = $('dm-clock');
-    if (!M || !M._FY_Stat || !runOpen || M._FY_Stat(7) !== 1 || !$('dm-cover').hidden) { el.hidden = true; return; }
+    if (!gameOn || !M || !M._FY_Stat || !runOpen || M._FY_Stat(7) !== 1 || !$('dm-cover').hidden) { el.hidden = true; return; }
     const left = Math.max(0, Math.ceil(week.limit_secs - M._FY_Stat(3) / 35));
     $('dm-clock-t').textContent = mmss(left);
     $('dm-clock-k').textContent = 'KILLS ' + M._FY_Stat(0) + ' / ' + M._FY_Stat(4);
@@ -384,45 +404,110 @@
     if (!M) return;
     $('dm-result').hidden = true;
     M._G_InitNew(week.skill, week.episode, week.map);
+    gameOn = true;
     $('canvas').focus();
+    aim.grab();
+    try { const ac = M.SDL2 && M.SDL2.audioContext; if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); } catch (e) {}   // sound without waiting for a key press
+    aim.hint();
     if (touch && touch.isOn()) $('dm-stage').scrollIntoView({ block: 'start' });
   }
 
-  const fetchWithProgress = async (url, label) => {
+  const fetchWithProgress = async (url, label, onPct) => {
     const res = await fetch(url);
     if (!res.ok) throw new Error(label + ' failed to download (' + res.status + ')');
     const total = +res.headers.get('Content-Length') || 0;
     const reader = res.body.getReader(), chunks = []; let got = 0;
     for (;;) {
-      const r = await reader.read(); if (r.done) break;
+      let timer; const stall = new Promise((_, no) => { timer = setTimeout(() => no(new Error(label + ': the download stopped for 30 seconds')), 30000); });
+      let r; try { r = await Promise.race([reader.read(), stall]); } catch (e) { try { reader.cancel(); } catch (x) {} throw e; } finally { clearTimeout(timer); }
+      if (r.done) break;
       chunks.push(r.value); got += r.value.length;
-      status(label + ': ' + (total ? Math.round(got / total * 100) + '%' : Math.round(got / 1048576) + ' MB'));
+      if (onPct) onPct(total ? Math.min(99, Math.round(got / total * 100)) : null, got);
     }
     const out = new Uint8Array(got); let off = 0;
     chunks.forEach(c => { out.set(c, off); off += c.length; });
     return out;
   };
+  // The levels file is 29 MB and the host sends it uncompressed, which made the first start slow (RAY, 23 Dec). So: a gzipped copy
+  // (10 MB) is fetched and unpacked in the browser, with the plain file as the fallback, and the download starts quietly as soon
+  // as the page is up, so by the time PLAY NOW is clicked it is usually done. One download is shared by the early start and the click.
+  let wadJob = null, wadPct = 0, onWadPct = null; const wadInfo = {};
+  const getWad = () => wadJob || (wadJob = (async () => {
+    const pct = p => { if (p != null) wadPct = p; if (onWadPct) onWadPct(wadPct); };
+    wadInfo.started = performance.now();
+    if (window.DecompressionStream) {
+      try {
+        const gz = await fetchWithProgress(ENGINE + 'freedoom1.wad.gz?v=20261223a', 'The levels', pct);
+        wadInfo.downloaded = performance.now(); wadInfo.bytes = gz.length; wadInfo.kind = 'compressed';
+        const out = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+        wadInfo.unpacked = performance.now();
+        if (out.length < 20e6) throw new Error('unpacked file too small (' + out.length + ')');
+        return out;
+      } catch (e) { console.info('Compressed levels not used:', e.message); wadInfo.gzError = e.message; wadPct = 0; }
+    }
+    const raw = await fetchWithProgress(ENGINE + 'freedoom1.wad', 'The levels', pct);
+    wadInfo.downloaded = wadInfo.unpacked = performance.now(); wadInfo.bytes = raw.length; wadInfo.kind = 'plain';
+    return raw;
+  })().catch(e => { wadJob = null; wadPct = 0; throw e; }));
+  const early = () => { if (!M && !(navigator.connection && navigator.connection.saveData)) { wadInfo.early = true; getWad().catch(() => {}); } };
+  setTimeout(early, 1500);
+  // PLAY NOW shows that it is working from the moment it is clicked: a spinner in place of the triangle and the percentage loaded.
+  const goLoading = on => {
+    const go = $('dm-go'), t = $('dm-go-txt');
+    go.classList.toggle('loading', !!on); go.setAttribute('aria-busy', on ? 'true' : 'false');
+    onWadPct = on ? p => { t.textContent = 'Loading ' + p + '%'; } : null;
+    t.textContent = on ? 'Loading ' + wadPct + '%' : 'Play now';
+  };
+  const goStage = txt => { onWadPct = null; $('dm-go-txt').textContent = txt; };
+  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' took longer than ' + ms / 1000 + ' seconds')), ms))]);
+  const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // let the screen catch up before a long step
   const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('the game engine did not load')); document.head.appendChild(s); });
 
   $('dm-go').addEventListener('click', async function () {
-    if (M) { $('dm-cover').hidden = true; newGame(); return; }   // engine already loaded: GO on a later briefing
-    this.disabled = true;
+    if (M) { aim.grab(); $('dm-cover').hidden = true; newGame(); return; }   // engine already loaded: GO on a later briefing
+    this.disabled = true;   // further clicks do nothing while it loads
+    T.t0 = 0; T.rows = []; step('PLAY NOW clicked', wadInfo.early ? 'early download ' + (wadInfo.unpacked ? 'already finished' : 'at ' + wadPct + '%') : 'no early download');
+    goLoading(true); status('');
+    let at = 'loading the engine script';
     try {
-      status('Loading the game engine…');
-      if (!window.Module) await loadScript(ENGINE + 'doom.js?v=20261217l');
-      M = await window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } });
-      window.M = M;
+      const wadP = getWad(); wadP.catch(() => {});
+      if (!window.Module) await withTimeout(loadScript(ENGINE + 'doom.js?v=20261217l'), 60000, 'Loading the engine script');
+      step('engine script loaded');
+      at = 'preparing the engine';
+      const mod = await withTimeout(window.Module({ canvas: $('canvas'), locateFile: p => ENGINE + p, print() {}, printErr(t) { console.warn(t); } }), 90000, 'Preparing the engine');
+      step('engine ready');
+      at = 'downloading the levels';
+      const wad = await wadP;
+      step('levels ready', wadInfo.kind + ' ' + (wadInfo.bytes / 1048576).toFixed(1) + ' MB, download ' + ((wadInfo.downloaded - wadInfo.started) / 1000).toFixed(1) + ' s, unpack ' + ((wadInfo.unpacked - wadInfo.downloaded) / 1000).toFixed(1) + ' s' + (wadInfo.gzError ? ', compressed copy failed: ' + wadInfo.gzError : ''));
+      at = 'starting the engine';
+      goStage('Starting…'); await paint();
+      M = mod; window.M = M;
       applySound();
-      const wad = await fetchWithProgress(ENGINE + 'freedoom1.wad', 'Downloading the levels');
       M.FS.writeFile('/freedoom1.wad', wad);
-      $('dm-cover').hidden = true;
-      status('');
-      this.disabled = false;
+      step('levels handed to the engine');
       M._start();
+      step('engine started');
       // The engine needs a moment to reach its title screen before a new game can start.
-      setTimeout(newGame, 1200);
+      at = 'starting the level';
+      await new Promise(r => setTimeout(r, 1200));
+      newGame();
+      step('level asked for');
+      // The loading state stays until the level is really on screen (or 20 seconds pass), so there is no blank wait.
+      const began = performance.now();
+      await new Promise(done => { const iv = setInterval(() => {
+        let inLevel = false; try { inLevel = M._FY_Stat(7) === 1 && M._FY_Stat(4) > 0 && M._FY_Stat(3) > 0; } catch (e) {}
+        if (inLevel || performance.now() - began > 20000) { clearInterval(iv); step(inLevel ? 'IN THE LEVEL' : 'level not seen after 20 s, showing the game anyway'); done(); }
+      }, 100); });
+      $('dm-cover').hidden = true;
+      goLoading(false);
+      this.disabled = false;
+      $('canvas').focus();
+      aim.hint();
+      setTimeout(() => step('mouse ' + (document.pointerLockElement === $('canvas') ? 'captured' : 'NOT captured (click the game once)') + ', sound ' + ((M.SDL2 && M.SDL2.audioContext && M.SDL2.audioContext.state) || 'unknown')), 600);
     } catch (err) {
-      status('Could not start: ' + err.message);
+      aim.release(); goLoading(false);
+      step('FAILED while ' + at, err.message);
+      status('The game did not load (' + at + '). Check your connection, then press PLAY NOW to try again. (' + err.message + ')');
       this.disabled = false;
     }
   });
