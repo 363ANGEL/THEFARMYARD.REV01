@@ -170,6 +170,11 @@
         if (!canLock || touchOn() || isLocked() || !playing() || !$('dm-result').hidden) return;
         try { const r = canvasEl.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
       },
+      // PLAY NOW is the one click (RAY, 23 Dec): take the mouse there and then, while the browser still counts the click, so no second click on the game is needed.
+      grab() {
+        if (!canLock || touchOn() || isLocked()) return;
+        try { const r = canvasEl.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+      },
       release() { if (isLocked()) { try { document.exitPointerLock(); } catch (e) {} } },
       hint() { const el = $('dm-aim'); if (el) el.hidden = !(canLock && !touchOn() && !isLocked() && playing() && $('dm-result').hidden); },
     };
@@ -385,6 +390,8 @@
     $('dm-result').hidden = true;
     M._G_InitNew(week.skill, week.episode, week.map);
     $('canvas').focus();
+    try { const ac = M.SDL2 && M.SDL2.audioContext; if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); } catch (e) {}   // sound without waiting for a key press
+    aim.hint();
     if (touch && touch.isOn()) $('dm-stage').scrollIntoView({ block: 'start' });
   }
 
@@ -405,6 +412,7 @@
   const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('the game engine did not load')); document.head.appendChild(s); });
 
   $('dm-go').addEventListener('click', async function () {
+    aim.grab();
     if (M) { $('dm-cover').hidden = true; newGame(); return; }   // engine already loaded: GO on a later briefing
     this.disabled = true;
     try {
@@ -422,6 +430,7 @@
       // The engine needs a moment to reach its title screen before a new game can start.
       setTimeout(newGame, 1200);
     } catch (err) {
+      aim.release();
       status('Could not start: ' + err.message);
       this.disabled = false;
     }
