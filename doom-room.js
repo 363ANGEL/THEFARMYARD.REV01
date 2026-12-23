@@ -231,12 +231,15 @@
     if (wagerNow) {
       h += '<div class="dm-lbrow dm-one">';
       const ids = new Set((wagerNow.players || []).map(x => x.id)), wrows = wk.filter(r => ids.has(r.member_id)).map((r, i) => Object.assign({}, r, { pos: i + 1 })), np = (wagerNow.players || []).length;
+      // RAY 23 Dec: everyone in the wager is listed as soon as they are in. No run yet = "Not played yet", under the ranked rows.
+      const played = new Set(wrows.map(r => r.member_id)), idle = (wagerNow.players || []).filter(x => !played.has(x.id)).map(x => Object.assign({}, x, { member_id: x.id, pos: 0 }));
       h += `
       <div class="dm-card dm-wgcard"><h2 class="dm-ttl">${lg('Week ' + wkNo() + '<span class="dm-lc">\'s</span> current wager league', 'Wk ' + wkNo() + ' wager league')}</h2>
         <p class="dm-wgline">${np} ${np === 1 ? 'player' : 'players'} · ${Number(wagerNow.stake)} IOU ${Number(wagerNow.stake) === 1 ? 'token' : 'tokens'} each · pot ${Number(wagerNow.pot)}</p>
-        ${wrows.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Tokens bet', 'Bet')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
+        ${wrows.length + idle.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Tokens bet', 'Bet')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
         ${wrows.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">${Number(r.pos)}</td><th scope="row">${who(r)}</th><td class="dm-stake">${Number(wagerNow.stake)} ${lg(Number(wagerNow.stake) === 1 ? 'token' : 'tokens', 'tk')}</td><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="dm-empty">No runs yet from the players in this wager. The first one takes the top spot.</p>'}
+        ${idle.map(r => `<tr${r.member_id === B.me.id ? ' class="me"' : ''}><td class="pos">–</td><th scope="row">${who(r)}</th><td class="dm-stake">${Number(wagerNow.stake)} ${lg(Number(wagerNow.stake) === 1 ? 'token' : 'tokens', 'tk')}</td><td colspan="3" style="font-size:var(--fs-xs);opacity:.8;white-space:nowrap">Not played yet</td></tr>`).join('')}
+        </tbody></table>` : '<p class="dm-empty">Nobody is in this wager yet.</p>'}
         <div id="dm-wager-slot"></div></div></div>`;
     }
     // RAY 21 Dec: the wager board goes above the heat ladder
@@ -276,7 +279,7 @@
     board = d; week = d.week;
     // The weekly board belongs to the week's wager (RAY, 21 Dec): it shows only while a wager is live for this week, and lists its players.
     try { const st = await FY.rpc('doom_wager'); const cur = st && st.current_week, now = Date.now();
-      wagerNow = (st && Array.isArray(st.wagers) ? st.wagers : []).find(w => w.week_start === cur && (now < Date.parse(w.closes_at) || (w.players || []).length >= 2)) || null;
+      wagerNow = (st && Array.isArray(st.wagers) ? st.wagers : []).find(w => w.week_start === cur) || null;   // any open wager for this week: an admin can add players until the week ends
     } catch (e) { wagerNow = null; }
     try { yearBoard = await FY.rpc('doom_year_board'); } catch (e) { yearBoard = null; }   // the 12-month board and heat ladder (supabase/wall-of-doom.sql); the page works without it
   };
