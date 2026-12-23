@@ -168,7 +168,7 @@
     let st, bd;
     try { [st, bd] = await Promise.all([FY.rpc('doom_wager'), FY.rpc('doom_board')]); } catch (e) { return; }
     const cur = st && st.current_week, now = Date.now();
-    const w = (st && Array.isArray(st.wagers) ? st.wagers : []).find(x => x.week_start === cur && (now < Date.parse(x.closes_at) || (x.players || []).length >= 2));
+    const w = (st && Array.isArray(st.wagers) ? st.wagers : []).find(x => x.week_start === cur);
     if (!w || !bd || !bd.week) return;
     const base = bd.week.starts_at ? new Date(new Date(bd.week.starts_at).getTime() + 12 * 3600e3) : new Date();
     const t = new Date(Date.UTC(base.getFullYear(), base.getMonth(), base.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
@@ -179,11 +179,14 @@
     const crown = p => (p >= 1 && p <= 3 ? `<span class="dm-crown" aria-label="${['Leader', 'Second place', 'Third place'][p - 1]}"><svg width="20" height="20" viewBox="0 0 24 24" style="fill:${CROWN[p - 1]}" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>` : '<span class="dm-crown"></span>');
     const stake = Number(w.stake), np = (w.players || []).length, ids = new Set((w.players || []).map(x => x.id));
     const rows = (bd.weekly || []).filter(r => ids.has(r.member_id)).map((r, i) => Object.assign({}, r, { pos: i + 1 }));
+    // RAY 23 Dec: everyone in the wager is listed as soon as they are in. No run yet = "Not played yet", under the ranked rows.
+    const played = new Set(rows.map(r => r.member_id)), idle = (w.players || []).filter(x => !played.has(x.id));
     box.innerHTML = `<div class="dm-lbrow dm-one"><div class="dm-card dm-wgcard"><h2 class="dm-ttl">${lg('Week ' + wk + '<span class="dm-lc">\'s</span> current wager league', 'Wk ' + wk + ' wager league')}</h2>
       <p class="dm-wgline">${np} ${np === 1 ? 'player' : 'players'} · ${stake} IOU ${stake === 1 ? 'token' : 'tokens'} each · pot ${Number(w.pot)}</p>
-      ${rows.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Tokens bet', 'Bet')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
+      ${rows.length + idle.length ? `<table class="dm-wk"><thead><tr><th scope="col">${lg('Pos', '#')}</th><th scope="col">${lg('Player', 'Who')}</th><th scope="col">${lg('Tokens bet', 'Bet')}</th><th scope="col">${lg('Kills', 'K')}</th><th scope="col">${lg('Health', 'HP')}</th><th scope="col">${lg('Time', 'T')}</th></tr></thead><tbody>
       ${rows.map(r => `<tr${r.member_id === me.id ? ' class="me"' : ''}><td class="pos">${r.pos}</td><th scope="row"><span class="dm-pl"><span aria-hidden="true">${FY.faceRing(r, 28)}</span><span class="dm-nm">${esc(r.nickname)}${r.member_id === me.id ? ' (you)' : ''}</span>${crown(r.pos)}</span></th><td class="dm-stake">${stake} ${lg(stake === 1 ? 'token' : 'tokens', 'tk')}</td><td><b>${Number(r.score)}</b><small>${esc(ENDED[r.ended] || '')}</small></td><td>${Number(r.health) || 0}%</td><td>${mmss(r.secs)}</td></tr>`).join('')}
-      </tbody></table>` : '<p class="dm-empty">No runs yet from the players in this wager. The first one takes the top spot.</p>'}
+      ${idle.map(x => `<tr${x.id === me.id ? ' class="me"' : ''}><td class="pos">–</td><th scope="row"><span class="dm-pl"><span aria-hidden="true">${FY.faceRing(x, 28)}</span><span class="dm-nm">${esc(x.nickname)}${x.id === me.id ? ' (you)' : ''}</span><span class="dm-crown"></span></span></th><td class="dm-stake">${stake} ${lg(stake === 1 ? 'token' : 'tokens', 'tk')}</td><td colspan="3" style="font-size:var(--fs-xs);opacity:.8;white-space:nowrap">Not played yet</td></tr>`).join('')}
+      </tbody></table>` : '<p class="dm-empty">Nobody is in this wager yet.</p>'}
       <div class="wg-row" style="margin:14px 0 2px"><a class="wg-btn wg-green" href="${esc(room.path || 'doom.html')}" style="width:100%;display:grid;place-items:center;text-align:center;text-decoration:none">${!w.joined && w.can_join ? "Join current wk's wager" : "Play this week's map"}</a></div>
     </div></div>`;
     box.hidden = false;
