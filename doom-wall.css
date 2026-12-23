@@ -519,3 +519,14 @@ html.wl-lock { overflow: hidden; }
 .dm-card.dm-wgcard .dm-wgline { color: #b9ffd0; }
 .dm-card.dm-wgcard thead th { border-block-color: rgba(95,224,138,.6); }
 .dm-card.dm-wgcard tbody tr { border-bottom-color: rgba(95,224,138,.3); }
+
+/* PLAY NOW mouse-over (RAY, 23 Dec): a big one. Grows, rocks side to side and floods white; the triangle pulses. */
+@media (prefers-reduced-motion: no-preference) {
+  .dm-play:not(:disabled) { transition: scale .2s ease, rotate .2s ease; }
+  .dm-play:not(:disabled):hover { animation: dmPlayHot .7s ease-in-out infinite; background: rgba(255,255,255,.28); z-index: 5; }
+  .dm-play:not(:disabled):hover .tri { animation: dmPlayTri .35s ease-in-out infinite; }
+  .dm-play:not(:disabled):active { animation: dmPlayClick .45s ease-out; }
+}
+@keyframes dmPlayHot { 0%, 100% { scale: 1.25; rotate: -3deg; box-shadow: 0 0 0 2px #000, 0 0 50px #fff, 0 0 20px #fff, inset 0 0 18px rgba(255,255,255,.35); }
+  50% { scale: 1.4; rotate: 3deg; box-shadow: 0 0 0 2px #000, 0 0 130px #fff, 0 0 60px #fff, 0 0 24px #fff, inset 0 0 34px rgba(255,255,255,.6); } }
+@keyframes dmPlayTri { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
