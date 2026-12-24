@@ -367,7 +367,11 @@
   const shapeWords = s => { s = s.toLowerCase(); return SHAPE_WORDS[s] ? SHAPE_WORDS[s] + ' (' + s + ')' : s; };
   // Up to three real cigars inside every limit; when none is, the nearest few, each saying which limit it misses.
   function picksHTML(a, flav) {
-    const P = window.HumidorPicks, m = P.match(a, flav);
+    const P = window.HumidorPicks;
+    if (P.status !== 'ready') return P.status === 'failed'
+      ? `<h2>Couldn't load the cigars</h2><p class="hr-pknote">Your answers are safe, and you can still hand them to Hank.</p><p class="hr-pknote"><button type="button" class="btn btn-ghost" data-pkretry>Try again</button></p>`
+      : '<p class="hr-pknote" role="status">Loading the cigars…</p>';
+    const m = P.match(a, flav);
     const cards = m.list.map(({ c, why, pref }) => {
       const okay = pref.ok.length || why.length ? pref.ok : ['Inside your limits'], off = why.concat(pref.off), up = w => esc(w[0].toUpperCase() + w.slice(1));
       const facts = ['About ' + c.mins + ' min', shapeWords(c.shape)].join(' · '), size = inch(c.len) + '″ long, ' + c.ring + ' ring (width)';
@@ -401,7 +405,11 @@
     </div>`;
   }
 
+  // The cigars come from the members-only table (humidor-picks.js); redraw when they arrive or fail.
+  const loadPicks = () => { const P = window.HumidorPicks; if (!P) return; const done = P.load(); render(); done.then(render); };
+
   function wire() {
+    $('hr-picks').addEventListener('click', e => { if (e.target.closest('[data-pkretry]')) loadPicks(); });
     const optBox = $('hr-opts');
     const hoverTo = v => { const h = v == null ? null : { step: S.step, v }; if ((S.hover && S.hover.v) !== (h && h.v) || (S.hover && S.hover.step) !== (h && h.step)) set({ hover: h }); };
     const optOf = el => { const b = el && el.closest && el.closest('.hr-opt'); return b && optBox.contains(b) ? opts[+b.dataset.i] : null; };
@@ -448,6 +456,7 @@
       if (leader) renderAdmin();
       const m = /step=(\d)/.exec(location.hash);
       if (m) prefill(+m[1]); else render();
+      loadPicks();
     }
   };
 })();
