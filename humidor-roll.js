@@ -248,8 +248,8 @@
       </button>`;
     }).join(''));
 
-    // Real cigars (step 7): what the answers come to in the shops, above HAND IT TO HANK
-    const pk = $('hr-picks'); pk.hidden = step !== 7 || !window.HumidorPicks;
+    // Real cigars (step 7, and kept on step 8 so the shop links survive HAND IT TO HANK)
+    const pk = $('hr-picks'); pk.hidden = step < 7 || !window.HumidorPicks;
     if (!pk.hidden) put(pk, picksHTML(answers, flav));
 
     // Footer: Back · rail · NEXT / Change
