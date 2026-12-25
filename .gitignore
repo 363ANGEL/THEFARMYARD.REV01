@@ -8,3 +8,6 @@ tools/db-test/out.log
 .superpowers/
 
 .env.local
+
+# Rows of the private cigar library. This repo is public: they go to the database only.
+*.private.sql
