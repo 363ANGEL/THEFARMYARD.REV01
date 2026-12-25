@@ -542,7 +542,10 @@ td .fy-face::after { box-shadow: none; border-color: color-mix(in srgb, var(--ne
 .fy-shell.has-mouse.peek .fy-burger{left:calc(var(--drawer-w) * .1 + var(--bn,8.4px));transform:translateY(-50%);transition:left 2s ease 0s,transform 2s ease 0s}
 .fy-shell.has-mouse.peek-back .fy-burger{transition:left 2s ease 0s,transform 2s ease 0s}
 .fy-scrim{display:none;position:absolute;inset:0;z-index:28;border:0;padding:0;background:rgba(5,6,12,.62);opacity:0;pointer-events:none;transition:opacity .22s ease}
-@media (max-width:860px){
+/* The drawer also takes over on any touch screen held upright, whatever its width (RAY, 25 Dec): a large tablet, or
+   one whose browser asks for the desktop site, is wider than 860px in portrait and got the fixed sidebar with no tab.
+   Same test in barn.css. Sideways, or with a mouse only, above 860px the sidebar stays fixed beside the page. */
+@media (max-width:860px),(any-pointer:coarse) and (orientation:portrait){
   .fy-shell{padding:8px}
   .fy-frame{grid-template-columns:minmax(0,1fr);min-width:0}
   .fy-frame>.fy-side{position:absolute;left:0;top:0;bottom:0;height:auto;min-height:0;overflow-y:auto;z-index:30;background:var(--fy-bg);width:var(--drawer-w);border-right:1px solid var(--neon-teal);box-shadow:6px 0 24px -6px rgba(0,0,0,.7);transform:translateX(-101%);transition:transform .22s ease}
@@ -553,8 +556,8 @@ td .fy-face::after { box-shadow: none; border-color: color-mix(in srgb, var(--ne
   .fy-scrim{display:block}
   .fy-shell.nav-open .fy-scrim{opacity:1;pointer-events:auto}
   .fy-shell.nav-open .fy-burger{left:calc(var(--drawer-w) + var(--bn,8.4px))}   /* --bn = 20% of the tab's 42px width (RAY, 18 Nov) */
-  .fy-frame>.main{padding:14px 12px}
 }
+@media (max-width:860px){.fy-frame>.main{padding:14px 12px}}   /* width only: the full-width pictures' bleeds follow this break */
 @media (prefers-reduced-motion:reduce){.fy-frame>.fy-side,.fy-scrim,.fy-burger{transition:none}}
 
 /* Icon mask sweep (RAY, 11 Dec): glyphs used on the site that had no mask drew as solid squares. Phosphor core 2.1.1, regular and fill,

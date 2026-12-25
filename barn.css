@@ -124,6 +124,7 @@ i.ph,i.ph-fill,i.ph-bold,i.ph-light{text-shadow:0 0 6px currentColor}
 @media (min-width:861px){
   .main{border-left:1px solid var(--neon-teal);box-shadow:inset 4px 0 10px -4px var(--neon-teal)}
 }
+@media (any-pointer:coarse) and (orientation:portrait){.main{border-left:0;box-shadow:none}}   /* the sidebar is a drawer here: no divider */
 /* Phones and narrow windows: the sidebar rolls out over the page - see farmyard.css.
    The strip design that stood here was written for .side inside .barn and had not applied
    to anything for some time; the few rules that did still bite (.nav, .vc, .voice, .me-btn)
