@@ -40,7 +40,7 @@
 
   let _sz, _qs, small = false;
   const sizes = () => _sz || (_sz = H.sizesOf(H.CIGARS));
-  const qs = () => { if (!_qs) { const none = { v: 'No preference', sub: 'Hank decides' }; const from = c => 2 + c.len * c.ring * 0.03 + (c.shape === 'parejo' ? 0 : 3); _qs = [
+  const qs = () => { if (!_qs) { const none = { v: 'No preference', sub: 'Not sure? Pick this' }; const from = c => 2 + c.len * c.ring * 0.03 + (c.shape === 'parejo' ? 0 : 3); _qs = [
     { key: 'level', short: 'You', kind: 'you', q: 'How well do you know cigars?', tip: 'No wrong answer. Hank uses it to point out what is likely to suit you. You can ignore him.',
       options: [ { v: 'Beginner', sub: 'First few' }, { v: 'Fairly new', sub: 'Had a handful' }, { v: 'Some experience', sub: 'Know what I like' }, { v: 'Knowledgeable', sub: 'No steer needed' } ] },
     { key: 'budget', short: 'Budget', kind: 'limit', q: "What's the most you'll spend on one?", tip: 'A ceiling, per cigar. Hank looks at or under it, never over. Bigger cigars hold more leaf and cost more, so a low ceiling rules out the long, fat ones.',
@@ -51,7 +51,7 @@
         { v: 'About an hour', t: c => c.mins > 40 && c.mins <= 65, heat: [2, 4], draw: [4, 3], heatNote: 'cool, warms late', drawNote: 'full, tightens a little', does: 'Thick enough to burn cool. A full, easy draw that warms up in the last third.' },
         { v: 'An hour and a half', t: c => c.mins > 65 && c.mins <= 95, heat: [1, 4], draw: [5, 4], heatNote: 'cool, builds slowly', drawNote: 'big, eases off', does: 'Long and thick. Big, cool draws through the first half. Flavour and heat build as it burns down.' },
         { v: 'All night', t: c => c.mins > 95, heat: [1, 3], draw: [4, 3], heatNote: 'coolest start', drawNote: 'full, slow', does: 'The longest burn. The smoke travels furthest, so it starts coolest. Heat and strength build slowly the whole way.' } ] },
-    { key: 'shape', short: 'Shape', kind: 'limit', q: 'What shape?', tip: 'The shape of the head and foot changes how the smoke reaches you. Roll over each one and watch the lines at the head as it burns.',
+    { key: 'shape', short: 'Shape', kind: 'limit', q: 'What shape?', tip: 'The head is the end you smoke, the foot is the end you light. Their shape changes how the smoke reaches you. Tap or roll over each one to see. Not sure? Parejo, the plain straight one.',
       options: [
         { v: 'Parejo', focus: 0.12, t: c => c.shape === 'parejo', does: 'Straight sides, open foot. Burns evenly and draws easy and steady. The one to start on.' },
         { v: 'Belicoso', focus: 0.5, t: c => c.shape === 'belicoso', does: 'A short, quick taper at the head. A touch more focus than a parejo, with the same easy burn.' },
@@ -59,10 +59,10 @@
         { v: 'Pyramid', focus: 0.9, t: c => c.shape === 'pyramid', does: 'Wide foot, narrowing all the way to the head. A lot of leaf burning, funnelled to a point. Rich and concentrated.' },
         { v: 'Perfecto', focus: 0.6, t: c => c.shape === 'perfecto', does: 'Tapered at both ends, fat in the middle. Lights small, opens up as it burns to the bulge, then tightens. The flavour shifts as you go.' },
         { v: 'Chisel', focus: 0.85, t: c => c.shape === 'chisel', does: 'A flattened wedge head. Sits flat in the mouth and gives a tight, cool draw.' },
-        { v: 'Any shape', focus: 0.12, t: c => true, does: 'No limit. Hank picks from every shape.' } ] },
+        { v: 'Any shape', sub: 'Not sure? Pick this', focus: 0.12, t: c => true, does: 'No limit. Hank picks from every shape.' } ] },
     { key: 'strength', short: 'Strength', kind: 'pref', q: 'How strong would you like it?', tip: 'A preference, not a rule. Strength is the nicotine kick, not the taste. New to it? Start mild.',
       options: [ { v: 'Mild', sub: 'Easy going' }, { v: 'Medium', sub: 'Some backbone' }, { v: 'Full', sub: 'Sit down first' }, none ] },
-    { key: 'wrapper', short: 'Wrapper', kind: 'pref', q: 'Light, medium or dark leaf?', tip: 'A preference, not a rule. The wrapper gives most of the flavour. Darker is sweeter, not stronger.',
+    { key: 'wrapper', short: 'Wrapper', kind: 'pref', q: 'Light, medium or dark leaf?', tip: 'A preference, not a rule. The wrapper is the outside leaf, and it gives most of the flavour. Darker is sweeter, not stronger.',
       options: [ { v: 'Light', sub: 'Creamy, grassy' }, { v: 'Medium', sub: 'Nutty, woody' }, { v: 'Dark', sub: 'Sweet, rich' }, none ] },
     { key: 'flavour', short: 'Flavour', kind: 'pref', q: 'Any flavour you like?', optional: true, multi: 2, tip: 'Optional. Pick up to two. Hank uses it to break a tie.', options: H.FLAV.map(v => ({ v })) }
   ]; } return _qs; };
@@ -119,6 +119,8 @@
     const changes = earlier.slice().reverse().filter(({ q }) => a[q.key] !== a0[q.key]).map(({ q }) => ({ short: q.short, from: a0[q.key], to: a[q.key] }));
     return { a, changes, ok: fits(a) };
   };
+  // What picking an out option will change, said before the tap: "changes budget", "changes 2 answers".
+  const movesWhat = (qi, o) => { const ch = loosen(S.answers, qi, o).changes; return ch.length === 1 ? 'changes ' + ch[0].short.toLowerCase() : 'changes ' + ch.length + ' answers'; };
   // Dev check (?devcheck in the URL): every earlier-answer combination × every out option ends with a size.
   const devCheck = () => { const Q = qs(), bad = []; let n = 0;
     const walk = (i, a, upto) => { if (i === upto) { const q = Q[upto], before = filt(a, upto); q.options.forEach(o => { if (!o.t || before.filter(o.t).length) return; n++; const r = loosen(a, upto, o); if (!r.ok) bad.push({ a: Object.assign({}, a), q: q.key, o: o.v }); }); return; }
@@ -167,10 +169,10 @@
     put($('hr-headline'), `<h1 class="hr-h1">${esc(head)}</h1>`);   // a new h1 per step replays the rise
     const cardOn = !!so || !!to || (step === 0 && !!A0.level), cardText = to ? to.does : so ? so.does : (STEER[A0.level] || '');
     const tipTitle = cardOn ? (to ? to.v + ' · how it smokes' : so ? so.v + ' · what it does' + (before.filter(so.t).length ? '' : ' · none fit your limits') : A0.level + " · Hank's steer") : '';
-    const tip = cardOn ? cardText : step < 7 ? q.tip : step === 7 ? now.length + (now.length === 1 ? ' size fits' : ' sizes fit') + ' your limits. Hank finds three inside them, as close to your preferences as he can.' : 'Next he picks three from what the yard wants. You rank them when they are up.';
+    const tip = cardOn ? cardText : step < 7 ? q.tip : step === 7 ? "Real cigars to match your answers are below. Hank runs the club's bulk buy: hand him your taste and he uses it to find three for the group." : 'Next he picks three from what the yard wants. You rank them when they are up.';
     const tipEl = $('hr-tip');
     tipEl.style.height = step === 2 ? (mob ? '11.875rem' : '6.25rem') : step === 0 || step === 3 ? (mob ? '9.375rem' : '4.125rem') : 'auto';
-    const meters = to ? [{ label: 'Heat', pips: pips(to.heat, 'rgb(255,8,13)'), note: to.heatNote }, { label: 'Draw', pips: pips(to.draw, 'var(--neon-teal)'), note: to.drawNote }] : [];
+    const meters = to ? [{ label: 'Heat', pips: pips(to.heat, 'rgb(255,8,13)'), note: to.heatNote }, { label: 'Draw (airflow)', pips: pips(to.draw, 'var(--neon-teal)'), note: to.drawNote }] : [];
     put(tipEl, (step === 0 || step === 2 || step === 3 ? `<div class="hr-tiptitle">${esc(tipTitle)}</div>` : '')
       + `<p class="hr-tiptext" style="color:var(--neon-teal)">${esc(tip)}</p>`
       + (meters.length ? `<div class="hr-meters">${meters.map(m => `<div class="hr-meter"><span class="hr-cap">${esc(m.label)}</span><span class="hr-mpips">${m.pips.map(p => `<span style="background:${p.bg};border:1.5px solid ${p.bd}"></span>`).join('')}</span><span class="hr-mnote">${esc(m.note)}</span></div>`).join('')}</div>` : '')
@@ -191,11 +193,11 @@
       if (mob ? sn.parentNode === gap : sn.parentNode !== gap) { if (mob) gap.after(sn); else gap.insertBefore(sn, $('hr-spec')); }   // phones: under the stage, in flow, clear of the plant
       sn.hidden = !lit; put(sn, lit ? lit.map(k => { const f = HS.FLOORS.find(x => x.key === k); return `<p><b style="color:${f.text}">${esc(f.key)}</b> · ${esc(f.does)}</p>`; }).join('') : ''); }
     const spec = [];
-    if (sz) spec.push(String(sz[0]).replace('.2', '⅛').replace('.6', '⅝') + '" × ' + sz[1] + ' ring');
-    if (answers.shape && !/^Any/.test(answers.shape)) spec.push(answers.shape.toLowerCase());
+    if (answers.time) spec.push(answers.time);
+    if (answers.shape && !/^Any/.test(answers.shape)) spec.push(shapeWords(answers.shape));
     if (answers.strength && !/^No /.test(answers.strength)) spec.push(answers.strength.toLowerCase());
     if (answers.wrapper && !/^No /.test(answers.wrapper)) spec.push(answers.wrapper.toLowerCase() + ' leaf');
-    if (answers.budget) spec.push(answers.budget);
+    if (answers.budget) spec.push(answers.budget === 'No ceiling' ? 'any price' : answers.budget.toLowerCase());
     $('hr-spec').textContent = step !== 3 ? spec.join(' · ') : '';
 
     // Draw-lines key (step 3)
@@ -221,7 +223,7 @@
     if (ticks.children.length !== total) ticks.innerHTML = sizes().map(() => '<span></span>').join('');
     sizes().forEach((c, i) => { const t = ticks.children[i], k = inSet[c.id]; t.style.height = k === 2 ? '14px' : k ? '8px' : '3px'; t.style.background = k === 2 ? 'var(--neon-teal)' : k ? 'rgba(95,211,207,.45)' : 'rgba(95,211,207,.18)'; t.style.transitionDelay = (i % 19) * 18 + 'ms'; });
     $('hr-shown').textContent = S.shown == null ? suited.length : S.shown;
-    $('hr-cnote').textContent = who ? 'of ' + total + ' sizes suit you · ' + now.length + ' fit your limits' : 'of ' + total + ' sizes fit your limits';
+    $('hr-cnote').textContent = who ? 'of ' + total + ' cigar sizes suit ' + who + ' · ' + now.length + ' fit your answers' : 'of ' + total + ' cigar sizes fit your answers';
 
     // Options (steps 0 to 6)
     opts = step < 7 ? q.options.map(o => {
@@ -235,7 +237,7 @@
     optBox.style.gridTemplateColumns = 'repeat(' + (opts.length === 7 ? 4 : opts.length === 6 ? 3 : opts.length) + ', minmax(0,1fr))';
     optBox.style.gap = wideShort ? '6px 10px' : '6px clamp(14px,3vw,44px)';
     put(optBox, opts.map((x, i) => {
-      const o = x.o, count = x.c < 0 ? (o.sub || ' ') : x.c === 0 ? 'moves a limit' : 'keeps ' + x.c + (x.c === 1 ? ' size' : ' sizes');
+      const o = x.o, count = x.c < 0 ? (o.sub || ' ') : x.c === 0 ? movesWhat(qi, o) : o.sub || x.c + (x.c === 1 ? ' size left' : ' sizes left');
       const basis = opts.length === 7 && !mob ? (wideShort ? 'calc(25% - 34px)' : 'calc(25% - 44px)') : 'auto';
       return `<button type="button" class="hr-opt${x.sel ? ' sel' : ''}${x.out ? ' out' : ''}" data-i="${i}" aria-pressed="${x.sel}"${x.out ? ' aria-describedby="hr-outnote"' : ''} style="flex:0 0 ${basis}">${x.out ? '<svg class="hr-outmk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2Z"/><path d="M12 9.5v5M12 17.4v.1"/></svg>' : ''}
         <span class="hr-marks" style="min-height:${anyMark ? (wideShort ? '22px' : '32px') : '0px'}">${x.mk.join('')}<span class="hr-cap">${x.rec}</span></span>
@@ -246,8 +248,8 @@
       </button>`;
     }).join(''));
 
-    // Real cigars (step 7): what the answers come to in the shops, above HAND IT TO HANK
-    const pk = $('hr-picks'); pk.hidden = step !== 7 || !window.HumidorPicks;
+    // Real cigars (step 7, and kept on step 8 so the shop links survive HAND IT TO HANK)
+    const pk = $('hr-picks'); pk.hidden = step < 7 || !window.HumidorPicks;
     if (!pk.hidden) put(pk, picksHTML(answers, flav));
 
     // Footer: Back · rail · NEXT / Change
@@ -360,22 +362,32 @@
     </details>`);
   }
 
+  // Shape names in plain words, the trade name kept so it can be learned.
+  const SHAPE_WORDS = { parejo: 'straight sides', belicoso: 'short pointed end', torpedo: 'long pointed end', pyramid: 'cone shaped', perfecto: 'tapered at both ends', chisel: 'flat wedge end' };
+  const shapeWords = s => { s = s.toLowerCase(); return SHAPE_WORDS[s] ? SHAPE_WORDS[s] + ' (' + s + ')' : s; };
   // Up to three real cigars inside every limit; when none is, the nearest few, each saying which limit it misses.
   function picksHTML(a, flav) {
     const P = window.HumidorPicks, m = P.match(a, flav);
-    const cards = m.list.map(({ c, why }) => {
-      const facts = [inch(c.len) + '″ × ' + c.ring, c.shape, P.strengthWord(c.strength)].filter(Boolean).join(' · ');
+    const cards = m.list.map(({ c, why, pref }) => {
+      const okay = pref.ok.length || why.length ? pref.ok : ['Inside your limits'], off = why.concat(pref.off), up = w => esc(w[0].toUpperCase() + w.slice(1));
+      const facts = ['About ' + c.mins + ' min', shapeWords(c.shape)].join(' · '), size = inch(c.len) + '″ long, ' + c.ring + ' ring (width)';
       return `<li><a class="hr-pick" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">
         <span class="hr-pkimg"><img src="${esc(c.img)}" alt="${esc(c.brand + ' ' + c.name)}"></span>
         <span class="hr-pkbrand">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}${esc(c.brand)}</span>
         <span class="hr-pkname">${esc(c.name)}</span>
         <span class="hr-pkfacts">${esc(facts)}</span>
-        ${c.flav.length ? `<span class="hr-pkfacts">${esc(c.flav.join(', '))}</span>` : ''}
-        ${why.length ? `<span class="hr-pkwhy">${why.map(w => esc(w[0].toUpperCase() + w.slice(1))).join('<br>')}</span>` : ''}
+        <span class="hr-pkfacts">${esc(size)}</span>
+        ${c.flav.length ? `<span class="hr-pkfacts">Tastes: ${esc(c.flav.join(', ').toLowerCase())}</span>` : ''}
+        ${okay.length ? `<span class="hr-pkok">${okay.map(w => '✓ ' + up(w)).join('<br>')}</span>` : ''}
+        ${off.length ? `<span class="hr-pkwhy">${off.map(w => '! ' + up(w)).join('<br>')}</span>` : ''}
         <span class="hr-pkbuy"><b>${esc(P.money(c.price))}</b><span>${esc(c.shop)} ↗</span></span>
       </a></li>`; }).join('');
-    return `<h2>${m.fit ? 'Real cigars that fit' : 'Nothing we know of fits every limit'}</h2>
-      <p class="hr-pknote">${m.fit ? 'Yours to buy now if you like. Hank still picks his own three.' : 'These come closest. Each says what it misses.'}</p>
+    const lims = ['budget', 'time'].concat(/^Any/.test(a.shape || 'Any') ? [] : 'shape'), limText = lims.slice(0, -1).join(', ') + ' and ' + lims[lims.length - 1];
+    const note = !m.fit ? 'These come closest. Each says what it misses.' + (m.alt ? ' The last one is the closest ' + m.miss + ' one.' : '')
+      : m.miss ? 'None we know of is ' + m.miss + ' as well.' + (m.alt ? ' The last one is the closest that is, and says what it misses.' : '')
+      : 'Yours to buy now if you like. Hank still picks his own three.';
+    return `<h2>${!m.fit ? 'Nothing we know of fits every limit' : m.miss ? 'These fit your ' + limText : 'Real cigars that fit'}</h2>
+      <p class="hr-pknote">${esc(note)}</p>
       <ul class="hr-pklist">${cards}</ul>
       <p class="hr-pknote">Single cigar prices, seen in stock on ${esc(P.CHECKED)}. Check the shop before you buy.</p>`;
   }

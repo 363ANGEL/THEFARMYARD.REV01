@@ -90,27 +90,54 @@
 
   // Which limits a cigar breaks: [] means it fits. cost orders the near misses.
   const breaks = (c, a) => { const out = [], cap = CAP[a.budget], b = BAND[a.time];
-    if (cap && c.price > cap) out.push({ text: money(+(c.price - cap).toFixed(2)) + ' over your budget', cost: 1 + (c.price - cap) / cap });
+    if (cap && c.price > cap) out.push({ text: money(+(c.price - cap).toFixed(2)) + ' over your budget', cost: 1 + (c.price - cap) / cap, alt: 1 + 2 * (c.price - cap) / cap });
     if (b && (c.mins < b[0] || c.mins > b[1])) out.push({ text: (c.mins < b[0] ? 'shorter' : 'longer') + ' than you wanted, about ' + c.mins + ' min', cost: 1 + (c.mins < b[0] ? b[0] - c.mins : c.mins - b[1]) / 30 });
-    if (a.shape && !/^Any/.test(a.shape) && c.shape !== a.shape.toLowerCase()) out.push({ text: 'a ' + c.shape + ', not a ' + a.shape.toLowerCase(), cost: 3 });
+    if (a.shape && !/^Any/.test(a.shape) && c.shape !== a.shape.toLowerCase()) out.push({ text: 'a ' + c.shape + ', not a ' + a.shape.toLowerCase(), cost: 3, alt: 1 });
     return out; };
+  // The strength to aim for, 0 = none.
+  const wanted = a => STR[a.strength] || (a.level === 'Beginner' || a.level === 'Fairly new' ? 1 : 0);
+  const near = (c, want) => c.strength != null && Math.abs(c.strength - want) <= 0.5;
+  // What a card says about the preferences, in plain words: ok = met, off = not met or not known.
+  const prefs = (c, a, flav) => { const ok = [], off = [], want = wanted(a), asked = STR[a.strength], newer = a.level === 'Beginner' || a.level === 'Fairly new';
+    const word = strengthWord(c.strength), Word = word && word[0].toUpperCase() + word.slice(1);
+    if (want && c.strength == null) off.push('Strength not stated. Ask the shop');
+    else if (asked && c.strength === asked) ok.push(Word + ', as you asked');
+    else if (asked && near(c, asked)) ok.push(Word + ', close to the ' + a.strength.toLowerCase() + ' you asked for');
+    else if (asked) off.push(Word + (c.strength > asked ? ', stronger' : ', milder') + ' than the ' + a.strength.toLowerCase() + ' you asked for');
+    else if (want && near(c, want)) ok.push(Word + ', a gentle place to start');
+    else if (want) off.push(Word + ', not the mildest place to start');
+    if (newer && c.strength >= 2.5) off.push('Eat first and take it slowly');
+    if (a.wrapper in LEAF && c.leaf) (c.leaf === a.wrapper ? ok : off).push(c.leaf === a.wrapper ? c.leaf + ' leaf, as you asked' : c.leaf + ' leaf, not ' + a.wrapper.toLowerCase());
+    const f = (flav || []).filter(x => c.flav.includes(x));
+    if (f.length) ok.push(f.join(' and ') + ', as you asked');
+    return { ok, off }; };
   // How close to the preferences. With no strength given, a newer smoker is steered to the milder end.
   const score = (c, a, flav) => { let s = 0;
-    const want = STR[a.strength] || (a.level === 'Beginner' || a.level === 'Fairly new' ? 1 : 0);
+    const want = wanted(a);
     if (want && c.strength != null) s += 3 - 2 * Math.abs(c.strength - want);
     if (a.wrapper in LEAF && c.leaf) s += 2 - 1.5 * Math.abs(LEAF[c.leaf] - LEAF[a.wrapper]);
     (flav || []).forEach(f => { if (c.flav.includes(f)) s += 1.5; });
     return s; };
-  // → { fit, list: [{ c, why: [text] }] }. fit false = nothing meets every limit; list is then the nearest few.
+  // → { fit, list: [{ c, why: [text], pref: { ok, off } }], miss, alt }. fit false = nothing meets every limit; list is
+  // then the nearest few. miss = the strength word when nothing that would have shown is near the strength aimed for.
+  // alt = true when the last card is then swapped (or added) for the nearest cigar that is, limits broken and named.
   function match(a, flav, n) {
     n = n || 3;
-    const all = PICKS.map(c => { const b = breaks(c, a); return { c, why: b.map(x => x.text), cost: b.reduce((t, x) => t + x.cost, 0), s: score(c, a, flav) }; });
+    const all = PICKS.map(c => { const b = breaks(c, a); return { c, why: b.map(x => x.text), pref: prefs(c, a, flav), cost: b.reduce((t, x) => t + x.cost, 0), s: score(c, a, flav) }; });
     const inside = all.filter(x => !x.why.length), fit = inside.length > 0;
     const pool = fit ? inside.sort((x, y) => y.s - x.s || x.c.price - y.c.price) : all.sort((x, y) => x.cost - y.cost || y.s - x.s);
     const list = [];   // one per brand first, then fill up
     pool.forEach(x => { if (list.length < n && !list.some(y => y.c.brand === x.c.brand)) list.push(x); });
     if (fit) pool.forEach(x => { if (list.length < n && !list.includes(x)) list.push(x); });
-    return { fit, list };
+    const want = wanted(a); let miss = '', alt = false;
+    if (want && !list.some(x => near(x.c, want))) {
+      miss = strengthWord(want);
+      // Here strength is the point: a different shape counts for less than it does above, overspending for more (alt).
+      const gap = x => breaks(x.c, a).reduce((t, y) => t + (y.alt || y.cost), 0);
+      const best = all.filter(x => near(x.c, want)).sort((x, y) => gap(x) - gap(y) || y.s - x.s)[0];
+      if (best) { if (list.length >= n) list.pop(); list.push(best); alt = true; }
+    }
+    return { fit, list, miss, alt };
   }
   root.HumidorPicks = { CHECKED, PICKS, match, money, strengthWord };
 })(globalThis);

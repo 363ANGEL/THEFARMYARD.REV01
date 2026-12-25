@@ -343,6 +343,9 @@ svg[aria-label="Anatomy"]>g>g:first-child .hc-ln{stroke:var(--art-cream);stroke-
 .hr-pkbrand img{flex:none;max-width:56px;max-height:28px;object-fit:contain;border-radius:3px}
 .hr-pkname{font-size:var(--fs-body);font-weight:500;line-height:1.25;overflow-wrap:anywhere}
 .hr-pkfacts{font-size:var(--fs-sm);line-height:1.35;color:var(--fy-text-secondary);font-variant-numeric:tabular-nums}
+.hroll[data-step="7"] .hr-count,.hroll[data-step="8"] .hr-count{display:none}   /* the counter counts sizes, not the real cigars listed here */
+.hroll[data-step="7"] #hr-gap,.hroll[data-step="8"] #hr-gap{margin-bottom:14px}
+.hr-pkok{font-size:var(--fs-sm);line-height:1.35;color:var(--neon-green-text)}
 .hr-pkwhy{font-size:var(--fs-sm);line-height:1.35;color:var(--neon-amber-text)}
 .hr-pkbuy{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin-top:auto;padding-top:8px;font-size:var(--fs-sm);color:var(--neon-teal)}
 .hr-pkbuy b{font-size:var(--fs-h3);font-weight:500;color:var(--fy-text);font-variant-numeric:tabular-nums}
@@ -392,7 +395,7 @@ svg[aria-label="Anatomy"]>g>g:first-child .hc-ln{stroke:var(--art-cream);stroke-
           <div id="hr-ticks" aria-hidden="true"></div>
           <div class="hr-cline"><span id="hr-shown"></span> <span id="hr-cnote"></span></div>
         </div>
-        <section class="hr-optwrap"><div class="hr-s0q"><h2>So.. How well do you know cigars?</h2><p>Select below and let's size your preference up.</p></div><div class="hr-s0q hr-sq" data-for="6"><h2>PICK TWO</h2></div><div class="hr-s0q hr-sq" data-for="4"><h2>Strength</h2><p>The nicotine hit, not the draw or the flavour.</p></div><div id="hr-opts"></div><div id="hr-picks" hidden></div></section>
+        <section class="hr-optwrap"><div class="hr-s0q"><h2>So.. How well do you know cigars?</h2><p>Seven quick questions, then real cigars to match. No wrong answers.</p></div><div class="hr-s0q hr-sq" data-for="6"><h2>PICK UP TO TWO, OR SKIP</h2></div><div class="hr-s0q hr-sq" data-for="4"><h2>Strength</h2><p>The nicotine hit, not the draw or the flavour.</p></div><div id="hr-opts"></div><div id="hr-picks" hidden></div></section>
       </div>
       <footer class="hr-foot">
         <div class="hr-footl"><button type="button" class="btn btn-ghost" id="hr-back" hidden>Back</button></div>
@@ -414,7 +417,7 @@ svg[aria-label="Anatomy"]>g>g:first-child .hc-ln{stroke:var(--art-cream);stroke-
 </template>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js?v=20261219a"></script><script src="app.js?v=20261211w"></script><script src="barn.js?v=20261219b"></script>
-<script src="humidor-shelf.js?v=20261124a"></script><script src="humidor-cigar3d.js?v=20261125o"></script><script src="humidor-photos.js?v=20261124p"></script><script src="humidor-chart.js?v=20261125r"></script><script src="humidor-picks.js?v=20261216a"></script><script src="humidor-roll.js?v=20261216a"></script>
+<script src="humidor-shelf.js?v=20261124a"></script><script src="humidor-cigar3d.js?v=20261125o"></script><script src="humidor-photos.js?v=20261124p"></script><script src="humidor-chart.js?v=20261125r"></script><script src="humidor-picks.js?v=20261224a"></script><script src="humidor-roll.js?v=20261224a"></script>
 <script>
 /* Its own Barn page (not Humidor.start: humidor.js opens the shell as 'humidor' and would light the
    parent). Admin only until RAY flips The Humidor to members, which cascades to this child too. */
