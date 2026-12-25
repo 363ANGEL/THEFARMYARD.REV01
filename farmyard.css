@@ -72,6 +72,9 @@
   --fs-fine:  clamp(0.5rem, 1.1cqw, 0.75rem);  /* in-row fixture meta only: kick-off time, VS, pool tags. The one size allowed under 10px (floor 8px, Phone). */
   /* Sub-page icon style (secondary): smaller glyph, same colour as its label, same 28px box so text aligns with main nav */
   --sub-ic-size:  61%;                   /* glyph mask size inside the icon box (main icons = 100%); 15% up on 53%, RAY 13 Nov */
+  /* Every page header picture has this shape and the panel's full width, so they are all one size (RAY, 25 Dec).
+     Used by .fy-pagehdr, .wl-hdr (Doom), .wm-hero (Worms), .pk-tutwrap (Poker cover). No height caps: a cap on one page breaks the match. */
+  --hdr-ratio: 3 / 1;
   /* Icon scale */
   --ic-lg:   clamp(1.375rem, 2.6cqw, 1.75rem);  /* nav, table board icons, service logos */
   --ic-hd:   4rem;  /* page-header sign icons only */
@@ -409,7 +412,7 @@ td .fy-face::after { box-shadow: none; border-color: color-mix(in srgb, var(--ne
 .phdr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .phdr-row{display:flex;flex-direction:column;gap:6px;min-width:0}
 .phdr-name{font-size:var(--fs-xs);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--fy-text-label)}
-.phdr-img{aspect-ratio:16/5;border-radius:8px;border:1px dashed rgba(95,211,207,.45);display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--neon-pink) 14%,transparent),color-mix(in srgb,var(--neon-teal) 12%,transparent)) center/cover no-repeat}
+.phdr-img{aspect-ratio:var(--hdr-ratio);border-radius:8px;border:1px dashed rgba(95,211,207,.45);display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--neon-pink) 14%,transparent),color-mix(in srgb,var(--neon-teal) 12%,transparent)) center/cover no-repeat}
 .phdr-img span{font-size:var(--fs-xs);letter-spacing:.14em;text-transform:uppercase;color:var(--fy-text-label)}
 /* Admin > Pages: a row that has a header shows it as the preview (no dashed placeholder). */
 .phdr-img.has{border-style:solid;border-color:var(--neon-teal);background-size:cover;background-position:center}
@@ -418,9 +421,9 @@ td .fy-face::after { box-shadow: none; border-color: color-mix(in srgb, var(--ne
    narrow screens) and fades out at the foot and both sides into the page. */
 .fy-pagehdr{--fy-hdr-bleed:22px;flex:none;position:relative;isolation:isolate;margin:0 calc(-1 * var(--fy-hdr-bleed));width:auto;box-sizing:border-box}
 .fy-pagehdr::before{content:"";position:absolute;inset:-10% 0 -25%;z-index:-1;pointer-events:none;background:radial-gradient(60% 55% at 50% 45%,rgba(0,229,209,.14),rgba(224,21,127,.07) 50%,transparent 75%)}
-.fy-pagehdr img{display:block;width:100%;height:auto;max-height:min(28rem,45vh);object-fit:cover;object-position:top center;
+.fy-pagehdr img{display:block;width:100%;height:auto;aspect-ratio:var(--hdr-ratio);object-fit:cover;object-position:top center;
   -webkit-mask-image:linear-gradient(180deg,#000 58%,transparent 100%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);-webkit-mask-composite:source-in;
-  mask-image:linear-gradient(180deg,#000 58%,transparent 100%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-composite:intersect}   /* scales with the page; crops only past the cap (RAY, 24 Nov) */
+  mask-image:linear-gradient(180deg,#000 58%,transparent 100%),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-composite:intersect}   /* scales with the page; a picture that is not 3:1 is cropped to it */
 @media (max-width:860px){.fy-pagehdr{--fy-hdr-bleed:12px}}
 
 /* The IOU coin artwork (RAY's own art, real transparency, so it sits on any background and needs no
