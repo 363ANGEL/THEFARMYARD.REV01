@@ -365,7 +365,13 @@
   // Shape names in plain words, the trade name kept so it can be learned.
   const SHAPE_WORDS = { parejo: 'straight sides', belicoso: 'short pointed end', torpedo: 'long pointed end', pyramid: 'cone shaped', perfecto: 'tapered at both ends', chisel: 'flat wedge end' };
   const shapeWords = s => { s = s.toLowerCase(); return SHAPE_WORDS[s] ? SHAPE_WORDS[s] + ' (' + s + ')' : s; };
-  // Up to three real cigars inside every limit; when none is, the nearest few, each saying which limit it misses.
+  // A cigar with no photo is drawn to scale, 28px to the inch, in its leaf colour when the shop gives one (RAY, 25 Dec).
+  // Size or shape not known: nothing is drawn, because it would be a guess.
+  const LEAF_INK = { Light: ['#d9b27c', '#8a6232'], Medium: ['#a8703c', '#5f3a18'], Dark: ['#5a3420', '#2a160c'] };
+  const drawn = c => { const path = window.HumidorCigarProfile, k = 28, w = c.len * k, h = c.ring / 64 * k, W = 9.25 * k, [fill, line] = LEAF_INK[c.leaf] || ['#f4efe4', '#7a6a55'];
+    if (!path || !c.len || !c.shape) return '<span class="hr-pkno">No photo</span>';
+    return `<svg viewBox="0 0 ${W} 44" role="img" aria-label="${esc('Drawing of a ' + inch(c.len) + ' inch ' + c.shape)}"><g transform="translate(${((W - w) / 2).toFixed(1)} ${((44 - h) / 2).toFixed(1)})"><path d="${path(c.shape[0].toUpperCase() + c.shape.slice(1), w, h)}" fill="${fill}" stroke="${line}" stroke-width="1.2"/></g></svg><span class="hr-pkno">Drawn to scale</span>`; };
+  // Three real cigars: those inside every limit first, then the nearest misses, each saying what it misses.
   function picksHTML(a, flav) {
     const P = window.HumidorPicks;
     if (P.status !== 'ready') return P.status === 'failed'
@@ -373,27 +379,32 @@
       : '<p class="hr-pknote" role="status">Loading the cigars…</p>';
     const m = P.match(a, flav);
     const cards = m.list.map(({ c, why, pref }) => {
-      const okay = pref.ok.length || why.length ? pref.ok : ['Inside your limits'], off = why.concat(pref.off), up = w => esc(w[0].toUpperCase() + w.slice(1));
-      const facts = ['About ' + c.mins + ' min', shapeWords(c.shape)].join(' · '), size = inch(c.len) + '″ long, ' + c.ring + ' ring (width)';
+      const okay = pref.ok.length || why.length ? pref.ok : ['Inside your limits'], off = why.concat(pref.off).concat(c.stock ? [] : 'Out of stock when checked'), up = w => esc(w[0].toUpperCase() + w.slice(1));
+      const facts = [c.mins && 'About ' + c.mins + ' min', c.shape && shapeWords(c.shape)].filter(Boolean).join(' · '), size = c.len ? inch(c.len) + '″ long, ' + c.ring + ' ring (width)' : '';
+      const gaps = [['price', c.price], ['smoking time', c.mins], ['size', c.len], ['shape', c.shape], ['strength', c.strength], ['leaf colour', c.leaf], ['flavour', c.flav[0]]]
+        .filter(([w, v]) => v == null && !off.some(t => t.toLowerCase().startsWith(w) && /not known$/.test(t))).map(([w]) => w);   // said once: in amber if it was asked for, else here
       return `<li><a class="hr-pick" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">
-        <span class="hr-pkimg"><img src="${esc(c.img)}" alt="${esc(c.brand + ' ' + c.name)}"></span>
+        <span class="hr-pkimg">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.brand + ' ' + c.name)}">` : drawn(c)}</span>
         <span class="hr-pkbrand">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}${esc(c.brand)}</span>
         <span class="hr-pkname">${esc(c.name)}</span>
-        <span class="hr-pkfacts">${esc(facts)}</span>
-        <span class="hr-pkfacts">${esc(size)}</span>
+        ${facts ? `<span class="hr-pkfacts">${up(facts)}</span>` : ''}
+        ${size ? `<span class="hr-pkfacts">${esc(size)}</span>` : ''}
         ${c.flav.length ? `<span class="hr-pkfacts">Tastes: ${esc(c.flav.join(', ').toLowerCase())}</span>` : ''}
+        ${gaps.length ? `<span class="hr-pkfacts">Not known: ${esc(gaps.join(', '))}</span>` : ''}
         ${okay.length ? `<span class="hr-pkok">${okay.map(w => '✓ ' + up(w)).join('<br>')}</span>` : ''}
         ${off.length ? `<span class="hr-pkwhy">${off.map(w => '! ' + up(w)).join('<br>')}</span>` : ''}
-        <span class="hr-pkbuy"><b>${esc(P.money(c.price))}</b><span>${esc(c.shop)} ↗</span></span>
+        <span class="hr-pkbuy"><b>${c.price == null ? 'Ask' : esc(P.money(c.price))}${c.pack > 1 ? `<small> each, pack of ${c.pack}</small>` : ''}</b><span>${esc(c.shop)} ↗</span></span>
       </a></li>`; }).join('');
     const lims = ['budget', 'time'].concat(/^Any/.test(a.shape || 'Any') ? [] : 'shape'), limText = lims.slice(0, -1).join(', ') + ' and ' + lims[lims.length - 1];
+    const near = m.list.length - m.fit, mixed = m.fit && near > (m.alt ? 1 : 0);   // mixed: near misses beside the ones that fit
     const note = !m.fit ? 'These come closest. Each says what it misses.' + (m.alt ? ' The last one is the closest ' + m.miss + ' one.' : '')
-      : m.miss ? 'None we know of is ' + m.miss + ' as well.' + (m.alt ? ' The last one is the closest that is, and says what it misses.' : '')
-      : 'Yours to buy now if you like. Hank still picks his own three.';
-    return `<h2>${!m.fit ? 'Nothing we know of fits every limit' : m.miss ? 'These fit your ' + limText : 'Real cigars that fit'}</h2>
+      : m.miss ? 'None we know of is ' + m.miss + ' as well.' + (mixed ? ' Each says what it misses.' : '') + (m.alt ? ' The last one is the closest that is' + (mixed ? '.' : ', and says what it misses.') : '')
+      : mixed ? 'Only ' + (m.fit === 1 ? 'the first fits' : 'the first two fit') + ' every limit. The ' + (near === 1 ? 'other comes' : 'others come') + ' close and say' + (near === 1 ? 's' : '') + ' what ' + (near === 1 ? 'it misses.' : 'they miss.')
+      : 'Yours to buy if you like. Hank still picks his own three.';
+    return `<h2>${!m.fit ? 'Nothing we know of fits every limit' : mixed ? 'Closest to your answers' : m.miss ? 'These fit your ' + limText : 'Real cigars that fit'}</h2>
       <p class="hr-pknote">${esc(note)}</p>
       <ul class="hr-pklist">${cards}</ul>
-      <p class="hr-pknote">Single cigar prices, seen in stock on ${esc(P.CHECKED)}. Check the shop before you buy.</p>`;
+      <p class="hr-pknote">Prices are for one cigar. Prices and stock were read off the shops' pages from ${esc(P.CHECKED)}, so check before you buy. Strength, leaf and flavours are the shops' words, not tasting notes.</p>`;
   }
 
   // Hank smoking (step 8): the PNG with the design's CSS overlay cigar.
@@ -405,7 +416,7 @@
     </div>`;
   }
 
-  // The cigars come from the members-only table (humidor-picks.js); redraw when they arrive or fail.
+  // The cigars come from the table and the catalogue file (humidor-picks.js); redraw when they arrive or fail.
   const loadPicks = () => { const P = window.HumidorPicks; if (!P) return; const done = P.load(); render(); done.then(render); };
 
   function wire() {
