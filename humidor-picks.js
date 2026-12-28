@@ -1,6 +1,6 @@
 /* The Humidor · real cigars for the last step of Roll your own (RAY, 16 Dec: "Build it that way").
    Two lists, joined here: RAY's 61 hand-picked cigars from the members' table fy.cigar (supabase/cigar-library.sql), and
-   data/humidor-cigars.json, 859 more from two shops' catalogues (tools/humidor_catalogue.py). The second is a public
+   assets/humidor/humidor-cigars.json, 859 more from two shops' catalogues (tools/humidor_catalogue.py). The second is a public
    file: RAY does not mind (25 Dec). If one list fails to load, the other still shows.
    What each answer does (RAY, 25 Dec: a different set of preferences should bring up a different selection):
    - Budget, time and shape are limits. Budget also aims: inside the ceiling, cigars nearer it come first, so raising it
@@ -34,7 +34,7 @@
     }
   }
   async function catalogue() {
-    const res = await fetch('data/humidor-cigars.json?v=20261225a');
+    const res = await fetch('assets/humidor/humidor-cigars.json?v=20261228a');
     if (!res.ok) throw new Error('catalogue ' + res.status);
     return res.json();
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build data/humidor-cigars.json, the bigger half of the Roll your own picker, from the merged shop catalogue.
+"""Build assets/humidor/humidor-cigars.json, the bigger half of the Roll your own picker, from the merged shop catalogue.
 
     python tools/humidor_catalogue.py <P15.022 CIGAR CATALOGUE REV.01.json>
 
@@ -22,7 +22,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "data" / "humidor-cigars.json"
+OUT = Path(__file__).resolve().parent.parent / "assets" / "humidor" / "humidor-cigars.json"  # not data/: _config.yml keeps that off the live site
 SHOP = {"the-tobacconist.co.uk": "The Tobacconist", "simplycigars.co.uk": "Simply Cigars"}
 DETAILS = 6
 STRENGTH = {"Mild": 1, "Mild to Medium": 1.5, "Medium": 2, "Medium to Full": 2.5, "Full": 3}
