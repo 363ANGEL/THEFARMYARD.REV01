@@ -59,6 +59,10 @@ def build(tournament, rounds, now):
                     "result": result,
                 })
 
+    # Swiss points are running totals and nobody is knocked out, so the round does not rank.
+    if tournament.get("settings", {}).get("type") == "swiss":
+        places = {name: (0, points, tie) for name, (_, points, tie) in places.items()}
+
     standings, previous, rank = [], None, 0
     order = sorted(places.items(), key=lambda kv: (-kv[1][0], -kv[1][1], -kv[1][2], kv[0]))
     for position, (username, place) in enumerate(order, 1):

@@ -51,6 +51,13 @@ class Build(unittest.TestCase):
         feed = build(TOURNAMENT, [[first], [final]], NOW)
         self.assertEqual([r["username"] for r in feed["standings"]], ["henrietta", "billy"])
 
+    def test_swiss_ranks_by_points_even_if_a_player_missed_the_last_round(self):
+        first = {"games": [], "players": [{"username": "billy", "points": 3, "tie_break": 1}]}
+        final = {"games": [], "players": [{"username": "henrietta", "points": 1, "tie_break": 1}]}
+        swiss = dict(TOURNAMENT, settings={"type": "swiss", "time_control": "1/259200"})
+        feed = build(swiss, [[first], [final]], NOW)
+        self.assertEqual([r["username"] for r in feed["standings"]], ["billy", "henrietta"])
+
     def test_slug_takes_url_or_id(self):
         self.assertEqual(slug("https://www.chess.com/tournament/season-zero/"), "season-zero")
         self.assertEqual(slug("season-zero"), "season-zero")
