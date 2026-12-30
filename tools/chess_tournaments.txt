@@ -1,0 +1,2 @@
+# One chess.com tournament per line: the full link or just its last part.
+# The feed writes assets/chess/<last part>.json for each one.
