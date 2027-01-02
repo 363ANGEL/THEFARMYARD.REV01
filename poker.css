@@ -115,8 +115,8 @@
 .pk-tutwrap.first .pk-play{opacity:1;transform:none}   /* before the first play the button always shows (RAY, 28 Nov) */
 @media (hover:none){.pk-play{opacity:.85;transform:none}}   /* no roll over on touch: keep it showing */
 .pk-tutwrap.ended:not(.pk-pfs) .pk-fs{display:none}
-/* The header image is 4:1, the video box 64:27. A box 20% wider for its height shows 20% more of the image (RAY, 18 Nov). */
-.pk-tutwrap.ended:not(.pk-pfs){aspect-ratio:76.8/27;max-height:383px}
+/* The cover is the same shape as every other page header (RAY, 25 Dec); its 4:1 picture loses an eighth off each side. */
+.pk-tutwrap.ended:not(.pk-pfs){aspect-ratio:var(--hdr-ratio)}
 .pk-tutwrap.ended:not(.pk-pfs) .pk-tut{display:none}
 .pk-tutwrap.pk-pfs{margin:0}
 /* Held upright the video is turned on its side, so the screen's top-right corner is the box's top-left (RAY, 18 Nov: X on the right). */
